@@ -645,7 +645,7 @@ begin
 
     SRCCOPY,
     R2_COPYPEN:
-      Result := CAIRO_OPERATOR_SOURCE;
+      Result := CAIRO_OPERATOR_OVER;
 
     MERGEPAINT,
     R2_MASKNOTPEN:
