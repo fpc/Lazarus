@@ -52,6 +52,8 @@ begin
   //
 end;
 
+label
+  testasmbl1, testasmlbl2, testasmlbl3;
 begin
   TTestThread.Create(False);
   TTestThread.Create(False);
@@ -89,10 +91,31 @@ testasmlbl1:
     add eax, 1 // TEST_BREAKPOINT=BrkMain8
     add eax, 1
     add eax, 1 // TEST_BREAKPOINT=BrkMain9
+    add eax, 1 // TEST_BREAKPOINT=BrkMain10
+    nop        // TEST_BREAKPOINT=BrkMain11
+    nop        // TEST_BREAKPOINT=BrkMain12
+    add eax, 1 // TEST_BREAKPOINT=BrkMain13
     add eax, 1
+
+    xor ecx, ecx
+    add ecx, 1
+    add ecx, 1
+    call testasmlbl2
 
     add ebx, 1
     jmp testasmlbl1
+
+    align 16
+testasmlbl2:
+    nop
+    test ecx, ecx
+    jz  testasmlbl3
+
+    sub ecx, 1
+    call testasmlbl2
+
+testasmlbl3:
+    ret       // TEST_BREAKPOINT=BrkSub1
 
     nop
     nop  // TEST_BREAKPOINT=BrkMainEnd
