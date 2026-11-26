@@ -4,6 +4,7 @@ uses
   {$IFDEF UNIX}
   cthreads,
   {$ENDIF}
+  {$IFDEF Linux} BaseUnix, {$ENDIF}
   sysutils, Classes;
 
 type
@@ -57,9 +58,40 @@ begin
   BreakDummy := a;
 end;
 
+// Signal handler must use the cdecl calling convention
+{$IFnDEF Linux}
+type cint = integer;
+{$ENDIF}
+procedure HandleSignal(sig: cint); cdecl;
+begin
+  inc(BreakDummy); // TEST_BREAKPOINT=BrkNever
+end;
+
+procedure SetupSignals;
+{$IFDEF Linux}
+var
+  NewAction, OldAction: SigActionRec;
+{$ENDIF}
+begin
+{$IFDEF Linux}
+  FillChar(NewAction, SizeOf(NewAction), 0);
+  NewAction.sa_Handler := SigActionHandler(@HandleSignal);
+  FpSigEmptySet(NewAction.sa_Mask);
+  NewAction.sa_Flags := 0;
+  NewAction.sa_Restorer := nil;
+
+  if fpSigAction(SIGCONT, @NewAction, @OldAction) <> 0 then
+    Writeln(StdErr, 'Failed to register SIGINT handler: ', fpgeterrno);
+{$ENDIF}
+end;
+
+
 label
   testasmbl1, testasmlbl2, testasmlbl3;
+
+
 begin
+  SetupSignals;
   TTestThread.Create(False);
   TTestThread.Create(False);
   TTestThread.Create(False);
@@ -126,5 +158,6 @@ testasmlbl3:
     nop  // TEST_BREAKPOINT=BrkMainEnd
   end;
 
+  HandleSignal(1); // never reached / just ensure code is included
 end.
 

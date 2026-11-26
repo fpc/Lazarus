@@ -1109,6 +1109,7 @@ begin
 
   try
     Debugger.SetBreakPoint(Src, 'BrkMainBegin');
+    Debugger.SetBreakPoint(Src, 'BrkNever');  // if we hit this then the line number will be wrong
     for i := 0 to 13 do
       Brk[i] := Debugger.SetBreakPoint(Src, 'BrkMain'+IntToStr(i));
     BrkSub := Debugger.SetBreakPoint(Src, 'BrkSub1');
