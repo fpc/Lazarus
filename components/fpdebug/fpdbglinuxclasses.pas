@@ -382,7 +382,9 @@ begin
   end
 
   else
-  if wifexited(AWaitedStatus) and (ID <> Process.ProcessID) then begin
+  if ( wifexited(AWaitedStatus) or wifsignaled(AWaitedStatus) ) and
+     (ID <> Process.ProcessID)
+  then begin
     FHasExited := True;
   end
 
