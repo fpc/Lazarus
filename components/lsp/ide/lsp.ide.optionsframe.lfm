@@ -1,0 +1,203 @@
+object LSPOptionsFrame: TLSPOptionsFrame
+  Left = 0
+  Height = 420
+  Top = 0
+  Width = 600
+  ClientHeight = 420
+  ClientWidth = 600
+  TabOrder = 0
+  DesignLeft = 300
+  DesignTop = 200
+  object pnlLeft: TPanel
+    Left = 0
+    Height = 380
+    Top = 0
+    Width = 170
+    Align = alLeft
+    BevelOuter = bvNone
+    ClientHeight = 380
+    ClientWidth = 170
+    TabOrder = 0
+    object lbServers: TListBox
+      Left = 0
+      Height = 344
+      Top = 0
+      Width = 170
+      Align = alClient
+      ItemHeight = 0
+      OnSelectionChange = lbServersSelectionChange
+      TabOrder = 0
+    end
+    object pnlListButtons: TPanel
+      Left = 0
+      Height = 36
+      Top = 344
+      Width = 170
+      Align = alBottom
+      BevelOuter = bvNone
+      ClientHeight = 36
+      ClientWidth = 170
+      TabOrder = 1
+      object btnAdd: TButton
+        Left = 0
+        Height = 28
+        Top = 4
+        Width = 80
+        Caption = 'Add'
+        OnClick = btnAddClick
+        TabOrder = 0
+      end
+      object btnDelete: TButton
+        Left = 88
+        Height = 28
+        Top = 4
+        Width = 80
+        Caption = 'Delete'
+        OnClick = btnDeleteClick
+        TabOrder = 1
+      end
+    end
+  end
+  object pnlRight: TPanel
+    Left = 170
+    Height = 380
+    Top = 0
+    Width = 430
+    Align = alClient
+    BevelOuter = bvNone
+    BorderSpacing.Left = 8
+    ClientHeight = 380
+    ClientWidth = 422
+    TabOrder = 1
+    object cbEnabled: TCheckBox
+      Left = 8
+      Height = 22
+      Top = 0
+      Width = 80
+      Caption = 'Enabled'
+      TabOrder = 0
+    end
+    object lblName: TLabel
+      Left = 8
+      Height = 16
+      Top = 28
+      Width = 40
+      Caption = 'Name'
+    end
+    object edtName: TEdit
+      Left = 8
+      Height = 26
+      Top = 46
+      Width = 406
+      Anchors = [akTop, akLeft, akRight]
+      OnChange = edtNameChange
+      TabOrder = 1
+    end
+    object lblExtensions: TLabel
+      Left = 8
+      Height = 16
+      Top = 76
+      Width = 200
+      Caption = 'File extensions'
+    end
+    object edtExtensions: TEdit
+      Left = 8
+      Height = 26
+      Top = 94
+      Width = 406
+      Anchors = [akTop, akLeft, akRight]
+      TabOrder = 2
+    end
+    object lblLanguageID: TLabel
+      Left = 8
+      Height = 16
+      Top = 124
+      Width = 80
+      Caption = 'Language ID'
+    end
+    object edtLanguageID: TEdit
+      Left = 8
+      Height = 26
+      Top = 142
+      Width = 406
+      Anchors = [akTop, akLeft, akRight]
+      TabOrder = 3
+    end
+    object lblCommand: TLabel
+      Left = 8
+      Height = 16
+      Top = 172
+      Width = 70
+      Caption = 'Command'
+    end
+    object edtCommand: TEdit
+      Left = 8
+      Height = 26
+      Top = 190
+      Width = 406
+      Anchors = [akTop, akLeft, akRight]
+      TabOrder = 4
+    end
+    object lblArguments: TLabel
+      Left = 8
+      Height = 16
+      Top = 220
+      Width = 80
+      Caption = 'Arguments'
+    end
+    object memArguments: TMemo
+      Left = 8
+      Height = 60
+      Top = 238
+      Width = 406
+      Anchors = [akTop, akLeft, akRight]
+      ScrollBars = ssAutoVertical
+      TabOrder = 5
+    end
+    object lblInitOptions: TLabel
+      Left = 8
+      Height = 16
+      Top = 302
+      Width = 160
+      Caption = 'Initialization options'
+    end
+    object memInitOptions: TMemo
+      Left = 8
+      Height = 56
+      Top = 320
+      Width = 406
+      Anchors = [akTop, akLeft, akRight, akBottom]
+      ScrollBars = ssAutoBoth
+      TabOrder = 6
+    end
+  end
+  object pnlBottom: TPanel
+    Left = 0
+    Height = 40
+    Top = 380
+    Width = 600
+    Align = alBottom
+    BevelOuter = bvNone
+    ClientHeight = 40
+    ClientWidth = 600
+    TabOrder = 2
+    object lblSyncDelay: TLabel
+      Left = 0
+      Height = 16
+      Top = 12
+      Width = 160
+      Caption = 'Send changes after (ms)'
+    end
+    object seSyncDelay: TSpinEdit
+      Left = 200
+      Height = 26
+      Top = 7
+      Width = 90
+      Increment = 50
+      MaxValue = 5000
+      MinValue = 50
+      TabOrder = 0
+      Value = 400
+    end
+  end
+end

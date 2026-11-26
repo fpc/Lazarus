@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <Package Version="5">
+    <Name Value="lazlspclient"/>
+    <Type Value="DesignTime"/>
+    <Author Value="Michael Van Canneyt"/>
+    <CompilerOptions>
+      <Version Value="11"/>
+      <SearchPaths>
+        <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
+      </SearchPaths>
+    </CompilerOptions>
+    <Description Value="Language Server Protocol client for the IDE: diagnostics, completion, navigation, rename, formatting and hover for files handled by a language server."/>
+    <License Value="modified LGPL-2
+"/>
+    <Version Minor="1"/>
+    <Files>
+      <Item>
+        <Filename Value="reglazlspclient.pas"/>
+        <HasRegisterProc Value="True"/>
+        <UnitName Value="reglazlspclient"/>
+      </Item>
+      <Item>
+        <Filename Value="lsp.ide.strings.pas"/>
+        <UnitName Value="lsp.ide.strings"/>
+      </Item>
+      <Item>
+        <Filename Value="lsp.ide.config.pas"/>
+        <UnitName Value="lsp.ide.config"/>
+      </Item>
+      <Item>
+        <Filename Value="lsp.ide.markup.pas"/>
+        <UnitName Value="lsp.ide.markup"/>
+      </Item>
+      <Item>
+        <Filename Value="lsp.ide.controller.pas"/>
+        <UnitName Value="lsp.ide.controller"/>
+      </Item>
+      <Item>
+        <Filename Value="lsp.ide.completion.pas"/>
+        <UnitName Value="lsp.ide.completion"/>
+      </Item>
+      <Item>
+        <Filename Value="lsp.ide.optionsframe.pas"/>
+        <UnitName Value="lsp.ide.optionsframe"/>
+      </Item>
+    </Files>
+    <RequiredPkgs>
+      <Item>
+        <PackageName Value="lspclient"/>
+      </Item>
+      <Item>
+        <PackageName Value="SynEdit"/>
+      </Item>
+      <Item>
+        <PackageName Value="IDEIntf"/>
+      </Item>
+    </RequiredPkgs>
+    <UsageOptions>
+      <UnitPath Value="$(PkgOutDir)"/>
+    </UsageOptions>
+    <PublishOptions>
+      <Version Value="2"/>
+      <UseFileFilters Value="True"/>
+    </PublishOptions>
+  </Package>
+</CONFIG>
