@@ -2878,6 +2878,7 @@ begin
       if Manager.ActiveCompletionPlugin.HasCustomPaint then
       begin
         Manager.ActiveCompletionPlugin.PaintItem(AKey,ACanvas,X,Y,ItemSelected,Index);
+        exit(true);
       end else begin
         t:=ctWordCompletion;
       end;
@@ -2916,7 +2917,10 @@ begin
   begin
     if Manager.ActiveCompletionPlugin.HasCustomPaint then
     begin
-      Manager.ActiveCompletionPlugin.MeasureItem(AKey,ACanvas,ItemSelected,Index);
+      Result:=Manager.ActiveCompletionPlugin.MeasureItem(AKey,ACanvas,ItemSelected,Index);
+      if Result.Y<FontHeight then
+        Result.Y:=FontHeight;
+      exit;
     end else begin
       t:=ctWordCompletion;
     end;
