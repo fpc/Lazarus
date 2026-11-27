@@ -9,7 +9,7 @@ program lsptests;
 
 uses
   {$IFDEF UNIX}cthreads, cwstring,{$ENDIF}
-  Classes, consoletestrunner, lsp.transport.test, lsp.types.test, lsp.client.test, lsp.integration.test;
+  Classes, consoletestrunner, lsp.transport.test, lsp.types.test, lsp.client.test, lsp.integration.test, lsp.shadow.test;
 
 var
   Application : TTestRunner;

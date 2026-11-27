@@ -109,8 +109,46 @@ Type
     property SyncKind : TLSPTextDocumentSyncKind Read FSyncKind;
   end;
 
+  TLSPShadowResult = (srChanged, srNoChange, srFailed);
+
+  { TLSPTextShadow }
+
+  // Copy of the text as the server knows it; converts line edits to LSP ranges
+  TLSPTextShadow = class
+  private
+    FLines : TStringList;
+    FValid : Boolean;
+    FUTF8 : Boolean;
+    function Col(const aLine : String; aByteOffset : Integer) : Integer;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    // Replace the text; every line is followed by a line ending
+    procedure SetText(const aText : String);
+    // Mark the copy as unknown until the next SetText
+    procedure Invalidate;
+    // True if the copy has the same lines as aLines; with aIgnoreTrailingSpace, spaces and tabs at line ends are not compared
+    function SameAs(aLines : TStrings; aIgnoreTrailingSpace : Boolean = False) : Boolean;
+    {
+      Apply one edit in the SynEdit edit-handler format; aLinePos and aBytePos are 1-based.
+      aCount>0 inserts aText, aCount<0 deletes -aCount bytes, aLineBrkCnt>0 inserts and
+      aLineBrkCnt<0 removes line breaks. Returns the range in the text before the edit and its new text.
+    }
+    function ApplyEdit(aLinePos, aBytePos, aCount, aLineBrkCnt : Integer; const aText : String;
+      out aRange : TLSPRange; out aNewText : String) : TLSPShadowResult;
+    // Lines of the copy
+    property Lines : TStringList Read FLines;
+    // False until SetText and after a failed edit
+    property Valid : Boolean Read FValid;
+    // True if ranges use UTF-8 byte offsets, else UTF-16 code units
+    property UTF8 : Boolean Read FUTF8 Write FUTF8;
+  end;
+
 
 implementation
+
+uses
+  StrUtils;
 
 { TLSPDocument }
 
@@ -402,6 +440,178 @@ var
 begin
   For I:=0 to Count-1 do
     Documents[I].Flush;
+end;
+
+
+{ TLSPTextShadow }
+
+constructor TLSPTextShadow.Create;
+
+begin
+  FLines:=TStringList.Create;
+  FUTF8:=True;
+end;
+
+
+destructor TLSPTextShadow.Destroy;
+
+begin
+  FreeAndNil(FLines);
+  inherited Destroy;
+end;
+
+
+procedure TLSPTextShadow.SetText(const aText: String);
+
+begin
+  FLines.Text:=aText;
+  FValid:=True;
+end;
+
+
+procedure TLSPTextShadow.Invalidate;
+
+begin
+  FValid:=False;
+  FLines.Clear;
+end;
+
+
+function TLSPTextShadow.SameAs(aLines: TStrings; aIgnoreTrailingSpace: Boolean): Boolean;
+
+var
+  I : Integer;
+
+begin
+  Result:=FValid and Assigned(aLines) and (aLines.Count=FLines.Count);
+  if not Result then
+    exit;
+  For I:=0 to FLines.Count-1 do
+    if aIgnoreTrailingSpace then
+      begin
+      if TrimRightSet(aLines[I],[' ',#9])<>TrimRightSet(FLines[I],[' ',#9]) then
+        exit(False);
+      end
+    else if aLines[I]<>FLines[I] then
+      exit(False);
+end;
+
+
+function TLSPTextShadow.Col(const aLine: String; aByteOffset: Integer): Integer;
+
+begin
+  if FUTF8 then
+    Result:=aByteOffset
+  else
+    Result:=LSPUTF8ToUTF16Offset(aLine,aByteOffset);
+end;
+
+
+function TLSPTextShadow.ApplyEdit(aLinePos, aBytePos, aCount, aLineBrkCnt: Integer; const aText: String;
+  out aRange: TLSPRange; out aNewText: String): TLSPShadowResult;
+
+var
+  lIdx,lOffset,lLen,I : Integer;
+  lLine : String;
+
+  // Mark the copy invalid and report failure
+  function Fail : TLSPShadowResult;
+
+  begin
+    Invalidate;
+    Result:=srFailed;
+  end;
+
+begin
+  aRange:=Default(TLSPRange);
+  aNewText:='';
+  if not FValid then
+    exit(srFailed);
+  lIdx:=aLinePos-1;
+  lOffset:=aBytePos-1;
+  if (lIdx<0) or (lOffset<0) or (lIdx>FLines.Count) then
+    exit(Fail);
+  Result:=srChanged;
+  if (aLineBrkCnt=0) and (aCount=0) then
+    exit(srNoChange);
+  if aLineBrkCnt=0 then
+    begin
+    if lIdx=FLines.Count then
+      exit(Fail);
+    lLine:=FLines[lIdx];
+    lLen:=Length(lLine);
+    if aCount>0 then
+      begin
+      if lOffset>lLen then
+        exit(Fail);
+      aRange.StartPos:=TLSPPosition.Create(lIdx,Col(lLine,lOffset));
+      aRange.EndPos:=aRange.StartPos;
+      aNewText:=aText;
+      FLines[lIdx]:=Copy(lLine,1,lOffset)+aText+Copy(lLine,lOffset+1,lLen);
+      end
+    else
+      begin
+      if lOffset>=lLen then
+        exit(srNoChange);
+      aCount:=-aCount;
+      if lOffset+aCount>lLen then
+        aCount:=lLen-lOffset;
+      aRange.StartPos:=TLSPPosition.Create(lIdx,Col(lLine,lOffset));
+      aRange.EndPos:=TLSPPosition.Create(lIdx,Col(lLine,lOffset+aCount));
+      FLines[lIdx]:=Copy(lLine,1,lOffset)+Copy(lLine,lOffset+aCount+1,lLen);
+      end;
+    end
+  else if aCount<>0 then
+    exit(Fail)
+  else if aLineBrkCnt>0 then
+    begin
+    if lOffset=0 then
+      begin
+      aRange.StartPos:=TLSPPosition.Create(lIdx,0);
+      aRange.EndPos:=aRange.StartPos;
+      aNewText:=StringOfChar(#10,aLineBrkCnt);
+      For I:=1 to aLineBrkCnt do
+        FLines.Insert(lIdx,'');
+      end
+    else
+      begin
+      if (aLineBrkCnt<>1) or (lIdx=FLines.Count) then
+        exit(Fail);
+      lLine:=FLines[lIdx];
+      if lOffset>Length(lLine) then
+        lOffset:=Length(lLine);
+      aRange.StartPos:=TLSPPosition.Create(lIdx,Col(lLine,lOffset));
+      aRange.EndPos:=aRange.StartPos;
+      aNewText:=#10;
+      FLines[lIdx]:=Copy(lLine,1,lOffset);
+      FLines.Insert(lIdx+1,Copy(lLine,lOffset+1,Length(lLine)));
+      end;
+    end
+  else
+    begin
+    aLineBrkCnt:=-aLineBrkCnt;
+    if lOffset=0 then
+      begin
+      if lIdx+aLineBrkCnt>FLines.Count then
+        exit(Fail);
+      aRange.StartPos:=TLSPPosition.Create(lIdx,0);
+      aRange.EndPos:=TLSPPosition.Create(lIdx+aLineBrkCnt,0);
+      For I:=1 to aLineBrkCnt do
+        FLines.Delete(lIdx);
+      end
+    else
+      begin
+      if (aLineBrkCnt<>1) or (lIdx+1>=FLines.Count) then
+        exit(Fail);
+      lLine:=FLines[lIdx];
+      if Length(lLine)<>lOffset then
+        exit(Fail);
+      aRange.StartPos:=TLSPPosition.Create(lIdx,Col(lLine,lOffset));
+      aRange.EndPos:=TLSPPosition.Create(lIdx+1,0);
+      FLines[lIdx]:=lLine+FLines[lIdx+1];
+      FLines.Delete(lIdx+1);
+      end;
+    end;
 end;
 
 

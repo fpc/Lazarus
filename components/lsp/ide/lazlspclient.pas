@@ -9,8 +9,8 @@ interface
 
 uses
   reglazlspclient, lsp.ide.strings, lsp.ide.config, lsp.ide.markup, 
-  lsp.ide.controller, lsp.ide.completion, lsp.ide.optionsframe, 
-  LazarusPackageIntf;
+  lsp.ide.controller, lsp.ide.completion, lsp.ide.optionsframe, lsp.ide.sync, 
+  lsp.ide.quickfix, lsp.ide.outline, LazarusPackageIntf;
 
 implementation
 

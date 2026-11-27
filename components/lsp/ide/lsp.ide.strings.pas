@@ -49,6 +49,20 @@ resourcestring
   SLSPDeleteServer = 'Delete';
   SLSPNewServer = 'New server';
   SLSPInvalidJSON = 'Initialization options of %s are not valid JSON: %s';
+  SLSPStateStarting = 'starting';
+  SLSPStateReady = 'ready';
+  SLSPStateFailed = 'not running';
+  SLSPSyncIncremental = 'incremental';
+  SLSPSyncFull = 'full text';
+  SLSPSyncNone = 'none';
+  SLSPServerInfo = 'Language server %s: %s'#10'Command: %s'#10'Workspace: %s'#10'Position encoding: %s'#10
+                   +'Document sync: %s'#10'Document version: %d';
+  SLSPOutlineCaption = 'LSP Outline';
+  SLSPOutlineNoServer = '(no language server for this file)';
+  SLSPOutlineNoSymbols = '(no symbols)';
+  SLSPOutlineRefresh = 'Refresh';
+  SLSPOutlineExpandAll = 'Expand all';
+  SLSPOutlineCollapseAll = 'Collapse all';
 
 implementation
 

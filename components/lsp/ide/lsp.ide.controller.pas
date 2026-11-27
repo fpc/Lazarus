@@ -11,13 +11,22 @@ interface
 
 uses
   Classes, SysUtils, Contnrs, ExtCtrls, Controls, Forms, Dialogs, Types, LCLType,
-  LazLoggerBase, FileUtil, LazFileUtils, SynEdit, SynEditKeyCmds, SynEditTypes,
+  LazLoggerBase, FileUtil, LazFileUtils, SynEdit, SynEditKeyCmds, SynEditTypes, SynEditMouseCmds,
   SrcEditorIntf, LazIDEIntf, IDEMsgIntf, IDEExternToolIntf, IDECommands, IDEHelpIntf, MacroIntf, ProjectIntf,
   rpc.types, rpc.clienttool, lsp.types, lsp.transport, lsp.client.calls, lsp.document, lsp.client,
-  lsp.ide.config, lsp.ide.markup;
+  lsp.ide.config, lsp.ide.markup, lsp.ide.sync;
+
+const
+  // SubTool of the diagnostic lines in the Messages window
+  SubToolLSP = 'LSP';
+  // Message line attribute with the index of the diagnostic
+  LSPDiagnosticAttribute = 'LSPDiagnostic';
 
 Type
   TLSPIDEController = class;
+
+  // Receives the document symbols of the active editor
+  TLSPSymbolsEvent = procedure(const aFileName : String; aSymbols : TLSPDocumentSymbolList) of object;
 
   { TLSPServerInstance }
 
@@ -30,6 +39,7 @@ Type
     FTransport : TLSPProcessTransport;
     FClient : TLSPClient;
     FFailed : Boolean;
+    FProgress : TStringList;
   public
     // Create the client and transport for aConfig in aRootPath; does not start the server
     constructor Create(aController : TLSPIDEController; aConfig : TLSPServerConfig; const aRootPath : String);
@@ -40,6 +50,10 @@ Type
     procedure Stop;
     // True when the client completed initialize
     function Ready : Boolean;
+    // Short state description: starting, ready, failed or the latest progress message
+    function StateText : String;
+    // Record a $/progress notification
+    procedure SetProgress(const aToken, aKind, aTitle, aMessage : String; aPercentage : Integer);
     // Settings this server was started with
     property Config : TLSPServerConfig Read FConfig;
     // Workspace root sent to the server
@@ -62,8 +76,15 @@ Type
     Server : TLSPServerInstance;
     Doc : TLSPDocument;
     Dirty : Boolean;
+    NeedFullText : Boolean;
     LastChange : QWord;
     Diagnostics : TLSPDiagnosticArray;
+    Shadow : TLSPTextShadow;
+    Sync : TLSPSyncPlugin;
+    constructor Create;
+    destructor Destroy; override;
+    // Detach and free the edit handler plugin
+    procedure FreeSync;
   end;
 
   { TLSPIDEController }
@@ -79,7 +100,27 @@ Type
     FInCompletion : Boolean;
     FCompletionDone : Boolean;
     FCompletionList : TLSPCompletionList;
+    FActionsDone : Boolean;
+    FActions : TLSPCodeActionArray;
+    FOnSymbols : TLSPSymbolsEvent;
+    FSymbolsFile : String;
+    FSymbolsVersion : Integer;
+    FSymbolsPending : Boolean;
     procedure DoTimer(Sender : TObject);
+    procedure DoEditorActivate(Sender : TObject);
+    procedure DoLineEdit(Sender : TObject; aLinePos, aBytePos, aCount, aLineBrkCnt : Integer; const aText : String);
+    procedure DoSyncDestroyed(Sender : TObject);
+    function DoMouseAction(aAction : TSynEditMouseAction; var aInfo : TSynEditMouseActionInfo) : Boolean;
+    procedure DoServerProgress(Sender : TObject; const aToken, aKind, aTitle, aMessage : String; aPercentage : Integer);
+    procedure DoCodeActionsReply(Sender : TLSPCall; const aActions : TLSPCodeActionArray; const aError : TRPCError);
+    procedure DoSymbolsReply(Sender : TLSPCall; aSymbols : TLSPDocumentSymbolList; const aError : TRPCError);
+    procedure DoStatusPanelClick(Sender : TObject);
+    procedure AttachSync(aInfo : TLSPDocInfo);
+    procedure FlushDoc(aInfo : TLSPDocInfo);
+    procedure UpdateStatusPanels;
+    procedure CheckSymbols;
+    function EditorForControl(aControl : TObject) : TSourceEditorInterface;
+    procedure GotoDefinitionIn(aEditor : TSourceEditorInterface);
     procedure DoDataAvailable(Sender : TObject);
     procedure DoEditorCreate(Sender : TObject);
     procedure DoEditorDestroy(Sender : TObject);
@@ -160,8 +201,18 @@ Type
     function GetCompletionItems(aEditor : TSourceEditorInterface; aTimeout : Integer; out aList : TLSPCompletionList; out aServer : TLSPServerInstance) : Boolean;
     // Convert an LSP position to a 1-based editor byte column and line using aEditor's text
     function LSPToEditorPos(aServer : TLSPServerInstance; aEditor : TSourceEditorInterface; const aPos : TLSPPosition) : TPoint;
+    // Request the code actions for the diagnostic of a Messages window line and wait up to aTimeout ms
+    function GetCodeActions(aMsg : TMessageLine; aTimeout : Integer; out aActions : TLSPCodeActionArray) : Boolean;
+    // Apply the edit of a code action and execute its command, for the server handling aFileName
+    procedure ExecuteCodeAction(const aFileName : String; const aAction : TLSPCodeAction);
+    // Request the document symbols of the active editor again
+    procedure RefreshSymbols;
+    // Open aFileName and put the caret at an LSP position
+    procedure JumpToPosition(const aFileName : String; const aPos : TLSPPosition);
     // Current configuration
     property Config : TLSPConfig Read FConfig;
+    // Called with the document symbols of the active editor when they change; Nil list if there is no server
+    property OnSymbols : TLSPSymbolsEvent Read FOnSymbols Write FOnSymbols;
   end;
 
 var
@@ -317,6 +368,8 @@ begin
   FClient.OnDiagnostics:=@aController.DoServerDiagnostics;
   FClient.OnInitialized:=@aController.DoServerInitialized;
   FClient.OnApplyEdit:=@aController.DoServerApplyEdit;
+  FClient.OnProgress:=@aController.DoServerProgress;
+  FProgress:=TStringList.Create;
 end;
 
 
@@ -327,7 +380,93 @@ begin
   FreeAndNil(FClient);
   FreeAndNil(FTransport);
   FreeAndNil(FConfig);
+  FreeAndNil(FProgress);
   inherited Destroy;
+end;
+
+
+function TLSPServerInstance.StateText: String;
+
+begin
+  if FFailed then
+    Result:=SLSPStateFailed
+  else if Assigned(FClient) and (FClient.State=lcsReady) then
+    begin
+    if FProgress.Count>0 then
+      begin
+      Result:=FProgress.ValueFromIndex[FProgress.Count-1];
+      Delete(Result,1,Pos(#9,Result));
+      end
+    else
+      Result:=SLSPStateReady;
+    end
+  else
+    Result:=SLSPStateStarting;
+end;
+
+
+procedure TLSPServerInstance.SetProgress(const aToken, aKind, aTitle, aMessage: String; aPercentage: Integer);
+
+var
+  lIdx : Integer;
+  lName,lTitle,lText : String;
+
+begin
+  lName:=StringReplace(aToken,'=','_',[rfReplaceAll]);
+  lIdx:=FProgress.IndexOfName(lName);
+  if aKind='end' then
+    begin
+    if lIdx>=0 then
+      FProgress.Delete(lIdx);
+    exit;
+    end;
+  lTitle:=aTitle;
+  if (lTitle='') and (lIdx>=0) then
+    begin
+    lTitle:=FProgress.ValueFromIndex[lIdx];
+    lTitle:=Copy(lTitle,1,Pos(#9,lTitle)-1);
+    end;
+  lText:=lTitle;
+  if aMessage<>'' then
+    if lText='' then
+      lText:=aMessage
+    else
+      lText:=lText+': '+aMessage;
+  if aPercentage>=0 then
+    lText:=lText+Format(' (%d%%)',[aPercentage]);
+  if lIdx>=0 then
+    FProgress.ValueFromIndex[lIdx]:=lTitle+#9+lText
+  else
+    FProgress.Add(lName+'='+lTitle+#9+lText);
+end;
+
+
+{ TLSPDocInfo }
+
+constructor TLSPDocInfo.Create;
+
+begin
+  Shadow:=TLSPTextShadow.Create;
+end;
+
+
+destructor TLSPDocInfo.Destroy;
+
+begin
+  FreeSync;
+  FreeAndNil(Shadow);
+  inherited Destroy;
+end;
+
+
+procedure TLSPDocInfo.FreeSync;
+
+begin
+  if Sync=Nil then
+    exit;
+  Sync.OnDestroyed:=Nil;
+  Sync.OnLineEdit:=Nil;
+  FreeAndNil(Sync);
 end;
 
 
@@ -439,6 +578,7 @@ begin
   SourceEditorManagerIntf.RegisterChangeEvent(semEditorCloned,@DoEditorCreate);
   SourceEditorManagerIntf.RegisterChangeEvent(semEditorDestroy,@DoEditorDestroy);
   SourceEditorManagerIntf.RegisterChangeEvent(semEditorTextChanged,@DoEditorTextChanged);
+  SourceEditorManagerIntf.RegisterChangeEvent(semEditorActivate,@DoEditorActivate);
   LazarusIDE.AddHandlerOnSaveEditorFile(@DoSaveEditorFile);
   LazarusIDE.AddHandlerOnProjectOpened(@DoProjectOpened);
   LazarusIDE.AddHandlerOnProjectClose(@DoProjectClose);
@@ -459,6 +599,7 @@ begin
     SourceEditorManagerIntf.UnRegisterChangeEvent(semEditorCloned,@DoEditorCreate);
     SourceEditorManagerIntf.UnRegisterChangeEvent(semEditorDestroy,@DoEditorDestroy);
     SourceEditorManagerIntf.UnRegisterChangeEvent(semEditorTextChanged,@DoEditorTextChanged);
+    SourceEditorManagerIntf.UnRegisterChangeEvent(semEditorActivate,@DoEditorActivate);
     end;
   if Assigned(LazarusIDE) then
     begin
@@ -487,6 +628,8 @@ begin
     FDocs.Clear;
   if Assigned(FServers) then
     FServers.Clear;
+  FSymbolsPending:=False;
+  FSymbolsFile:='';
 end;
 
 
@@ -624,6 +767,8 @@ begin
     begin
     TSynEdit(aEditor.EditorControl).UnregisterCommandHandler(@DoEditorCommand);
     TSynEdit(aEditor.EditorControl).RegisterCommandHandler(@DoEditorCommand,Nil,[hcfInit]);
+    TSynEdit(aEditor.EditorControl).UnregisterMouseActionExecHandler(@DoMouseAction);
+    TSynEdit(aEditor.EditorControl).RegisterMouseActionExecHandler(@DoMouseAction);
     end;
   if (lFileName='') or not FilenameIsAbsolute(lFileName) then
     exit;
@@ -646,7 +791,68 @@ begin
   lInfo.Doc.OnGetText:=@DoDocGetText;
   lInfo.Doc.Data:=lInfo;
   FDocs.Add(lInfo);
+  AttachSync(lInfo);
   lInfo.Doc.Open('');
+end;
+
+
+procedure TLSPIDEController.AttachSync(aInfo: TLSPDocInfo);
+
+var
+  lEditor : TSourceEditorInterface;
+
+begin
+  if Assigned(aInfo.Sync) then
+    exit;
+  lEditor:=SourceEditorManagerIntf.SourceEditorIntfWithFilename(aInfo.FileName);
+  if (lEditor=Nil) or not (lEditor.EditorControl is TSynEdit) then
+    exit;
+  aInfo.Sync:=TLSPSyncPlugin.Create(TSynEdit(lEditor.EditorControl));
+  aInfo.Sync.Data:=aInfo;
+  aInfo.Sync.OnLineEdit:=@DoLineEdit;
+  aInfo.Sync.OnDestroyed:=@DoSyncDestroyed;
+  aInfo.NeedFullText:=True;
+end;
+
+
+procedure TLSPIDEController.DoSyncDestroyed(Sender: TObject);
+
+var
+  lInfo : TLSPDocInfo;
+
+begin
+  lInfo:=TLSPDocInfo(TLSPSyncPlugin(Sender).Data);
+  if lInfo=Nil then
+    exit;
+  lInfo.Sync:=Nil;
+  lInfo.NeedFullText:=True;
+  lInfo.Dirty:=True;
+  lInfo.LastChange:=GetTickCount64;
+end;
+
+
+procedure TLSPIDEController.DoLineEdit(Sender: TObject; aLinePos, aBytePos, aCount, aLineBrkCnt: Integer; const aText: String);
+
+var
+  lInfo : TLSPDocInfo;
+  lRange : TLSPRange;
+  lText : String;
+
+begin
+  lInfo:=TLSPDocInfo(TLSPSyncPlugin(Sender).Data);
+  if lInfo=Nil then
+    exit;
+  lInfo.Dirty:=True;
+  lInfo.LastChange:=GetTickCount64;
+  if lInfo.NeedFullText then
+    exit;
+  lInfo.Shadow.UTF8:=lInfo.Server.Client.PositionEncoding='utf-8';
+  case lInfo.Shadow.ApplyEdit(aLinePos,aBytePos,aCount,aLineBrkCnt,aText,lRange,lText) of
+    srChanged : lInfo.Doc.Change(lRange,lText);
+    srFailed : lInfo.NeedFullText:=True;
+  else
+    ;
+  end;
 end;
 
 
@@ -723,10 +929,7 @@ begin
       if Assigned(lInfo) then
         begin
         if lInfo.Dirty then
-          begin
-          lInfo.Doc.SetText('');
-          lInfo.Dirty:=False;
-          end;
+          FlushDoc(lInfo);
         lInfo.Doc.Save;
         end;
       end;
@@ -782,10 +985,13 @@ begin
   if lInfo=Nil then
     exit;
   lEditor:=SourceEditorManagerIntf.SourceEditorIntfWithFilename(lInfo.FileName);
-  if Assigned(lEditor) then
+  if Assigned(lInfo.Sync) and Assigned(lInfo.Sync.Lines) then
+    aText:=lInfo.Sync.Lines.Text
+  else if Assigned(lEditor) then
     aText:=lEditor.SourceText
   else if FileExists(lInfo.FileName) then
     aText:=ReadFileToString(lInfo.FileName);
+  lInfo.Shadow.SetText(aText);
 end;
 
 
@@ -842,11 +1048,32 @@ begin
       continue;
     if not aForce and (lNow-lInfo.LastChange<QWord(FConfig.SyncDelay)) then
       continue;
-    lInfo.Dirty:=False;
-    lInfo.Doc.SetText('');
-    if lInfo.Doc.IsOpen then
-      lInfo.Doc.Flush;
+    FlushDoc(lInfo);
     end;
+end;
+
+
+procedure TLSPIDEController.FlushDoc(aInfo: TLSPDocInfo);
+
+var
+  lFull : Boolean;
+
+begin
+  aInfo.Dirty:=False;
+  if aInfo.Sync=Nil then
+    AttachSync(aInfo);
+  lFull:=aInfo.NeedFullText or (aInfo.Sync=Nil);
+  if not lFull and aInfo.Doc.IsOpen then
+    begin
+    lFull:=not aInfo.Shadow.SameAs(aInfo.Sync.Lines,True);
+    if lFull and aInfo.Doc.HasPendingChanges then
+      DebugLn(['LSP: incremental changes of ',aInfo.FileName,' do not match the editor, sending the full text']);
+    end;
+  aInfo.NeedFullText:=False;
+  if lFull then
+    aInfo.Doc.SetText('');
+  if aInfo.Doc.IsOpen then
+    aInfo.Doc.Flush;
 end;
 
 
@@ -858,6 +1085,8 @@ begin
     FlushDocs(False);
     if FMessagesDirty then
       UpdateMessagesView;
+    UpdateStatusPanels;
+    CheckSymbols;
   except
     on E : Exception do
       DebugLn(['LSP: timer error ',E.ClassName,': ',E.Message]);
@@ -1101,6 +1330,8 @@ var
   lEditor : TSourceEditorInterface;
   lPos : TPoint;
   lMsg : String;
+  lLine : TMessageLine;
+  lIdx : Integer;
 
 begin
   FMessagesDirty:=False;
@@ -1115,6 +1346,7 @@ begin
     if Length(lInfo.Diagnostics)=0 then
       continue;
     lEditor:=SourceEditorManagerIntf.SourceEditorIntfWithFilename(lInfo.FileName);
+    lIdx:=0;
     for lDiag in lInfo.Diagnostics do
       begin
       if Assigned(lEditor) then
@@ -1124,7 +1356,13 @@ begin
       lMsg:=lDiag.Message;
       if lDiag.Source<>'' then
         lMsg:=lDiag.Source+': '+lMsg;
-      IDEMessagesWindow.AddCustomMessage(SeverityToUrgency(lDiag.Severity),lMsg,lInfo.FileName,lPos.Y,lPos.X,SLSPMessagesView);
+      lLine:=IDEMessagesWindow.AddCustomMessage(SeverityToUrgency(lDiag.Severity),lMsg,lInfo.FileName,lPos.Y,lPos.X,SLSPMessagesView);
+      if Assigned(lLine) then
+        begin
+        lLine.SubTool:=SubToolLSP;
+        lLine.Attribute[LSPDiagnosticAttribute]:=IntToStr(lIdx);
+        end;
+      Inc(lIdx);
       end;
     end;
 end;
@@ -1240,12 +1478,19 @@ end;
 
 procedure TLSPIDEController.GotoDefinition;
 
+begin
+  GotoDefinitionIn(SourceEditorManagerIntf.ActiveEditor);
+end;
+
+
+procedure TLSPIDEController.GotoDefinitionIn(aEditor: TSourceEditorInterface);
+
 var
   lEditor : TSourceEditorInterface;
   lInfo : TLSPDocInfo;
 
 begin
-  lEditor:=SourceEditorManagerIntf.ActiveEditor;
+  lEditor:=aEditor;
   if not EditorDoc(lEditor,lInfo) then
     begin
     ReportNoServer(lEditor);
@@ -1688,6 +1933,294 @@ begin
   finally
     FInCompletion:=False;
   end;
+end;
+
+
+function TLSPIDEController.EditorForControl(aControl: TObject): TSourceEditorInterface;
+
+var
+  I : Integer;
+
+begin
+  For I:=0 to SourceEditorManagerIntf.SourceEditorCount-1 do
+    begin
+    Result:=SourceEditorManagerIntf.SourceEditors[I];
+    if Result.EditorControl=aControl then
+      exit;
+    end;
+  Result:=Nil;
+end;
+
+
+function TLSPIDEController.DoMouseAction(aAction: TSynEditMouseAction; var aInfo: TSynEditMouseActionInfo): Boolean;
+
+var
+  lEditor : TSourceEditorInterface;
+  lSynEdit : TSynEdit;
+
+begin
+  Result:=False;
+  if (aAction.Command<>emcMouseLink) or not (aInfo.Sender is TSynEdit) then
+    exit;
+  lSynEdit:=TSynEdit(aInfo.Sender);
+  lEditor:=EditorForControl(lSynEdit);
+  if not HandlesEditor(lEditor) then
+    exit;
+  lSynEdit.LogicalCaretXY:=lSynEdit.PixelsToLogicalPos(Point(aInfo.MouseX,aInfo.MouseY));
+  GotoDefinitionIn(lEditor);
+  Result:=True;
+end;
+
+
+procedure TLSPIDEController.DoServerProgress(Sender: TObject; const aToken, aKind, aTitle, aMessage: String; aPercentage: Integer);
+
+var
+  lServer : TLSPServerInstance;
+
+begin
+  lServer:=ServerForClient(Sender);
+  if Assigned(lServer) then
+    lServer.SetProgress(aToken,aKind,aTitle,aMessage,aPercentage);
+end;
+
+
+procedure TLSPIDEController.UpdateStatusPanels;
+
+var
+  I : Integer;
+  lWindow : TSourceEditorWindowInterface;
+  lPanel : TSourceEditorStatusPanelInterface;
+  lInfo : TLSPDocInfo;
+  lText : String;
+
+begin
+  if SourceEditorManagerIntf=Nil then
+    exit;
+  For I:=0 to SourceEditorManagerIntf.SourceWindowCount-1 do
+    begin
+    lWindow:=SourceEditorManagerIntf.SourceWindows[I];
+    lInfo:=Nil;
+    if Assigned(lWindow.ActiveEditor) then
+      lInfo:=FindDoc(lWindow.ActiveEditor.FileName);
+    if Assigned(lInfo) and Assigned(lInfo.Server) then
+      lText:=lInfo.Server.Config.Name+': '+lInfo.Server.StateText
+    else
+      lText:='';
+    if lWindow.StatusPanelCount(TLSPIDEController)>0 then
+      lPanel:=lWindow.StatusPanel[TLSPIDEController,0]
+    else if lText='' then
+      continue
+    else
+      begin
+      lPanel:=lWindow.AddStatusPanel(TLSPIDEController);
+      lPanel.OnClick:=@DoStatusPanelClick;
+      end;
+    if lPanel.Text<>lText then
+      begin
+      lPanel.Text:=lText;
+      lPanel.Visible:=lText<>'';
+      if lText<>'' then
+        lPanel.RequestWidth(lWindow.Canvas.TextWidth(lText)+16);
+      end;
+    end;
+end;
+
+
+procedure TLSPIDEController.DoStatusPanelClick(Sender: TObject);
+
+var
+  lWindow : TSourceEditorWindowInterface;
+  lPanel : TSourceEditorStatusPanelInterface;
+  lInfo : TLSPDocInfo;
+  lServer : TLSPServerInstance;
+  lText,lSync : String;
+
+begin
+  if not (Sender is TSourceEditorWindowInterface) then
+    exit;
+  lWindow:=TSourceEditorWindowInterface(Sender);
+  if (lWindow.StatusPanelCount(TLSPIDEController)=0) or (lWindow.ActiveEditor=Nil) then
+    exit;
+  lPanel:=lWindow.StatusPanel[TLSPIDEController,0];
+  lInfo:=FindDoc(lWindow.ActiveEditor.FileName);
+  if (lInfo=Nil) or (lInfo.Server=Nil) then
+    exit;
+  lServer:=lInfo.Server;
+  case lServer.Client.Documents.SyncKind of
+    tdsIncremental : lSync:=SLSPSyncIncremental;
+    tdsFull : lSync:=SLSPSyncFull;
+  else
+    lSync:=SLSPSyncNone;
+  end;
+  lText:=Format(SLSPServerInfo,[lServer.Config.Name,lServer.StateText,lServer.Transport.Executable,lServer.RootPath,
+                                lServer.Client.PositionEncoding,lSync,lInfo.Doc.Version]);
+  FHint.HideHint;
+  FHint.ShowHint(lPanel.ScreenBounds.TopLeft,lText,False);
+end;
+
+
+procedure TLSPIDEController.DoCodeActionsReply(Sender: TLSPCall; const aActions: TLSPCodeActionArray; const aError: TRPCError);
+
+begin
+  if aError.IsSuccess then
+    FActions:=aActions
+  else
+    FActions:=[];
+  FActionsDone:=True;
+end;
+
+
+function TLSPIDEController.GetCodeActions(aMsg: TMessageLine; aTimeout: Integer; out aActions: TLSPCodeActionArray): Boolean;
+
+var
+  lInfo : TLSPDocInfo;
+  lIdx : Integer;
+  lDiag : TLSPDiagnostic;
+  lCall : TLSPCodeActionCall;
+  lDeadline : QWord;
+
+begin
+  Result:=False;
+  aActions:=[];
+  if (aMsg=Nil) or (aMsg.SubTool<>SubToolLSP) then
+    exit;
+  lInfo:=FindDoc(aMsg.GetFullFilename);
+  if (lInfo=Nil) or (lInfo.Server=Nil) or not lInfo.Server.Ready then
+    exit;
+  if not lInfo.Server.Client.InitializeResult.Capabilities.CodeAction then
+    exit;
+  lIdx:=StrToIntDef(aMsg.Attribute[LSPDiagnosticAttribute],-1);
+  if (lIdx<0) or (lIdx>=Length(lInfo.Diagnostics)) then
+    exit;
+  lDiag:=lInfo.Diagnostics[lIdx];
+  if Pos(lDiag.Message,aMsg.Msg)=0 then
+    exit;
+  FlushDocs(True);
+  FActionsDone:=False;
+  FActions:=[];
+  lCall:=lInfo.Server.Client.CodeActions(lInfo.URI,lDiag.Range,[lDiag],@DoCodeActionsReply);
+  if lCall=Nil then
+    exit;
+  lDeadline:=GetTickCount64+QWord(aTimeout);
+  While not FActionsDone and (GetTickCount64<lDeadline) and lInfo.Server.Transport.Running do
+    begin
+    lInfo.Server.Client.CheckMessages;
+    if not FActionsDone then
+      Sleep(5);
+    end;
+  if not FActionsDone then
+    begin
+    lInfo.Server.Client.CancelCall(lCall);
+    exit;
+    end;
+  aActions:=FActions;
+  Result:=Length(aActions)>0;
+end;
+
+
+procedure TLSPIDEController.ExecuteCodeAction(const aFileName: String; const aAction: TLSPCodeAction);
+
+var
+  lInfo : TLSPDocInfo;
+  lMsg : String;
+
+begin
+  lInfo:=FindDoc(aFileName);
+  if (lInfo=Nil) or (lInfo.Server=Nil) or not lInfo.Server.Ready then
+    exit;
+  if aAction.HasEdit then
+    ApplyWorkspaceEdit(lInfo.Server,aAction.Edit,lMsg);
+  if aAction.HasCommand then
+    lInfo.Server.Client.ExecuteCommand(aAction.Command,Nil);
+end;
+
+
+procedure TLSPIDEController.DoEditorActivate(Sender: TObject);
+
+begin
+  FSymbolsFile:='';
+end;
+
+
+procedure TLSPIDEController.RefreshSymbols;
+
+begin
+  FSymbolsFile:='';
+  FSymbolsPending:=False;
+  CheckSymbols;
+end;
+
+
+procedure TLSPIDEController.CheckSymbols;
+
+var
+  lEditor : TSourceEditorInterface;
+  lInfo : TLSPDocInfo;
+  lFileName : String;
+
+begin
+  if not Assigned(FOnSymbols) or FSymbolsPending then
+    exit;
+  lEditor:=SourceEditorManagerIntf.ActiveEditor;
+  lInfo:=Nil;
+  lFileName:='';
+  if Assigned(lEditor) then
+    begin
+    lFileName:=lEditor.FileName;
+    lInfo:=FindDoc(lFileName);
+    end;
+  if (lInfo=Nil) or (lInfo.Server=Nil) or not lInfo.Server.Ready or not lInfo.Doc.IsOpen
+     or not lInfo.Server.Client.InitializeResult.Capabilities.DocumentSymbol then
+    begin
+    if FSymbolsFile<>#0+lFileName then
+      begin
+      FSymbolsFile:=#0+lFileName;
+      FOnSymbols(lFileName,Nil);
+      end;
+    exit;
+    end;
+  if lInfo.Dirty then
+    exit;
+  if (CompareFilenames(FSymbolsFile,lFileName)=0) and (FSymbolsVersion=lInfo.Doc.Version) then
+    exit;
+  FSymbolsFile:=lFileName;
+  FSymbolsVersion:=lInfo.Doc.Version;
+  FSymbolsPending:=Assigned(lInfo.Server.Client.DocumentSymbols(lInfo.URI,@DoSymbolsReply));
+end;
+
+
+procedure TLSPIDEController.DoSymbolsReply(Sender: TLSPCall; aSymbols: TLSPDocumentSymbolList; const aError: TRPCError);
+
+var
+  lFileName : String;
+
+begin
+  FSymbolsPending:=False;
+  lFileName:=LSPURIToFileName(Sender.URI);
+  if not Assigned(FOnSymbols) or (CompareFilenames(lFileName,FSymbolsFile)<>0) then
+    exit;
+  if aError.IsError then
+    FOnSymbols(lFileName,Nil)
+  else
+    FOnSymbols(lFileName,aSymbols);
+end;
+
+
+procedure TLSPIDEController.JumpToPosition(const aFileName: String; const aPos: TLSPPosition);
+
+var
+  lInfo : TLSPDocInfo;
+  lLocation : TLSPLocation;
+
+begin
+  lInfo:=FindDoc(aFileName);
+  if (lInfo=Nil) or (lInfo.Server=Nil) then
+    exit;
+  lLocation:=Default(TLSPLocation);
+  lLocation.URI:=lInfo.URI;
+  lLocation.Range.StartPos:=aPos;
+  lLocation.Range.EndPos:=aPos;
+  JumpToLocation(lInfo.Server,lLocation);
 end;
 
 
