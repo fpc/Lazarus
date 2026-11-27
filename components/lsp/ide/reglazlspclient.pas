@@ -10,8 +10,9 @@ unit reglazlspclient;
 interface
 
 uses
-  Classes, SysUtils, LCLType, IDECommands, MenuIntf, IDEOptionsIntf, IDEOptEditorIntf, LazIDEIntf, SrcEditorIntf,
-  lsp.ide.strings, lsp.ide.controller, lsp.ide.completion, lsp.ide.optionsframe;
+  Classes, SysUtils, LCLType, Forms, LazLoggerBase, IDECommands, MenuIntf, IDEOptionsIntf, IDEOptEditorIntf, LazIDEIntf,
+  SrcEditorIntf, IDEWindowIntf, IDEMsgIntf,
+  lsp.ide.strings, lsp.ide.controller, lsp.ide.completion, lsp.ide.optionsframe, lsp.ide.quickfix, lsp.ide.outline;
 
 var
   LSPOptionsFrameID : Integer = 3100;
@@ -20,6 +21,50 @@ var
 procedure Register;
 
 implementation
+
+const
+  OutlineFormName = 'LSPOutline';
+
+var
+  OutlineFormCreator : TIDEWindowCreator;
+
+// Show the outline window
+procedure ShowOutlineForm(Sender : TObject);
+
+begin
+  IDEWindowCreators.ShowForm(OutlineFormCreator.FormName,True);
+end;
+
+
+// Create the outline window for the IDE window manager
+procedure CreateOutlineForm(Sender : TObject; aFormName : string; var aForm : TCustomForm; DoDisableAutoSizing : boolean);
+
+begin
+  if CompareText(aFormName,OutlineFormName)<>0 then
+    begin
+    DebugLn(['LSP: CreateOutlineForm: unexpected form name ',aFormName]);
+    exit;
+    end;
+  IDEWindowCreators.CreateForm(aForm,TLSPOutlineForm,DoDisableAutoSizing,LazarusIDE.OwningComponent);
+  aForm.Name:=aFormName;
+  LSPOutlineForm:=aForm as TLSPOutlineForm;
+end;
+
+
+// Register the outline window, its command and its View menu entry
+procedure RegisterOutlineWindow;
+
+var
+  lCategory : TIDECommandCategory;
+  lCommand : TIDECommand;
+
+begin
+  lCategory:=IDECommandList.FindCategoryByName(CommandCategoryViewName);
+  lCommand:=RegisterIDECommand(lCategory,'LSPViewOutline',SLSPOutlineCaption,CleanIDEShortCut,CleanIDEShortCut,Nil,@ShowOutlineForm);
+  RegisterIDEMenuCommand(itmViewMainWindows,'LSPViewOutline',SLSPOutlineCaption,Nil,Nil,lCommand);
+  OutlineFormCreator:=IDEWindowCreators.Add(OutlineFormName,@CreateOutlineForm,Nil,'70%','10%','95%','80%');
+end;
+
 
 // Register an IDE command and add it to the given menus
 function AddCommand(aCategory : TIDECommandCategory; const aName, aCaption : String; aProc : TNotifyProcedure;
@@ -60,6 +105,8 @@ procedure Register;
 begin
   LSPController:=TLSPIDEController.Create(LazarusIDE.OwningComponent);
   RegisterCommands;
+  RegisterOutlineWindow;
+  RegisterIDEMsgQuickFix(TLSPQuickFix.Create);
   SourceEditorManagerIntf.RegisterCompletionPlugin(TLSPCompletionPlugin.Create(LSPController));
   LSPOptionsFrameID:=RegisterIDEOptionsEditor(GroupEnvironment,TLSPOptionsFrame,LSPOptionsFrameID)^.Index;
   LSPController.Init;

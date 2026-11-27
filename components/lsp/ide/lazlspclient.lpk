@@ -44,6 +44,18 @@
         <Filename Value="lsp.ide.optionsframe.pas"/>
         <UnitName Value="lsp.ide.optionsframe"/>
       </Item>
+      <Item>
+        <Filename Value="lsp.ide.sync.pas"/>
+        <UnitName Value="lsp.ide.sync"/>
+      </Item>
+      <Item>
+        <Filename Value="lsp.ide.quickfix.pas"/>
+        <UnitName Value="lsp.ide.quickfix"/>
+      </Item>
+      <Item>
+        <Filename Value="lsp.ide.outline.pas"/>
+        <UnitName Value="lsp.ide.outline"/>
+      </Item>
     </Files>
     <RequiredPkgs>
       <Item>

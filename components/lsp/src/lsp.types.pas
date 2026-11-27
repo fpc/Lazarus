@@ -94,6 +94,8 @@ Type
     Code : String;
     Source : String;
     Message : String;
+    // Value of the data property as JSON text, empty if none
+    Data : String;
     // Read a Diagnostic object
     procedure FromJSON(aJSON : TJSONObject);
     // Return a new Diagnostic object
@@ -320,7 +322,7 @@ function LSPGetArray(aJSON : TJSONObject; const aName : String) : TJSONArray;
 implementation
 
 uses
-  URIParser;
+  URIParser, jsonparser;
 
 function LSPGetObject(aJSON: TJSONObject; const aName: String): TJSONObject;
 
@@ -771,6 +773,7 @@ procedure TLSPDiagnostic.FromJSON(aJSON: TJSONObject);
 var
   lObj : TJSONObject;
   lSeverity : Integer;
+  lData : TJSONData;
 
 begin
   Range:=Default(TLSPRange);
@@ -785,6 +788,11 @@ begin
   Code:=GetStr(aJSON,'code');
   Source:=GetStr(aJSON,'source');
   Message:=GetStr(aJSON,'message');
+  lData:=aJSON.Find('data');
+  if Assigned(lData) then
+    Data:=lData.AsJSON
+  else
+    Data:='';
 end;
 
 
@@ -798,6 +806,8 @@ begin
     Result.Add('code',Code);
   if Source<>'' then
     Result.Add('source',Source);
+  if Data<>'' then
+    Result.Add('data',GetJSON(Data));
 end;
 
 
