@@ -256,6 +256,11 @@ begin
   Result := Pos('marco', LowerCase(GetWMName)) > 0;
 end;
 
+function TGtk3WidgetSet.IsKWinWM: boolean;
+begin
+  Result := Pos('kwin', LowerCase(GetWMName)) > 0;
+end;
+
 {$IFNDEF UNIX}
 procedure TGtk3WidgetSet.DoWakeMainThread(Sender: TObject);
 begin

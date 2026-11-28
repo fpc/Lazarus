@@ -405,7 +405,7 @@ begin
       if (fsModal in F.FormState) or not F.HandleAllocated then
         continue;
       W := PGtkWindow(TGtk3Widget(F.Handle).Widget);
-      if Gtk3IsGtkWindow(W) and W^.get_visible and W^.get_modal and
+      if Gtk3IsGtkWindow(W) and W^.get_visible and PGtkWidget(W)^.has_grab and
         (g_object_get_data(PGObject(W), 'lcl-modal-level') <> nil) then
       begin
         gtk_grab_remove(PGtkWidget(W));
@@ -684,7 +684,8 @@ begin
     if (fsModal in AForm.FormState) and not Gtk3WidgetSet.IsWayland and (Application.ModalLevel > 0) then
     begin
       SetModalTransientParent;
-      if Gtk3IsGdkWindow(AWindow^.window) and (AWindow^.get_window_type = GTK_WINDOW_TOPLEVEL) then
+      if Gtk3WidgetSet.IsKWinWM and Gtk3IsGdkWindow(AWindow^.window) and
+        (AWindow^.get_window_type = GTK_WINDOW_TOPLEVEL) then
         AWindow^.window^.set_transient_for(gdk_get_default_root_window);
     end;
 

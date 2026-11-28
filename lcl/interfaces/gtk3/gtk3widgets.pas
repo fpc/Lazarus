@@ -1416,13 +1416,21 @@ begin
       if PGtkWidget(W) = AFocused then
       begin
         if not W^.get_modal then
-          W^.set_modal(True);
+          W^.set_modal(True)
+        else
+        if not PGtkWidget(W)^.has_grab then
+          gtk_grab_add(PGtkWidget(W));
       end else
       if W^.get_modal then
         W^.set_modal(False);
     end else
-    if W^.get_modal then
-      W^.set_modal(False);
+    if (AModalLevel = 0) or Gtk3WidgetSet.IsKWinWM then
+    begin
+      if W^.get_modal then
+        W^.set_modal(False);
+    end else
+    if PGtkWidget(W)^.has_grab then
+      gtk_grab_remove(PGtkWidget(W));
   end;
 end;
 
