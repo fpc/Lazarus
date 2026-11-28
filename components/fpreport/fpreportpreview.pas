@@ -29,7 +29,7 @@ type
 
   { TFPReportPreviewForm }
 
-  TOpenURLEvent = Procedure (Sender : TObject; Const AURL : String) of Object;
+  TOpenURLEvent = fpreportformexport.TOpenURLEvent;
 
   TFPReportPreviewForm = class(TCustomFPreportPreviewForm)
     AClose: TAction;
@@ -100,7 +100,6 @@ type
     FBitmap:TBitmap;
     FLastPage : Integer;
     FCurrentZoom : Integer;
-    FOnOpenURL: TOpenURLEvent;
     FRender:TFPReportExportCanvas;
     procedure DoExport(Sender: TObject);
     procedure ExportReport(REC: TFPReportExporterClass);
@@ -123,8 +122,6 @@ type
     Property CurrentZoom : Integer Read FCurrentZoom Write SetCurrentZoom;
     // Zero based  !
     Property PageIndex : Integer Read GetPageIndex Write SetPageIndex;
-    // If not set, the OpenURL method of LCL will be called.
-    Property OnOpenURL : TOpenURLEvent Read FOnOpenURL Write FOnOpenURL;
   end;
 
 var
@@ -387,8 +384,9 @@ end;
 procedure TFPReportPreviewForm.ShowHyperLink(const AURL: String);
 
 begin
-  if Assigned(FOnOpenURL) then
-    FOnOpenURL(Self,AURL)
+  Screen.Cursor:=crDefault;
+  if Assigned(OnOpenURL) then
+    OnOpenURL(Self,AURL)
   else
     OpenURL(AURL);
 end;
@@ -403,7 +401,7 @@ begin
   P:=PBPreview.ScreenToClient(Mouse.CursorPos);
   if Not Assigned(FRender.HyperLinks) then
     Raise EReportExportError.Create(SErrNoHyperlinkSupport);
-  H:=FRender.HyperLinks.FindLinkAtPoint(P);
+  H:=FRender.HyperLinks.FindLinkAtPoint(P.X-FHorzOffset*2,P.Y);
   if Assigned(H) then
     ShowHyperLink(H.URL);
 end;
@@ -423,7 +421,7 @@ Var
 begin
   if Assigned(FRender.HyperLinks) then
     begin
-    H:=FRender.HyperLinks.FindLinkAtPoint(Point(X,Y));
+    H:=FRender.HyperLinks.FindLinkAtPoint(X-FHorzOffset*2,Y);
     If Assigned(h) then
       Screen.Cursor:=crHandPoint
     else

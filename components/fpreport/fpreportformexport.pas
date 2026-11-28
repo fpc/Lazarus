@@ -26,10 +26,14 @@ uses
 
 Type
 
+  // Handler for a hyperlink clicked in a preview form
+  TOpenURLEvent = Procedure (Sender : TObject; Const AURL : String) of Object;
+
   { TCustomFPreportPreviewForm }
 
   TCustomFPreportPreviewForm = Class(TForm)
   private
+    FOnOpenURL: TOpenURLEvent;
     FReport: TFPCustomReport;
     FReportPages: TFPList;
   Protected
@@ -40,6 +44,8 @@ Type
     Class Function LoadFromResource : Boolean; virtual;
   Public
     Property Report : TFPCustomReport Read FReport Write SetReport;
+    // Called when a hyperlink is clicked; if not set, the form opens the URL with the LCL OpenURL
+    Property OnOpenURL : TOpenURLEvent Read FOnOpenURL Write FOnOpenURL;
   Published
     Property EnableHyperLinks : Boolean Read GetEnableHyperLinks Write SetEnableHyperLinks;
   end;
@@ -80,6 +86,8 @@ Type
   { TFPreportPreviewExport }
 
   TFPreportPreviewExport = Class(TFPReportExporter)
+  Private
+    FOnOpenURL: TOpenURLEvent;
   Protected
     procedure DoExecute(const ARTObjects: TFPList); override;
   Public
@@ -87,6 +95,9 @@ Type
        DefaultPreviewFormClass : TCustomFPreportPreviewFormClass;
     Class Function Name : String; override;
     Class Function Description : String; override;
+  Published
+    // Passed to the preview form: called when a hyperlink in the report is clicked
+    Property OnOpenURL : TOpenURLEvent Read FOnOpenURL Write FOnOpenURL;
   end;
 
 implementation
@@ -134,6 +145,7 @@ begin
     try
        Report:=Self.Report;
        FReportPages:=ARTObjects;
+       OnOpenURL:=Self.OnOpenURL;
        ShowModal;
     finally
        Free;

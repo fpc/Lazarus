@@ -111,6 +111,7 @@ type
     procedure DrawBandLabel(Aband: TFPReportCustomBand; l: TFPReportLayout); virtual;
     procedure DrawBandRect(Aband: TFPReportCustomBand; l: TFPReportLayout); virtual;
     Function CreateHyperlinks : THyperLinkList; virtual;
+    procedure AddHyperlink(const ARect: TRect; AElement: TFPReportElement); virtual;
     procedure DrawElementCorners(E: TFPReportElement; R: TRect); virtual;
     function GetFont(const AFontName: String): TFont;
     procedure SetupPageRender(const APage: TFPReportPage);
@@ -181,7 +182,8 @@ implementation
 uses
   fpTTF,
   fpwritepng,
-  math;
+  math,
+  typinfo;
 
 {$IF NOT DECLARED(cFrameCornerRadius)}
 // Frame shape sizes of fcl-report, for versions of fpReport that do not define them
@@ -233,6 +235,17 @@ begin
   RedGreenBlue(ColorToRGB(AColor),R,G,B);
   Result:=RGBToReportColor(R,G,B);
 end;
+
+// Hyperlink property of a report element, empty for fcl-report versions without it
+function ElementHyperlink(aElement: TFPReportElement): String;
+
+begin
+  if IsPublishedProp(aElement,'Hyperlink') then
+    Result:=GetStrProp(aElement,'Hyperlink')
+  else
+    Result:='';
+end;
+
 
 { THyperLinkList }
 
@@ -976,7 +989,9 @@ begin
   Writeln('Rendering element ',Element.ClassName,' (',Element.Name,')');
   {$ENDIF}
   if (Element is TFPReportCustomBand)  then
-    RenderBand(Element as TFPReportCustomBand);
+    RenderBand(Element as TFPReportCustomBand)
+  else
+    AddHyperlink(GetElementRect(ABand,Element),Element);
   if Element is TFPReportCustomMemo then
     RenderMemo(Aband,TFPReportCustomMemo(Element))
   else if Element is TFPReportCustomShape then
@@ -1022,6 +1037,21 @@ begin
   {$IFDEF DEBUGRD}Writeln('TFPReportExportCanvas.CreateHyperlinks');{$ENDIF}
   Result:=THyperLinkList.Create(THyperLinkItem);
 end;
+
+
+procedure TFPReportExportCanvas.AddHyperlink(const ARect: TRect; AElement: TFPReportElement);
+
+var
+  lURL: String;
+
+begin
+  if (not Assigned(FHyperLinks)) or (DrawMode<>dmRender) then
+    exit;
+  lURL:=ElementHyperlink(AElement);
+  if lURL<>'' then
+    FHyperLinks.AddLink(ARect,lURL);
+end;
+
 
 function TFPReportExportCanvas.GetLayout(AElement: TFPReportElement
   ): TFPReportLayout;
@@ -1127,6 +1157,7 @@ begin
   lpt1.Left:=L.Left;
   lpt1.Top:=L.Top;
   RenderFrame(Aband, Aband.Frame, lPt1, L.Width, L.Height);
+  AddHyperlink(GetBandRect(L,False),ABand);
   if DrawMode=dmRender then
     for I:=0 to Aband.ChildCount-1 do
       RenderElement(ABand,Aband.Child[i]);
