@@ -1936,8 +1936,18 @@ begin
   MessE.Msg := LM_MOUSEWHEEL;
   // Note: negative is treated by the LCL as WheelDown
   case AEvent^.scroll.direction of
-    GDK_SCROLL_UP, GDK_SCROLL_RIGHT {0}: MessE.WheelDelta := 120;
-    GDK_SCROLL_DOWN, GDK_SCROLL_LEFT {1}: MessE.WheelDelta := -120;
+    GDK_SCROLL_UP: MessE.WheelDelta := 120;
+    GDK_SCROLL_DOWN: MessE.WheelDelta := -120;
+    GDK_SCROLL_LEFT:
+      begin
+        MessE.Msg := LM_MOUSEHWHEEL;
+        MessE.WheelDelta := -120;
+      end;
+    GDK_SCROLL_RIGHT:
+      begin
+        MessE.Msg := LM_MOUSEHWHEEL;
+        MessE.WheelDelta := 120;
+      end;
     GDK_SCROLL_SMOOTH:
       begin
         //touchpads send many small deltas, 1.0 is one wheel notch.
@@ -1956,15 +1966,18 @@ begin
         W.FSmoothScrollY := W.FSmoothScrollY + AEvent^.scroll.delta_y;
         Steps := Trunc(W.FSmoothScrollY);
         if Steps <> 0 then
-          W.FSmoothScrollY := W.FSmoothScrollY - Steps
-        else
+        begin
+          W.FSmoothScrollY := W.FSmoothScrollY - Steps;
+          MessE.WheelDelta := -120 * Steps;
+        end else
         begin
           Steps := Trunc(W.FSmoothScrollX);
           if Steps = 0 then
             exit;
           W.FSmoothScrollX := W.FSmoothScrollX - Steps;
+          MessE.Msg := LM_MOUSEHWHEEL;
+          MessE.WheelDelta := 120 * Steps;
         end;
-        MessE.WheelDelta := -120 * Steps;
       end;
   else
     DebugLn('WARNING: ',dbgsName(aWinControl),' unhandled scrollDirection event ',dbgs(Ord(AEvent^.scroll.direction)));
