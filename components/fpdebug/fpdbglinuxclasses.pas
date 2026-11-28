@@ -1085,8 +1085,8 @@ function TDbgLinuxProcess.Continue(AProcess: TDbgProcess; AThread: TDbgThread; S
         (* This check relies on that the thread had been paused *)
         // Controller.ProcessLoop currently does not check the result of Continue.
         // mark the thread, and the next AnalyseDebugEvent will deal with it
-        TDbgLinuxThread(AThread).FHasExited := true;
-        TDbgLinuxThread(AThread).FIsPaused := true;
+        TDbgLinuxThread(t).FHasExited := true;
+        TDbgLinuxThread(t).FIsPaused := true;
       end;
     end;
   end;
