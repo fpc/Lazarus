@@ -28,7 +28,7 @@ uses
   // LazUtils
   LazFileUtils, LazUTF8, LazLoggerBase, Masks;
 
-{$if defined(Windows) or defined(darwin) or defined(HASAMIGA))}
+{$if defined(Windows) or defined(darwin) or defined(HASAMIGA)}
 {$define CaseInsensitiveFilenames}
 {$endif}
 {$IF defined(CaseInsensitiveFilenames)}

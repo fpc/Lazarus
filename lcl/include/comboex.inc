@@ -622,7 +622,7 @@ begin  { do not call inherited ! }
   if not (csDesigning in ComponentState) then
     aEnabled:= (aEnabled and ItemState.Enabled);
 //  {$IF DEFINED(LCLWin32) or DEFINED(LCLWin64)}
-  {$IF DEFINED(MSWindows) or DEFINED(Darwin))}
+  {$IF DEFINED(MSWindows) or DEFINED(Darwin)}
   aFocusedEditableMainItemNoDD := (Focused and (ARect.Left>0) and not aDropped);
   {$ELSE}
   aFocusedEditableMainItemNoDD := False;
