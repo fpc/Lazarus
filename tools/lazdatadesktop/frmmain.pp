@@ -1176,9 +1176,8 @@ end;
 
 procedure TMainForm.OpenRecentConnection(Sender: TObject);
 begin
-  If (LVConnections.Selected<>Nil)
-     and (LVConnections.Selected.Data<>Nil) then
-   OpenConnection(TRecentConnection(LVConnections.Selected.Data));
+  If Assigned(SelectedRecentConnection) then
+    OpenConnection(SelectedRecentConnection);
 end;
 
 procedure TMainForm.LVConnectionsKeyUp(Sender: TObject; var Key: Word;
@@ -1200,7 +1199,7 @@ Var
 
 begin
   TN:=TVAll.Selected;
-  if Assigned(TN) and Assigned(Tn) then
+  if Assigned(TN) and Assigned(TN.Data) then
     if TObject(TN.Data).InheritsFrom(TRecentConnection) then
       OpenConnection(TRecentConnection(TN.Data))
     else if TObject(TN.Data).InheritsFrom(TRecentDatadict) then
@@ -1578,9 +1577,7 @@ end;
 procedure TMainForm.OpenRecentDatadict(Sender: TObject);
 
 begin
-  If (LVDicts.Selected<>Nil)
-     and (LVDicts.Selected.Data<>Nil) then
-   OpenDataDict(TRecentDataDict(LVDicts.Selected.Data));
+  OpenDataDict(SelectedRecentDataDict);
 end;
 
 procedure TMainForm.LVDictsKeyUp(Sender: TObject; var Key: Word;
