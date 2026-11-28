@@ -483,6 +483,10 @@ begin
       FSynEdit.Highlighter := nil;
 
     EditorOpts.GetSynEditSettings(FSynEdit, nil, Id);
+    // the color scheme sets the line number colors only on the standard
+    // line number part, which is hidden -> copy them to the diff gutter part
+    if FSynEdit.Gutter.LineNumberPart <> nil then
+      FGutterPart.MarkupInfo.Assign(FSynEdit.Gutter.LineNumberPart.MarkupInfo);
 
     // viewer specific settings
     FSynEdit.ReadOnly := true;
