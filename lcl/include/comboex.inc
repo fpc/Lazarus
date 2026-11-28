@@ -607,6 +607,8 @@ var aDetail: TThemedElementDetails;
     aState: TCheckBoxState;
     ItemState: TCheckComboItemState;
 begin  { do not call inherited ! }
+  if Items.Objects[Index] = nil then
+    InitItemState(Index);
   ItemState:=TCheckComboItemState(Items.Objects[Index]);
   if not (ItemState is TCheckComboItemState) then
     QueueCheckItemStates;
@@ -736,19 +738,26 @@ begin
   FRightToLeft:=IsRightToLeft;
 end;
 
+procedure TCustomCheckCombo.InitItemState(AIndex: Integer);
+var
+  pItemState: TCheckComboItemState;
+begin
+  if Items.Objects[AIndex] = nil then begin
+    pItemState := TCheckComboItemState.Create;
+    pItemState.Enabled := True;
+    pItemState.State := cbUnchecked;
+    pItemState.Data := nil;
+    Items.Objects[AIndex] := pItemState;
+  end else
+  if not (Items.Objects[AIndex] is TCheckComboItemState) then
+    raise Exception.Create(DbgSName(Self)+': Item '+IntToStr(AIndex)+' is not a TCheckComboItemState');
+end;
+
 procedure TCustomCheckCombo.InitItemStates;
 var i: Integer;
-    pItemState: TCheckComboItemState;
 begin
   for i:=0 to Items.Count-1 do
-    if Items.Objects[i]=nil then begin
-      pItemState:=TCheckComboItemState.Create;
-      pItemState.Enabled:=True;
-      pItemState.State:=cbUnchecked;
-      pItemState.Data:=nil;
-      Items.Objects[i]:=pItemState;
-    end else if not (Items.Objects[i] is TCheckComboItemState) then
-      raise Exception.Create(DbgSName(Self)+': Item '+IntToStr(i)+' is not a TCheckComboItemState');
+    InitItemState(i);
 end;
 
 procedure TCustomCheckCombo.CheckItemStates;
@@ -853,7 +862,10 @@ end;
 
 function TCustomCheckCombo.GetChecked(AIndex: Integer): Boolean;
 begin
-  Result:=(TCheckComboItemState(Items.Objects[AIndex]).State=cbChecked);
+  if Assigned(Items.Objects[AIndex]) then
+    Result := (TCheckComboItemState(Items.Objects[AIndex]).State=cbChecked)
+  else
+    Result := false;
 end;
 
 procedure TCustomCheckCombo.AsyncCheckItemStates(Data: PtrInt);
@@ -868,7 +880,10 @@ end;
 
 function TCustomCheckCombo.GetItemEnabled(AIndex: Integer): Boolean;
 begin
-  Result:=TCheckComboItemState(Items.Objects[AIndex]).Enabled;
+  if Assigned(Items.Objects[AIndex]) then
+    Result := TCheckComboItemState(Items.Objects[AIndex]).Enabled
+  else
+    Result := true;
 end;
 
 function TCustomCheckCombo.GetObject(AIndex: Integer): TObject;
@@ -878,11 +893,16 @@ end;
 
 function TCustomCheckCombo.GetState(AIndex: Integer): TCheckBoxState;
 begin
-  Result:=TCheckComboItemState(Items.Objects[AIndex]).State;
+  if Assigned(Items.Objects[AIndex]) then
+    Result := TCheckComboItemState(Items.Objects[AIndex]).State
+  else
+    Result := cbUnChecked;
 end;
 
 procedure TCustomCheckCombo.SetChecked(AIndex: Integer; AValue: Boolean);
 begin
+  if Items.Objects[AIndex] = nil then
+    InitItemState(AIndex);
   if AValue=(TCheckComboItemState(Items.Objects[AIndex]).State=cbChecked) then exit;
   if AValue
     then TCheckComboItemState(Items.Objects[AIndex]).State:=cbChecked
@@ -895,6 +915,8 @@ end;
 
 procedure TCustomCheckCombo.SetItemEnabled(AIndex: Integer; AValue: Boolean);
 begin
+  if Items.Objects[AIndex] = nil then
+    InitItemState(AIndex);
   if TCheckComboItemState(Items.Objects[AIndex]).Enabled=AValue then exit;
   TCheckComboItemState(Items.Objects[AIndex]).Enabled:=AValue;
   if AIndex=ItemIndex then
@@ -908,6 +930,8 @@ end;
 
 procedure TCustomCheckCombo.SetState(AIndex: Integer; AValue: TCheckBoxState);
 begin
+  if Items.Objects[AIndex] = nil then
+    InitItemState(AIndex);
   if TCheckComboItemState(Items.Objects[AIndex]).State=AValue then exit;
   TCheckComboItemState(Items.Objects[AIndex]).State:=AValue;
   if Assigned(FOnItemChange) then
