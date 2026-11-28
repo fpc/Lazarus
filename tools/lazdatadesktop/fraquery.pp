@@ -28,6 +28,7 @@ type
     aCleanPascalCode: TAction;
     aPrepareParameters: TAction;
     aRollBack: TAction;
+    aAutoCommitDDL: TAction;
     AExecuteSelectionScript: TAction;
     AExecuteScript: TAction;
     AExecuteSelection: TAction;
@@ -59,6 +60,8 @@ type
     MIExecuteScript: TMenuItem;
     MIExecuteSelection: TMenuItem;
     MIExecuteSingle: TMenuItem;
+    MIAutoCommitSep: TMenuItem;
+    MIAutoCommitDDL: TMenuItem;
     ODSQL: TOpenDialog;
     PCResult: TPageControl;
     FMSQL: TSynEdit;
@@ -87,6 +90,7 @@ type
     TSResult: TTabSheet;
     TSData: TTabSheet;
     TBQuery: TToolBar;
+    procedure aAutoCommitDDLExecute(Sender: TObject);
     procedure aCleanPascalCodeExecute(Sender: TObject);
     procedure aCommitExecute(Sender: TObject);
     procedure aCommitUpdate(Sender: TObject);
@@ -141,7 +145,10 @@ type
     procedure DoSQLStatement(Sender: TObject; Statement: TStrings; var StopExecution: Boolean);
     // Execute SQL
     procedure DoExecuteQuery(const Qry: TStrings; ACount: Integer);
+    procedure DoAutoCommitDDL(const aFirstWord: String);
+    function GetAutoCommitDDL: Boolean;
     function GetTransaction: TSQLTransaction;
+    procedure SetAutoCommitDDL(aValue: Boolean);
     procedure LocalizeFrame;
     function SelectionHint: Boolean;
     procedure SetTableNames;
@@ -177,6 +184,8 @@ type
     Property SQLQuoteOptions : TQuoteOptions Read FSQLQuoteOptions Write FSQLQuoteOptions;
     Property SQLConstName : String Read FSQLConstName Write FSQLConstName;
     Property ParamFrame : TfraParams Read FParamFrame;
+    // Commit the transaction after each successfully executed DDL statement
+    Property AutoCommitDDL : Boolean Read GetAutoCommitDDL Write SetAutoCommitDDL;
     { public declarations }
   end;
 
@@ -195,6 +204,10 @@ type
      Property Transaction : TSQLTransaction Read GetTrans;
    end;
 
+var
+  // Initial auto commit DDL setting of new query frames, updated when the user toggles it
+  DefaultAutoCommitDDL : Boolean = True;
+
 implementation
 
 uses
@@ -203,6 +216,15 @@ uses
   fpcodegenerator;
 
 {$r *.lfm}
+
+// Check whether the first word of a statement is a DDL keyword
+function IsDDLStatement(const aFirstWord: String): Boolean;
+
+begin
+  Result:=IndexText(aFirstWord,['CREATE','ALTER','DROP','RECREATE','TRUNCATE',
+                                'RENAME','COMMENT','GRANT','REVOKE'])<>-1;
+end;
+
 
 { TSQLDBHelper }
 
@@ -358,7 +380,8 @@ begin
   aCommit.Hint:=SCommitTransaction;
   aRollback.Caption:=SRollback;
   aRollBack.Hint:=SRollbackransaction;
-
+  aAutoCommitDDL.Caption:=SAutoCommitDDL;
+  aAutoCommitDDL.Hint:=SAutoCommitDDLHint;
 end;
 
 procedure TQueryFrame.CreateControls;
@@ -382,6 +405,7 @@ begin
   FParamFrame:=TfraParams.Create(Self);
   FParamFrame.Parent:=TSParams;
   FParamFrame.Align:=alClient;
+  AutoCommitDDL:=DefaultAutoCommitDDL;
 end;
 
 { ---------------------------------------------------------------------
@@ -508,6 +532,13 @@ begin
   if HaveTransaction then
     Transaction.Commit;
 end;
+
+procedure TQueryFrame.aAutoCommitDDLExecute(Sender: TObject);
+
+begin
+  DefaultAutoCommitDDL:=AutoCommitDDL;
+end;
+
 
 procedure TQueryFrame.aCleanPascalCodeExecute(Sender: TObject);
 var
@@ -838,6 +869,7 @@ begin
       end
     else
       N:=FEngine.RunQuery(SQL);
+    DoAutoCommitDDL(S);
     TE:=Now;
     If ecRowsAffected in FEngine.EngineCapabilities then
       RowsAff:=Format(SRowsAffected,[N]);
@@ -880,6 +912,26 @@ begin
   ACloseQuery.Update;
 end;
 
+procedure TQueryFrame.DoAutoCommitDDL(const aFirstWord: String);
+
+begin
+  if not (AutoCommitDDL and IsDDLStatement(aFirstWord)) then
+    exit;
+  if HaveTransaction and Transaction.Active then
+    begin
+    Transaction.CommitRetaining;
+    AddToResult(SDDLCommitted);
+    end;
+end;
+
+
+function TQueryFrame.GetAutoCommitDDL: Boolean;
+
+begin
+  Result:=aAutoCommitDDL.Checked;
+end;
+
+
 function TQueryFrame.GetTransaction: TSQLTransaction;
 begin
   Result:=Nil;
@@ -888,6 +940,13 @@ begin
   if (Result=Nil) then
     if FEngine is TSQLDBDDEngine then
       Result:=TSQLDBDDEngine(FEngine).Transaction;
+end;
+
+
+procedure TQueryFrame.SetAutoCommitDDL(aValue: Boolean);
+
+begin
+  aAutoCommitDDL.Checked:=aValue;
 end;
 
 procedure TQueryFrame.AddToResult(const Msg: String; SetCursorPos: Boolean);

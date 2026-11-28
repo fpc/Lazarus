@@ -1243,6 +1243,13 @@ object QueryFrame: TQueryFrame
       OnExecute = aRollBackExecute
       OnUpdate = aRollBackUpdate
     end
+    object aAutoCommitDDL: TAction
+      Category = 'Data'
+      AutoCheck = True
+      Caption = 'Auto commit DDL statements'
+      Checked = True
+      OnExecute = aAutoCommitDDLExecute
+    end
     object aCut: TEditCut
       Category = 'Edit'
       Caption = 'Cu&t'
@@ -1327,6 +1334,13 @@ object QueryFrame: TQueryFrame
     end
     object MIExecuteSelectionScript: TMenuItem
       Action = AExecuteSelectionScript
+    end
+    object MIAutoCommitSep: TMenuItem
+      Caption = '-'
+    end
+    object MIAutoCommitDDL: TMenuItem
+      Action = aAutoCommitDDL
+      AutoCheck = True
     end
   end
   object pmSynEdit: TPopupMenu

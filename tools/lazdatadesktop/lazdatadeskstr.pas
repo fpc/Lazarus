@@ -290,6 +290,9 @@ resourcestring
   SCommitTransaction = 'Commit active transaction';
   SRollback = 'Rollback';
   SRollbackransaction = 'Rollback active transaction';
+  SAutoCommitDDL = 'Auto commit DDL statements';
+  SAutoCommitDDLHint = 'Commit the transaction after each successful DDL statement';
+  SDDLCommitted = 'DDL statement committed.';
 
 
 implementation

@@ -298,7 +298,7 @@ implementation
 
 uses
   frmselectconnectiontype, reglddfeatures,
-  frmimportdd,frmgeneratesql,fpddsqldb,frmSQLConnect;
+  frmimportdd,frmgeneratesql,fpddsqldb,frmSQLConnect,fraquery;
 
 { ---------------------------------------------------------------------
   TMainform events
@@ -429,6 +429,7 @@ begin
   FN:=SysToUTF8(GetAppConfigFile(False));
   PSMain.IniFileName:=ChangeFileExt(FN,'.ini');
   FTreeIntf:=PSMain.ReadBoolean('TreeInterface',True);
+  DefaultAutoCommitDDL:=PSMain.ReadBoolean('AutoCommitDDL',DefaultAutoCommitDDL);
   if FTreeIntf then
     PCRecent.Width:=PSMain.ReadInteger('TreeWidth',PCRecent.Width);
 // We need these 2 in all cases
@@ -488,6 +489,7 @@ begin
   FreeAndNil(FRecentConnections);
   FreeAndNil(FRecentDicts);
   PSMain.WriteBoolean('TreeInterface',FTreeIntf);
+  PSMain.WriteBoolean('AutoCommitDDL',DefaultAutoCommitDDL);
   if FTreeIntf then
     PSMain.WriteInteger('TreeWidth',PCRecent.Width);
 end;
