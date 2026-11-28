@@ -1377,11 +1377,55 @@ const
 //gdb callable debug resolver. PGtkWidget -> LCL name/bounds/parent.
 // Usage in gdb:  call eg (void) Gtk3DbgWidget((void*)0xfbe920)
 procedure Gtk3DbgWidget(AWidget: PGtkWidget); cdecl;
+procedure Gtk3UpdateNonModalOverModal(const AModalLevel: Integer; const AFocused: PGtkWidget);
 
 implementation
 
 uses {$IFDEF GTK3DEBUGKEYPRESS}TypInfo,{$ENDIF}gtk3int, gtk3caret, imglist,
   uriparser, lclproc, LazLogger, WSControls;
+
+procedure Gtk3UpdateNonModalOverModal(const AModalLevel: Integer; const AFocused: PGtkWidget);
+var
+  I: Integer;
+  F: TCustomForm;
+  W: PGtkWindow;
+  ALevel: PtrInt;
+begin
+  if Screen = nil then
+    exit;
+  for I := 0 to Screen.CustomFormCount - 1 do
+  begin
+    F := Screen.CustomForms[I];
+    if not F.HandleAllocated or (fsModal in F.FormState) then
+      continue;
+    W := PGtkWindow(TGtk3Widget(F.Handle).Widget);
+    if not Gtk3IsGtkWindow(W) then
+      continue;
+    ALevel := {%H-}PtrInt(g_object_get_data(PGObject(W), 'lcl-modal-level'));
+    if ALevel = 0 then
+      continue;
+    if ALevel > AModalLevel + 1 then
+    begin
+      ALevel := AModalLevel + 1;
+      g_object_set_data(PGObject(W), 'lcl-modal-level', {%H-}Pointer(ALevel));
+    end;
+    if (AModalLevel > 0) and (ALevel > AModalLevel) then
+    begin
+      if AFocused = nil then
+        continue;
+      if PGtkWidget(W) = AFocused then
+      begin
+        if not W^.get_modal then
+          W^.set_modal(True);
+      end else
+      if W^.get_modal then
+        W^.set_modal(False);
+    end else
+    if W^.get_modal then
+      W^.set_modal(False);
+  end;
+end;
+
 
 {$i gtk3lclcombobox.inc}
 {$i gtk3lclentry.inc}
@@ -1697,6 +1741,10 @@ begin
     end;
   GDK_FOCUS_CHANGE:
     begin
+      if (Event^.focus_change.in_ <> 0) and (wtWindow in TGtk3Widget(Data).WidgetType) and
+        (Widget = TGtk3Widget(Data).Widget) and Gtk3IsGtkWindow(Widget) and
+        Assigned(Application) and (Application.ModalLevel > 0) then
+        Gtk3UpdateNonModalOverModal(Application.ModalLevel, Widget);
       if wtComboBox in TGtk3Widget(Data).WidgetType then
       begin
         TGtk3ComboBox(Data).DumpPrivateStructValues('GDK_FOCUS_CHANGE='+IntToStr(Event^.focus_change.in_));
