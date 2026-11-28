@@ -301,6 +301,7 @@ type
     procedure DropDown; override;
     procedure FontChanged(Sender: TObject); override;
     procedure InitializeWnd; override;
+    procedure InitItemState(AIndex: Integer);
     procedure InitItemStates;
     procedure CheckItemStates;
     procedure QueueCheckItemStates;
