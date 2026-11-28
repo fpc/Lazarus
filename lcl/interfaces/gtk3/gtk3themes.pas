@@ -1032,7 +1032,15 @@ begin
           RP_GRIPPER, RP_GRIPPERVERT:
           begin
             Context := MakeCtx2(gtk_toolbar_get_type, 'toolbar', 'toolbar', G_TYPE_NONE, 'separator', 'separator', State, AScreen);
-            gtk_render_handle(Context, Cr, X, Y, Width, Height);
+            if Details.Part = RP_GRIPPERVERT then
+            begin
+              cairo_save(Cr);
+              cairo_translate(Cr, X + Width / 2, Y + Height / 2);
+              cairo_rotate(Cr, Pi / 2);
+              gtk_render_handle(Context, Cr, -Height / 2, -Width / 2, Height, Width);
+              cairo_restore(Cr);
+            end else
+              gtk_render_handle(Context, Cr, X, Y, Width, Height);
             g_object_unref(Context);
           end;
         end;
