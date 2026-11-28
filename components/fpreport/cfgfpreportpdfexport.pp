@@ -21,7 +21,7 @@ interface
 
 uses
   Classes, SysUtils, FileUtil, Forms, Controls, Graphics, Dialogs, EditBtn,
-  StdCtrls, ButtonPanel, ExtCtrls, fpreport, fpreportpdfexport;
+  StdCtrls, ButtonPanel, ExtCtrls, Spin, fpreport, fpreportpdfexport;
 
 type
 {
@@ -36,6 +36,8 @@ poOutLine, poCompressText, poCompressFonts, poCompressImages, poUseRawJPEG
     FEPDF: TFileNameEdit;
     GBOptions: TGroupBox;
     LFEPDF: TLabel;
+    LSEOutlineLevel: TLabel;
+    SEOutlineLevel: TSpinEdit;
     procedure FormCreate(Sender: TObject);
   private
     procedure LocalizeForm;
@@ -61,7 +63,7 @@ Procedure RegisterPDFExportConfig;
 
 implementation
 
-uses fppdf;
+uses fppdf, typinfo;
 
 {$R *.lfm}
 
@@ -75,6 +77,11 @@ Resourcestring
   SPDFCompress = 'Compress';
   SPDFOutLine = 'Outline' ;
   SPDFOptions = 'Options';
+  SPDFOutlineLevel = 'Expanded outline levels';
+  SPDFOutlineLevelHint = 'Number of outline levels shown expanded when the document opens, -1 for all levels';
+
+Const
+  OutlineExpandLevelProp = 'OutlineExpandLevel';
 
 Procedure RegisterPDFExportConfig;
 
@@ -97,6 +104,9 @@ begin
   CBCompress.Caption:=SPDFCompress;
   CBOutline.Caption:=SPDFOutLine;
   GBOptions.Caption:=SPDFOptions;
+  LSEOutlineLevel.Caption:=SPDFOutlineLevel;
+  SEOutlineLevel.Hint:=SPDFOutlineLevelHint;
+  SEOutlineLevel.ShowHint:=True;
 end;
 
 procedure TConfigPDFExportForm.FormCreate(Sender: TObject);
@@ -108,6 +118,10 @@ procedure TConfigPDFExportForm.ConfigToForm(AExporter: TFPReportExportPDF);
 begin
   CBCompress.Checked:=(CompressedOptions*AExporter.Options)<>[];
   CBOutline.Checked:=(poOutLine in AExporter.Options);
+  SEOutlineLevel.Enabled:=IsPublishedProp(AExporter,OutlineExpandLevelProp);
+  LSEOutlineLevel.Enabled:=SEOutlineLevel.Enabled;
+  if SEOutlineLevel.Enabled then
+    SEOutlineLevel.Value:=GetOrdProp(AExporter,OutlineExpandLevelProp);
 end;
 
 procedure TConfigPDFExportForm.FormToConfig(AExporter: TFPReportExportPDF);
@@ -120,6 +134,8 @@ begin
     AExporter.Options:=AExporter.Options+[poOutline]
   else
     AExporter.Options:=AExporter.Options-[poOutline];
+  if SEOutlineLevel.Enabled then
+    SetOrdProp(AExporter,OutlineExpandLevelProp,SEOutlineLevel.Value);
   AExporter.FileName:=FEPDF.FileName;
 end;
 
