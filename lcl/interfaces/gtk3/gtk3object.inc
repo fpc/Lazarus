@@ -72,7 +72,10 @@ begin
     {$ENDIF}
     if (AEvent^.focus_change.in_ <> 0) and
        Assigned(Application) and not Application.Active and not Application.Terminated then
+    begin
       Application.IntfAppActivate;
+      Gtk3WidgetSet.AppRestoreStayOnTopFlags(False);
+    end;
   end;
   gtk_main_do_event(AEvent);
 end;
@@ -251,6 +254,11 @@ end;
 function TGtk3WidgetSet.IsMarcoWM: boolean;
 begin
   Result := Pos('marco', LowerCase(GetWMName)) > 0;
+end;
+
+function TGtk3WidgetSet.IsKWinWM: boolean;
+begin
+  Result := Pos('kwin', LowerCase(GetWMName)) > 0;
 end;
 
 {$IFNDEF UNIX}

@@ -398,6 +398,20 @@ begin
       end;
     end;
   end;
+  if AEnable and not Gtk3WidgetSet.IsWayland then
+    for I := 0 to Screen.CustomFormCount - 1 do
+    begin
+      F := Screen.CustomForms[I];
+      if (fsModal in F.FormState) or not F.HandleAllocated then
+        continue;
+      W := PGtkWindow(TGtk3Widget(F.Handle).Widget);
+      if Gtk3IsGtkWindow(W) and W^.get_visible and PGtkWidget(W)^.has_grab and
+        (g_object_get_data(PGObject(W), 'lcl-modal-level') <> nil) then
+      begin
+        gtk_grab_remove(PGtkWidget(W));
+        gtk_grab_add(PGtkWidget(W));
+      end;
+    end;
 end;
 
 procedure Gtk3WaylandGrabPrepare(seat: PGdkSeat; window: PGdkWindow; user_data: gpointer); cdecl;
@@ -426,6 +440,31 @@ var
   SplashFrame: gint64;
   SplashDeadline: QWord;
   ASeat: PGdkSeat;
+
+  procedure SetModalTransientParent;
+  var
+    J: Integer;
+  begin
+    for J := 0 to Screen.CustomFormZOrderCount - 1 do
+    begin
+      OtherForm := Screen.CustomFormsZOrdered[J];
+      // only visible non splash forms. A transient parent that is hidden
+      // later crashes some WMs, e.g. Cinnamon
+      if (OtherForm <> AForm) and
+        OtherForm.HandleAllocated and OtherForm.Visible and
+        (OtherForm.FormStyle <> fsSplash) then
+      begin
+        OtherGtk3Window := TGtk3Window(OtherForm.Handle);
+        if Gtk3IsGtkWindow(OtherGtk3Window.Widget) then
+        begin
+          if Gtk3IsGdkWindow(OtherGtk3Window.Widget^.window) then
+            gdk_window_add_filter(OtherGtk3Window.Widget^.window, TGdkFilterFunc(@ModalFilter), AGtk3Widget);
+          AWindow^.set_transient_for(PGtkWindow(OtherGtk3Window.Widget));
+          break;
+        end;
+      end;
+    end;
+  end;
 
   procedure UntransientChildren;
   // a hidden window must not stay transient parent, some WMs crash, e.g. Cinnamon
@@ -635,11 +674,20 @@ begin
         end;
       if not Gtk3WidgetSet.IsWayland then
         ReleaseInputGrab;
+      Gtk3UpdateNonModalOverModal(Application.ModalLevel, nil);
       AWindow^.set_modal(True);
       AWindow^.window^.set_modal_hint(true);
     end;
 
     AWindow^.realize;
+
+    if (fsModal in AForm.FormState) and not Gtk3WidgetSet.IsWayland and (Application.ModalLevel > 0) then
+    begin
+      SetModalTransientParent;
+      if Gtk3WidgetSet.IsKWinWM and Gtk3IsGdkWindow(AWindow^.window) and
+        (AWindow^.get_window_type = GTK_WINDOW_TOPLEVEL) then
+        AWindow^.window^.set_transient_for(gdk_get_default_root_window);
+    end;
 
     if Assigned(AForm.Menu) then
       TGtk3Window(AGtk3Widget).SetBounds(AWinControl.Left, AWinControl.Top,
@@ -688,6 +736,13 @@ begin
         end;
       end;
     end;
+
+    if not (fsModal in AForm.FormState) and (AForm.BorderStyle <> bsNone) and LCLCanFocus and
+      not (AForm is THintWindow) and Assigned(Application) then
+    begin
+      g_object_set_data(PGObject(AWindow), 'lcl-modal-level', {%H-}Pointer(PtrInt(Application.ModalLevel + 1)));
+      Gtk3UpdateNonModalOverModal(Application.ModalLevel, PGtkWidget(AWindow));
+    end;
   end;
   AGtk3Widget.BeginUpdate;
   AGtk3Widget.Visible := ShouldBeVisible;
@@ -700,31 +755,9 @@ begin
 
   if AGtk3Widget.Visible then
   begin
-    if not IsFormDesign(AForm) and (fsModal in AForm.FormState) and (Application.ModalLevel > 0) then
-    begin
-      // DebugLn('TGtk3WSCustomForm.ShowHide ModalLevel=',dbgs(Application.ModalLevel),' Self=',dbgsName(AForm));
-      for i := 0 to Screen.CustomFormZOrderCount - 1 do
-      begin
-        OtherForm:=Screen.CustomFormsZOrdered[i];
-        // DebugLn('CustomFormZOrder[',dbgs(i),'].',dbgsName(OtherForm),' modal=',dbgs(fsModal in OtherForm.FormState));
-        // only visible non splash forms. A transient parent that is hidden
-        // later crashes some WMs, e.g. Cinnamon
-        if (OtherForm <> AForm) and
-          OtherForm.HandleAllocated and OtherForm.Visible and
-          (OtherForm.FormStyle <> fsSplash) then
-        begin
-          // DebugLn('TGtk3WSCustomForm.ShowHide setTransient for ',dbgsName(OtherForm));
-          OtherGtk3Window:=TGtk3Window(OtherForm.Handle);
-          if Gtk3IsGtkWindow(OtherGtk3Window.Widget) then
-          begin
-            if Gtk3IsGdkWindow(OtherGtk3Window.Widget^.window) then
-              gdk_window_add_filter(OtherGtk3Window.Widget^.window, TGdkFilterFunc(@ModalFilter), AGtk3Widget);
-            AWindow^.set_transient_for(PGtkWindow(OtherGtk3Window.Widget));
-            break;
-          end;
-        end;
-      end;
-    end;
+    if Gtk3WidgetSet.IsWayland and not IsFormDesign(AForm) and (fsModal in AForm.FormState) and
+      (Application.ModalLevel > 0) then
+      SetModalTransientParent;
 
     if Assigned(AWinControl.Parent) then
     begin
@@ -752,6 +785,15 @@ begin
               [GDK_SEAT_CAPABILITY_POINTER, GDK_SEAT_CAPABILITY_TABLET_STYLUS,
                GDK_SEAT_CAPABILITY_KEYBOARD], True, nil, nil,
               @Gtk3WaylandGrabPrepare, AWindow);
+            gdk_display_sync(gdk_window_get_display(AWindow^.window));
+            if not AWindow^.window^.is_viewable then
+            begin
+              gtk_widget_hide(PGtkWidget(AWindow));
+              gdk_seat_grab(ASeat, AWindow^.window,
+                [GDK_SEAT_CAPABILITY_POINTER, GDK_SEAT_CAPABILITY_TABLET_STYLUS,
+                 GDK_SEAT_CAPABILITY_KEYBOARD], True, nil, nil,
+                @Gtk3WaylandGrabPrepare, AWindow);
+            end;
           end;
         end;
       end;
@@ -835,6 +877,8 @@ begin
           AWindow^.set_modal(False);
           if Gtk3IsGdkWindow(AWindow^.window) then
             AWindow^.window^.set_modal_hint(false);
+          if not ShouldBeVisible and Assigned(Application) then
+            Gtk3UpdateNonModalOverModal(Application.ModalLevel - 1, nil);
         end;
       end;
     end;

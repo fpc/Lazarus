@@ -641,6 +641,8 @@ type
   private
     FBorderStyle: TBorderStyle;
     FHBarInitialized, FVBarInitialized: boolean;
+    FHThumbTracking, FVThumbTracking: Boolean;
+    FHThumbPosition, FVThumbPosition: Integer;
     function GetHScrollBarPolicy: TGtkPolicyType;
     function GetVScrollBarPolicy: TGtkPolicyType;
     procedure SetBorderStyle(AValue: TBorderStyle);
@@ -653,6 +655,7 @@ type
     class function RangeChangeValue(ARange: PGtkRange; AScrollType: TGtkScrollType;
       AValue: gdouble; AData: gPointer): gboolean; cdecl; static;
     class procedure RangeValueChanged(range: PGtkRange; data: gpointer); cdecl; static;
+    class procedure RangeEventAfter(AWidget: PGtkWidget; AEvent: PGdkEvent; AData: gpointer); cdecl; static;
 
     procedure SetColor(AValue: TColor); override;
   public
@@ -1155,6 +1158,7 @@ type
 
     FMDIArea: TGtk3MDIArea; //available only when LCLObject is fsMDIForm
     FWaylandIconified: Boolean;
+    FWasActive: Boolean;
 
     {Deferred resize: when SetBounds is called from within the synchronous
      WindowSizeAllocate delivery, resize() is deferred to a g_idle_add callback
@@ -1373,11 +1377,63 @@ const
 //gdb callable debug resolver. PGtkWidget -> LCL name/bounds/parent.
 // Usage in gdb:  call eg (void) Gtk3DbgWidget((void*)0xfbe920)
 procedure Gtk3DbgWidget(AWidget: PGtkWidget); cdecl;
+procedure Gtk3UpdateNonModalOverModal(const AModalLevel: Integer; const AFocused: PGtkWidget);
 
 implementation
 
 uses {$IFDEF GTK3DEBUGKEYPRESS}TypInfo,{$ENDIF}gtk3int, gtk3caret, imglist,
   uriparser, lclproc, LazLogger, WSControls;
+
+procedure Gtk3UpdateNonModalOverModal(const AModalLevel: Integer; const AFocused: PGtkWidget);
+var
+  I: Integer;
+  F: TCustomForm;
+  W: PGtkWindow;
+  ALevel: PtrInt;
+begin
+  if Screen = nil then
+    exit;
+  for I := 0 to Screen.CustomFormCount - 1 do
+  begin
+    F := Screen.CustomForms[I];
+    if not F.HandleAllocated or (fsModal in F.FormState) then
+      continue;
+    W := PGtkWindow(TGtk3Widget(F.Handle).Widget);
+    if not Gtk3IsGtkWindow(W) then
+      continue;
+    ALevel := {%H-}PtrInt(g_object_get_data(PGObject(W), 'lcl-modal-level'));
+    if ALevel = 0 then
+      continue;
+    if ALevel > AModalLevel + 1 then
+    begin
+      ALevel := AModalLevel + 1;
+      g_object_set_data(PGObject(W), 'lcl-modal-level', {%H-}Pointer(ALevel));
+    end;
+    if (AModalLevel > 0) and (ALevel > AModalLevel) then
+    begin
+      if AFocused = nil then
+        continue;
+      if PGtkWidget(W) = AFocused then
+      begin
+        if not W^.get_modal then
+          W^.set_modal(True)
+        else
+        if not PGtkWidget(W)^.has_grab then
+          gtk_grab_add(PGtkWidget(W));
+      end else
+      if W^.get_modal then
+        W^.set_modal(False);
+    end else
+    if (AModalLevel = 0) or Gtk3WidgetSet.IsKWinWM then
+    begin
+      if W^.get_modal then
+        W^.set_modal(False);
+    end else
+    if PGtkWidget(W)^.has_grab then
+      gtk_grab_remove(PGtkWidget(W));
+  end;
+end;
+
 
 {$i gtk3lclcombobox.inc}
 {$i gtk3lclentry.inc}
@@ -1397,6 +1453,8 @@ var
   AEventWidget: PGtkWidget;
   ATargetWidget: TGtk3Widget;
   AMsgActivate: TLMActivate;
+  AHandled: Boolean;
+  ABlockTreeViewHover: Boolean;
 begin
   Result := gtk_false;
   if (Data = nil) or (TGtk3Widget(Data).LCLObject = nil) then
@@ -1480,7 +1538,14 @@ begin
         if Widget = TGtk3Widget(Data).Widget then
           exit;
       end;
+      ABlockTreeViewHover := (TObject(Data) is TGtk3ListView) and TGtk3ListView(Data).IsTreeView and
+        (Widget = TGtk3Widget(Data).GetContainerWidget) and
+        (Event^.motion.state * [GDK_BUTTON1_MASK, GDK_BUTTON2_MASK, GDK_BUTTON3_MASK,
+          GDK_BUTTON4_MASK, GDK_BUTTON5_MASK] = []) and
+        (Event^.motion.window <> PGtkTreeView(Widget)^.get_bin_window);
       Result := TGtk3Widget(Data).GtkEventMouseMove(Widget, Event);
+      if ABlockTreeViewHover then
+        Result := True;
     end;
   GDK_BUTTON_PRESS:
     begin
@@ -1598,10 +1663,14 @@ begin
          not PGtkComboBox(TGtk3Widget(Data).Widget)^.has_entry and
          not Widget^.has_focus then
       begin
-        TGtk3Widget(Data).GtkEventKey(Widget, Event, True);
+        AHandled := TGtk3Widget(Data).GtkEventKey(Widget, Event, True);
         if (Event^.key.keyval = GDK_KEY_Return) or
            (Event^.key.keyval = GDK_KEY_KP_Enter) or
            (Event^.key.keyval = GDK_KEY_ISO_Enter) then
+          Result := True
+        else
+        if AHandled and
+          ((Event^.key.keyval = GDK_KEY_Tab) or (Event^.key.keyval = GDK_KEY_ISO_Left_Tab)) then
           Result := True;
         exit;
       end;
@@ -1680,6 +1749,10 @@ begin
     end;
   GDK_FOCUS_CHANGE:
     begin
+      if (Event^.focus_change.in_ <> 0) and (wtWindow in TGtk3Widget(Data).WidgetType) and
+        (Widget = TGtk3Widget(Data).Widget) and Gtk3IsGtkWindow(Widget) and
+        Assigned(Application) and (Application.ModalLevel > 0) then
+        Gtk3UpdateNonModalOverModal(Application.ModalLevel, Widget);
       if wtComboBox in TGtk3Widget(Data).WidgetType then
       begin
         TGtk3ComboBox(Data).DumpPrivateStructValues('GDK_FOCUS_CHANGE='+IntToStr(Event^.focus_change.in_));
@@ -1863,8 +1936,18 @@ begin
   MessE.Msg := LM_MOUSEWHEEL;
   // Note: negative is treated by the LCL as WheelDown
   case AEvent^.scroll.direction of
-    GDK_SCROLL_UP, GDK_SCROLL_RIGHT {0}: MessE.WheelDelta := 120;
-    GDK_SCROLL_DOWN, GDK_SCROLL_LEFT {1}: MessE.WheelDelta := -120;
+    GDK_SCROLL_UP: MessE.WheelDelta := 120;
+    GDK_SCROLL_DOWN: MessE.WheelDelta := -120;
+    GDK_SCROLL_LEFT:
+      begin
+        MessE.Msg := LM_MOUSEHWHEEL;
+        MessE.WheelDelta := -120;
+      end;
+    GDK_SCROLL_RIGHT:
+      begin
+        MessE.Msg := LM_MOUSEHWHEEL;
+        MessE.WheelDelta := 120;
+      end;
     GDK_SCROLL_SMOOTH:
       begin
         //touchpads send many small deltas, 1.0 is one wheel notch.
@@ -1883,15 +1966,18 @@ begin
         W.FSmoothScrollY := W.FSmoothScrollY + AEvent^.scroll.delta_y;
         Steps := Trunc(W.FSmoothScrollY);
         if Steps <> 0 then
-          W.FSmoothScrollY := W.FSmoothScrollY - Steps
-        else
+        begin
+          W.FSmoothScrollY := W.FSmoothScrollY - Steps;
+          MessE.WheelDelta := -120 * Steps;
+        end else
         begin
           Steps := Trunc(W.FSmoothScrollX);
           if Steps = 0 then
             exit;
           W.FSmoothScrollX := W.FSmoothScrollX - Steps;
+          MessE.Msg := LM_MOUSEHWHEEL;
+          MessE.WheelDelta := 120 * Steps;
         end;
-        MessE.WheelDelta := -120 * Steps;
       end;
   else
     DebugLn('WARNING: ',dbgsName(aWinControl),' unhandled scrollDirection event ',dbgs(Ord(AEvent^.scroll.direction)));
@@ -2431,13 +2517,7 @@ begin
   if HasCaret then
   begin
     ACaret := TGtk3Caret(g_object_get_data(PGObject(getContainerWidget),'gtk3-caret'));
-    if ACaret.RespondToFocus then
-    begin
-      if Msg.Msg = LM_SETFOCUS then
-        ACaret.Show
-      else
-        ACaret.Hide;
-    end;
+    ACaret.FocusChanged(Msg.Msg = LM_SETFOCUS);
   end;
 
   LContainer := GetContainerWidget;
@@ -3494,7 +3574,7 @@ begin
     end else
     begin
       CSSData := Format('*:not(:disabled) { color: %s; }', [CSSColor]);
-      if FWidget <> GetContainerWidget then
+      if (FWidget <> GetContainerWidget) and not (wtWindow in WidgetType) then
         ApplyCSS(FWidget, CSSData);
       ApplyCSS(GetContainerWidget, CSSData);
     end;
@@ -5173,6 +5253,28 @@ begin
   end;
 end;
 
+function Gtk3HasActiveMappedToplevel: Boolean;
+var
+  AList, L: PGList;
+  AWin: PGtkWidget;
+begin
+  Result := False;
+  AList := gtk_window_list_toplevels;
+  L := AList;
+  while L <> nil do
+  begin
+    AWin := PGtkWidget(L^.data);
+    if Gtk3IsGtkWindow(AWin) and AWin^.get_mapped and PGtkWindow(AWin)^.is_active then
+    begin
+      Result := True;
+      break;
+    end;
+    L := L^.next;
+  end;
+  if AList <> nil then
+    g_list_free(AList);
+end;
+
 procedure TGtk3Widget.SetFocus;
 var
   TopLevel: PGtkWidget;
@@ -5227,8 +5329,8 @@ begin
         if HasCaret then
         begin
           ACaret := TGtk3Caret(g_object_get_data(PGObject(getContainerWidget),'gtk3-caret'));
-          if Assigned(ACaret) and ACaret.RespondToFocus then
-            ACaret.Show;
+          if Assigned(ACaret) then
+            ACaret.FocusChanged(True);
         end;
         if Assigned(APopupForm) and (Screen.FocusedForm <> APopupForm) and
           APopupForm.HandleAllocated and APopupForm.Active then
@@ -5238,6 +5340,48 @@ begin
           AMsgAct.Active := WA_INACTIVE;
           AMsgAct.ActiveWindow := HWND(TopWidget.LCLObject.Handle);
           TGtk3Widget(APopupForm.Handle).DeliverMessage(AMsgAct);
+        end;
+      finally
+        Gtk3WidgetSet.MsgActivationLevel := Gtk3WidgetSet.MsgActivationLevel - 1;
+      end;
+    end;
+  end;
+
+  if Assigned(LCLObject) and (Gtk3WidgetSet.MsgActivationLevel = 0) and
+    Assigned(Application) and Application.Active and
+    Gtk3IsGtkWindow(TopLevel) and TopLevel^.get_mapped and
+    not PGtkWindow(TopLevel)^.is_active and
+    not Gtk3HasActiveMappedToplevel then
+  begin
+    TopWidget := TGtk3Widget(HwndFromGtkWidget(TopLevel));
+    if (TopWidget is TGtk3Window) and Assigned(TopWidget.LCLObject) and
+      (TopWidget.LCLObject is TCustomForm) and
+      TGtk3Window(TopWidget).FWasActive and
+      not (wwiActivating in TGtk3Window(TopWidget).FStateFlags) then
+    begin
+      Gtk3WidgetSet.MsgActivationLevel := Gtk3WidgetSet.MsgActivationLevel + 1;
+      try
+        if not TCustomForm(TopWidget.LCLObject).Active then
+        begin
+          FillChar(AMsgAct{%H-}, SizeOf(AMsgAct), 0);
+          AMsgAct.Msg := LM_ACTIVATE;
+          AMsgAct.Active := WA_ACTIVE;
+          AMsgAct.ActiveWindow := HWND(TopWidget.LCLObject.Handle);
+          Include(TGtk3Window(TopWidget).FStateFlags, wwiActivating);
+          try
+            TopWidget.DeliverMessage(AMsgAct);
+          finally
+            Exclude(TGtk3Window(TopWidget).FStateFlags, wwiActivating);
+          end;
+        end;
+        FillChar(AMsg{%H-}, SizeOf(AMsg), 0);
+        AMsg.Msg := LM_SETFOCUS;
+        DeliverMessage(AMsg);
+        if HasCaret then
+        begin
+          ACaret := TGtk3Caret(g_object_get_data(PGObject(getContainerWidget),'gtk3-caret'));
+          if Assigned(ACaret) then
+            ACaret.FocusChanged(True);
         end;
       finally
         Gtk3WidgetSet.MsgActivationLevel := Gtk3WidgetSet.MsgActivationLevel - 1;
@@ -10813,11 +10957,13 @@ class function TGtk3ScrollableWin.RangeChangeValue(ARange: PGtkRange;
 var
   Msg: TLMVScroll;
   MaxValue: gdouble;
-  StateFlags: TGtkStateFlags;
+  AModState: TGdkModifierType;
   ACtl: TGtk3ScrollableWin;
-  AAtGTKMax: Boolean;
+  AAtGTKMax, ADragging: Boolean;
+  APos: Integer;
 begin
   Result := gtk_false;
+  FillChar(Msg{%H-}, SizeOf(Msg), 0);
 
   {$IFDEF GTK3DEBUGSCROLL}
   DebugLn(Format('>TGtk3ScrollableWin.RangeChangeValue Value: %d', [Round(AValue)]),' IsHScrollBar ',dbgs(PGtkOrientable(ARange)^.get_orientation = GTK_ORIENTATION_HORIZONTAL),' InUpdate=',dbgs(TGtk3Widget(AData).InUpdate));
@@ -10883,12 +11029,23 @@ begin
     ScrollBar := HWND(TGtk3Widget(AData)); // HWND({%H-}PtrUInt(ARange));
     ScrollCode := Gtk3ScrollTypeToScrollCode(AScrollType);
   end;
+  APos := Msg.Pos;
   TGtk3Widget(AData).DeliverMessage(Msg, True);
 
   if Msg.Scrollcode = SB_THUMBTRACK then
   begin
-    StateFlags := ARange^.get_state_flags;
-    if not (GTK_STATE_FLAG_ACTIVE in StateFlags) then
+    AModState := [];
+    ADragging := gtk_get_current_event_state(@AModState) and (GDK_BUTTON1_MASK in AModState);
+    if Msg.Msg = LM_HSCROLL then
+    begin
+      ACtl.FHThumbTracking := ADragging;
+      ACtl.FHThumbPosition := APos;
+    end else
+    begin
+      ACtl.FVThumbTracking := ADragging;
+      ACtl.FVThumbPosition := APos;
+    end;
+    if not ADragging then
     begin
       Msg.ScrollCode := SB_THUMBPOSITION;
       TGtk3Widget(AData).DeliverMessage(Msg, False);
@@ -10904,6 +11061,39 @@ begin
   {$IFDEF GTK3DEBUGSCROLL}
   DebugLn('<RangeChangeValue: Result=',dbgs(Result),' FuturePos=', dbgs(Msg.Pos),' ScrollCode=',dbgs(Msg.ScrollCode),' InUpdate=',dbgs(TGtk3Widget(AData).InUpdate));
   {$ENDIF}
+end;
+
+class procedure TGtk3ScrollableWin.RangeEventAfter(AWidget: PGtkWidget; AEvent: PGdkEvent;
+  AData: gpointer); cdecl;
+var
+  ACtl: TGtk3ScrollableWin;
+  Msg: TLMVScroll;
+begin
+  if (AEvent^.type_ <> GDK_BUTTON_RELEASE) or (AEvent^.button.button <> 1) then
+    exit;
+  ACtl := TGtk3ScrollableWin(AData);
+  FillChar(Msg{%H-}, SizeOf(Msg), 0);
+  if PGtkOrientable(AWidget)^.get_orientation = GTK_ORIENTATION_HORIZONTAL then
+  begin
+    if not ACtl.FHThumbTracking then
+      exit;
+    ACtl.FHThumbTracking := False;
+    Msg.Msg := LM_HSCROLL;
+    Msg.Pos := ACtl.FHThumbPosition;
+  end else
+  begin
+    if not ACtl.FVThumbTracking then
+      exit;
+    ACtl.FVThumbTracking := False;
+    Msg.Msg := LM_VSCROLL;
+    Msg.Pos := ACtl.FVThumbPosition;
+  end;
+  Msg.SmallPos := Min(Msg.Pos, High(Msg.SmallPos));
+  Msg.ScrollBar := HWND(ACtl);
+  Msg.ScrollCode := SB_THUMBPOSITION;
+  ACtl.DeliverMessage(Msg, False);
+  Msg.ScrollCode := SB_ENDSCROLL;
+  ACtl.DeliverMessage(Msg, False);
 end;
 
 class procedure TGtk3ScrollableWin.RangeValueChanged(range: PGtkRange;
@@ -10954,6 +11144,10 @@ begin
     end;
 
     APressed := Control.CheckIfScrollbarPressed(PGtkScrollBar(range), AMouseOver, GDK_BUTTON1_MASK);
+    if Msg.Msg = LM_VSCROLL then
+      APressed := APressed or Control.FVThumbTracking
+    else
+      APressed := APressed or Control.FHThumbTracking;
     if APressed then
       Msg.ScrollCode := SB_THUMBTRACK
     else
@@ -11098,14 +11292,22 @@ begin
   if AIsHorizontalScrollBar then
   begin
     if not FHBarInitialized then
+    begin
       g_signal_connect_data(getHorizontalScrollbar, 'change-value',
         TGCallback(@RangeChangeValue), Self, nil, G_CONNECT_DEFAULT);
+      g_signal_connect_data(getHorizontalScrollbar, 'event-after',
+        TGCallback(@RangeEventAfter), Self, nil, G_CONNECT_DEFAULT);
+    end;
     FHBarInitialized := True;
   end else
   begin
     if not FVBarInitialized then
+    begin
       g_signal_connect_data(getVerticalScrollbar, 'change-value',
         TGCallback(@RangeChangeValue), Self, nil, G_CONNECT_DEFAULT);
+      g_signal_connect_data(getVerticalScrollbar, 'event-after',
+        TGCallback(@RangeEventAfter), Self, nil, G_CONNECT_DEFAULT);
+    end;
     FVBarInitialized := True;
   end;
 end;
@@ -14628,6 +14830,10 @@ begin
       TGCallback(@RangeChangeValue), Self, nil, G_CONNECT_DEFAULT);
     g_signal_connect_data(gtk_scrolled_window_get_vscrollbar(GetScrolledWindow), 'change-value',
       TGCallback(@RangeChangeValue), Self, nil, G_CONNECT_DEFAULT);
+    g_signal_connect_data(gtk_scrolled_window_get_hscrollbar(GetScrolledWindow), 'event-after',
+      TGCallback(@RangeEventAfter), Self, nil, G_CONNECT_DEFAULT);
+    g_signal_connect_data(gtk_scrolled_window_get_vscrollbar(GetScrolledWindow), 'event-after',
+      TGCallback(@RangeEventAfter), Self, nil, G_CONNECT_DEFAULT);
 
     g_signal_connect_data(PGtkRange(gtk_scrolled_window_get_hscrollbar(GetScrolledWindow)),'value-changed',
       TGCallback(@RangeValueChanged), Self, nil, G_CONNECT_DEFAULT);
@@ -15183,11 +15389,17 @@ begin
   if Gtk3X11ActiveWindowIsOurs then
   begin
     if not Application.Active then
+    begin
       Application.IntfAppActivate;
+      Gtk3WidgetSet.AppRestoreStayOnTopFlags(False);
+    end;
   end else
   begin
     if Application.Active then
+    begin
       Application.IntfAppDeactivate;
+      Gtk3WidgetSet.AppRemoveStayOnTopFlags(False);
+    end;
   end;
 end;
 {$ENDIF}
@@ -15217,6 +15429,7 @@ begin
   end;
   {$ENDIF}
   Application.IntfAppDeactivate;
+  Gtk3WidgetSet.AppRemoveStayOnTopFlags(False);
 end;
 
 procedure Gtk3StopAppFocusTimer;
@@ -15908,7 +16121,10 @@ var
 begin
   Result := [];
   icns:=AForm.BorderIcons;
-  bs:=AForm.BorderStyle;
+  if csDesigning in AForm.ComponentState then
+    bs := bsSizeable
+  else
+    bs := AForm.BorderStyle;
 
   case bs of
   bsSingle: Include(Result, GDK_DECOR_TITLE{GDK_DECOR_BORDER});
@@ -16045,6 +16261,8 @@ var
   AIsActivated: Boolean;
 begin
   g_object_get(AObject, 'is-active', [@IsActive, nil]);
+  if IsActive then
+    TGtk3Window(Data).FWasActive := True;
 
   {$IFDEF GTK3DEBUGACTIVATION}
   DebugLn(['[', GetTickCount64, '] TrackWindowActivate: ', TGtk3Window(Data).LCLObject.ClassName,
@@ -16097,7 +16315,10 @@ begin
     ' AppActive=', Assigned(Application) and Application.Active]);
   {$ENDIF}
   if Assigned(Application) and not Application.Terminated and not Application.Active then
+  begin
     Application.IntfAppActivate;
+    Gtk3WidgetSet.AppRestoreStayOnTopFlags(False);
+  end;
 end;
 
 class function TGtk3Window.WindowFocusOut(AWidget: PGtkWidget; AEvent: PGdkEventFocus; AData: gpointer): gboolean; cdecl;
@@ -16155,6 +16376,7 @@ end;
 function TGtk3Window.CreateWidget(const Params: TCreateParams): PGtkWidget;
 var
   AForm: TCustomForm;
+  ABorderStyle: TFormBorderStyle;
   decor: TGdkWMDecoration;
 begin
   FIcon := nil;
@@ -16163,13 +16385,17 @@ begin
   FHasPaint := True;
   FMenuBar := nil;
   AForm := TCustomForm(LCLObject);
+  if csDesigning in AForm.ComponentState then
+    ABorderStyle := bsSizeable
+  else
+    ABorderStyle := AForm.BorderStyle;
 
   if (not Assigned(LCLObject.Parent)) and (not (wtMDIChild in FWidgetType)) then
   begin
     if FWidgetType = [wtHintWindow] then
       Result := TGtkWindow.new(GTK_WINDOW_POPUP)
     else
-    if (AForm.BorderStyle = bsNone) and
+    if (ABorderStyle = bsNone) and
        (Gtk3WidgetSet.IsWayland or (csNoFocus in AForm.ControlStyle)) then
     begin
       Result := TGtkWindow.new(GTK_WINDOW_POPUP);
@@ -16184,7 +16410,7 @@ begin
     FWidget^.set_events(GDK_DEFAULT_EVENTS_MASK);
     Title:=Params.Caption;
     if (FWidgetType = [wtHintWindow]) or
-       ((AForm.BorderStyle = bsNone) and
+       ((ABorderStyle = bsNone) and
         (Gtk3WidgetSet.IsWayland or (csNoFocus in AForm.ControlStyle))) then
       decor := []
     else
@@ -16275,7 +16501,7 @@ begin
   begin
     // xdg-popup requires transient_for set BEFORE realize so the compositor
     // has a parent surface to anchor the popup to.
-    if GTK3WidgetSet.IsWayland and (AForm.BorderStyle = bsNone) and
+    if GTK3WidgetSet.IsWayland and (ABorderStyle = bsNone) and
        not (wtHintWindow in FWidgetType) then
       PGtkWindow(Result)^.set_transient_for(GetActiveGtkWindow);
     if (LCLObject.Width > 0) and (LCLObject.Height > 0) then
@@ -16590,6 +16816,7 @@ var
   AShadowW, AShadowH: gint;
 begin
   AForm := TCustomForm(LCLObject);
+  AFixedWidthHeight := False;
   BeginUpdate;
   MenuH := 0;
   if Gtk3IsGtkWindow(fWidget) and
@@ -16638,7 +16865,8 @@ begin
         LCLObject.InvalidateClientRectCache(False);
     end;
 
-    if not ((AForm.BorderStyle = bsNone) and Widget^.get_realized) then
+    if not ((AForm.BorderStyle = bsNone) and Gtk3IsGtkWindow(fWidget) and
+      not (csDesigning in AForm.ComponentState) and Widget^.get_realized) then
       if Gtk3IsGtkWindow(fWidget) or ((ARect.width >= 2) and (ARect.height >= 2)) then
       begin
         if AIsWayland and Gtk3IsGtkWindow(fWidget) then
@@ -16709,7 +16937,8 @@ begin
 
     if Gtk3IsGtkWindow(FWidget) then
     begin
-      if (AForm.BorderStyle = bsNone) and Widget^.get_realized then
+      if (AForm.BorderStyle = bsNone) and not (csDesigning in AForm.ComponentState) and
+        Widget^.get_realized then
       begin
         Widget^.size_allocate(@ARect);
         if (AWidth > 0) and (AHeight > 0) then
@@ -16915,6 +17144,10 @@ begin
       TGCallback(@RangeChangeValue), Self, nil, G_CONNECT_DEFAULT);
     g_signal_connect_data(gtk_scrolled_window_get_vscrollbar(GetScrolledWindow), 'change-value',
       TGCallback(@RangeChangeValue), Self, nil, G_CONNECT_DEFAULT);
+    g_signal_connect_data(gtk_scrolled_window_get_hscrollbar(GetScrolledWindow), 'event-after',
+      TGCallback(@RangeEventAfter), Self, nil, G_CONNECT_DEFAULT);
+    g_signal_connect_data(gtk_scrolled_window_get_vscrollbar(GetScrolledWindow), 'event-after',
+      TGCallback(@RangeEventAfter), Self, nil, G_CONNECT_DEFAULT);
 
     g_signal_connect_data(PGtkRange(gtk_scrolled_window_get_hscrollbar(GetScrolledWindow)),'value-changed',
       TGCallback(@RangeValueChanged), Self, nil, G_CONNECT_DEFAULT);

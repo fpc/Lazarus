@@ -99,7 +99,6 @@ begin
   if not WSCheckHandleAllocated(ACalendar, 'GetDateTime') then
     Exit;
   TGtk3Calendar(ACalendar.Handle).GetDate(Year, Month, Day);
-  DebugLn('TGtk3WSCustomCalendar.GetDateTime: Yr=',dbgs(Year),' Mo=',dbgs(Month),' Dy=',dbgs(Day));
   // gtk_calendar_get_date(GetCalendar(ACalendar), @Year, @Month, @Day);
   //For some reason, the month is zero based.
   Result := EncodeDate(Year, Month + 1, Day);
