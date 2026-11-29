@@ -16876,6 +16876,12 @@ begin
         end;
         Widget^.size_allocate(@ARect);
       end;
+    if not Gtk3IsGtkWindow(fWidget) and Assigned(AForm.Parent) and
+      not (csDesigning in AForm.ComponentState) and
+      (Widget^.get_allocated_width = AWidth) and
+      (Widget^.get_allocated_height = AHeight) and
+      AForm.ClientRectNeedsInterfaceUpdate then
+      AForm.InvalidateClientRectCache(False);
     if Gtk3IsGtkWindow(fWidget)
         and not (csDesigning in AForm.ComponentState) {and (AForm.Parent = nil) and (AForm.ParentWindow = 0)} then
     begin
