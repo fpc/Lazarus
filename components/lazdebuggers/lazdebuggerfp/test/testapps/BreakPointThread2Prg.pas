@@ -52,6 +52,11 @@ begin
   //
 end;
 
+procedure CallMe(a: integer);
+begin
+  BreakDummy := a;
+end;
+
 label
   testasmbl1, testasmlbl2, testasmlbl3;
 begin
@@ -69,9 +74,9 @@ begin
     nop  // TEST_BREAKPOINT=BrkMainBegin
     xor eax, eax
     xor ebx, ebx
-    add eax, 20
+    add eax, 20 // TEST_BREAKPOINT=BrkLoopBefore
 testasmlbl1:
-    sub eax, 20
+    sub eax, 20 // TEST_BREAKPOINT=BrkLoopStart
     add eax, 1 // TEST_BREAKPOINT=BrkMain0
     add eax, 1
     add eax, 1 // TEST_BREAKPOINT=BrkMain1
@@ -96,14 +101,14 @@ testasmlbl1:
     nop        // TEST_BREAKPOINT=BrkMain12
     add eax, 1 // TEST_BREAKPOINT=BrkMain13
     add eax, 1
-
     xor ecx, ecx
     add ecx, 1
     add ecx, 1
     call testasmlbl2
-
     add ebx, 1
-    jmp testasmlbl1
+  end; Inc(BreakDummy); if BreakDummy > 5 then inc(BreakDummy);
+  inc(BreakDummy); CallMe(Random(5) * Random(5));  asm  // keep all on one line
+    jmp testasmlbl1  // TEST_BREAKPOINT=BrkLoopEnd
 
     align 16
 testasmlbl2:
