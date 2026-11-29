@@ -27,56 +27,87 @@ interface
 uses
   Classes, SysUtils, fpdatadict,
   Controls, ComCtrls, ExtCtrls, Graphics, Menus, Dialogs, RTTIGrids,
-  LazUTF8;
+  LazUTF8, SQLSourceEdit;
+
+{$IF DECLARED(TDDObjectDef)}
+{$DEFINE DDFULLMODEL}
+{$ENDIF}
 
 Type
   TEditObjectType = (eotUnknown,eotDictionary,
                  eotTables,eotTable,
                  eotFields,eotField,
-                 eotConnection,eotTableData,
                  eotIndexes,eotIndex,
                  eotSequences,eotSequence,
                  eotForeignKeys,eotForeignKey,
-                 eotDomains,eotDomain);
-Const
-  SingleObjectTypes = [eotTable,eotDomain,eotSequence,
-                       eotField,eotIndex,eotForeignKey];
+                 eotDomains,eotDomain,
+                 eotCheckConstraints,eotCheckConstraint,
+                 eotUniqueConstraints,eotUniqueConstraint,
+                 eotTableTriggers,
+                 eotSchemas,eotSchema,
+                 eotViews,eotView,
+                 eotColumns,eotColumn,
+                 eotProcedures,eotProcedure,
+                 eotParams,eotParam,
+                 eotTriggers,eotTrigger,
+                 eotExceptions,eotException,
+                 eotRoles,eotRole,
+                 eotGrants,eotGrant,
+                 eotUserTypes,eotUserType);
+  TEditObjectTypes = Set of TEditObjectType;
 
+Const
+  BaseObjectTypes = [eotTable,eotDomain,eotSequence,
+                     eotField,eotIndex,eotForeignKey];
+{$IFDEF DDFULLMODEL}
+  FullModelObjectTypes = [eotCheckConstraint,eotUniqueConstraint,eotSchema,eotView,
+                          eotColumn,eotProcedure,eotParam,eotTrigger,eotException,
+                          eotRole,eotGrant,eotUserType];
+{$ELSE}
+  FullModelObjectTypes = [];
+{$ENDIF}
+  // Object types that can be edited and created in this build
+  SingleObjectTypes : TEditObjectTypes = BaseObjectTypes + FullModelObjectTypes;
 
 Type
+
+  { TDDTreeNode }
+
+  TDDTreeNode = Class(TTreeNode)
+  Private
+    FObjectType : TEditObjectType;
+  Public
+    // Kind of object or object list this node shows
+    Property ObjectType : TEditObjectType Read FObjectType Write FObjectType;
+  end;
+
   { TDataDictEditor }
 
   TDataDictEditor = Class(TTabSheet)
   private
     FDD: TFPDataDictionary;
-    FImageOffset: Integer;
     FModified: Boolean;
     FTV : TTreeView;
     FEdit : TPanel;
     FSplit : TSplitter;
+    FGrid : TTIPropertyGrid;
+    FSource : TSQLSourceEdit;
     FAllowDoubleClick : TEditObjectType;
-    FDDNode,
-    FTablesNode : TTreeNode;
+    FDDNode : TTreeNode;
     FMenu : TPopupMenu;
-    FMINewTable,
-    FMINewField,
-    FMINewIndex,
-    FMINewSequence,
-    FMINewForeignKey,
-    FMINewDomain,
+    FMINewContext,
+    FMINew,
     FMIDeleteObject: TMenuItem;
-{$ifndef onlyoldobjects}
-    FSequencesNode,
-    FDomainsNode : TTreeNode;
-{$endif}
-    Function AddNewItemPopup(ObjectType: TEditObjectType; AImageIndex : Integer) : TMenuItem;
+    Function AddNewItemPopup(aParent : TMenuItem; aObjectType: TEditObjectType) : TMenuItem;
     procedure CreateGUI;
+    function CreateTreeView(aParent : TWinControl) : TTreeView;
+    procedure DoCreateNodeClass(Sender: TCustomTreeView; var NodeClass: TTreeNodeClass);
     procedure DoDoubleClick(Sender: TObject);
     procedure DoNewObject(Sender: TObject);
     procedure DoDeleteObject(Sender: TObject);
-    function CurrentObjectWithType(AType: TEditObjectType): TObject;
+    procedure DoSourceModified(Sender: TObject);
     function GetCurrentObject: TPersistent;
-    Function NewNode (TV : TTreeView;ParentNode : TTreeNode; ACaption : String; AImageIndex : Integer) : TTreeNode;
+    Function NewNode (TV : TTreeView;ParentNode : TTreeNode; ACaption : String; AObjectType : TEditObjectType) : TTreeNode;
     Procedure SetCaption;
     Procedure DoSelectNode(Sender : TObject);
     Procedure DoPropertyModified(Sender : TObject);
@@ -86,131 +117,308 @@ Type
     Function GetObjectType(Node : TTreeNode): TEditObjectType;
     Function CreatePropertyGrid(P : TPersistent) : TTIPropertyGrid;
     Function FindNodeWithData(TV : TTreeView; P : Pointer) : TTreeNode;
-    Function SelectNextNode (ANode : TTreeNode; ADefault: TTreeNode) : TTreeNode;
     function GetCurrentObjectType: TEditObjectType;
     function GetCurrentField: TDDFieldDef;
     function GetCurrentIndex: TDDIndexDef;
     function GetCurrentTable: TDDTableDef;
-{$ifndef onlyoldobjects}
     function GetCurrentSequence: TDDSequenceDef;
     function GetCurrentForeignKey : TDDForeignKeyDef;
     function GetCurrentDomain : TDDDomainDef;
-{$endif}
+    function GetObjectCollection(AObjectType: TEditObjectType; AOwner: TObject): TCollection;
+    function GetObjectOwner(AObjectType: TEditObjectType): TObject;
+    function AddObject(AObjectType: TEditObjectType; AOwner: TObject; const AObjectName: String): TObject;
     procedure DoPopup(Sender: TObject);
-    Procedure DeleteGlobalObject(AObject : TObject);
-    Procedure DeleteTableObject(AObject : TObject);
-    procedure SelectGlobalObjectList(AObjectType: TEditObjectType);
-    procedure SelectTableObjectList(AObjectType: TEditObjectType; ATableDef : TDDTableDef);
+    procedure SelectObjectList(AObjectType: TEditObjectType; AOwner : TObject);
     Procedure SelectSingleObject(AObject : TPersistent);
-    procedure GetTableObjectsList(ATabledef: TDDTableDef; AObjectType: TEditObjectType; List: TStrings);
-    procedure GetGlobalObjectsList(AObjectType: TEditObjectType; List: TStrings);
+    procedure GetObjectsList(AObjectType: TEditObjectType; AOwner: TObject; List: TStrings);
     procedure ShowSubLists(TV: TTreeView; ParentNode: TTreeNode; AObject: TObject);
-    procedure ShowTableObjectList(TV: TTreeView; ParentNode: TTreeNode; ATableDef: TDDTableDef; AObjectType: TEditObjectType);
-    procedure ShowGlobalObjectList(TV: TTreeView; ParentNode: TTreeNode; AObjectType: TEditObjectType; AShowSubLists : Boolean = False);
+    procedure ShowGroup(TV: TTreeView; ParentNode: TTreeNode; AGroupType: TEditObjectType; AOwner: TObject);
+    procedure ShowObjectList(TV: TTreeView; ParentNode: TTreeNode; AObjectType: TEditObjectType; AOwner: TObject; AShowSubLists : Boolean);
+    procedure SelectObject(AObject: TObject);
   Protected
     procedure CreateHandle; override;
   Public
     Constructor Create(AOwner : TComponent); override;
     Destructor Destroy; override;
-    // General methods.
+    // Rebuild the tree from the data dictionary
     Procedure ShowDictionary;
+    // Load the data dictionary from file and show it
     Procedure LoadFromFile(AFileName : String);
+    // Save the data dictionary to file
     Procedure SaveToFile(AFileName : String);
+    // Run the code generator for the current table
     Procedure CreateCode;
-    // New items.
-    function  NewGlobalObject(AObjectName: String; AObjectType: TEditObjectType): TObject;
-    function  NewTableObject(AObjectName: String; TD: TDDTableDef;AObjectType: TEditObjectType): TObject;
+    // Innermost selected object of the given type, Nil if there is none
+    function ObjectOfType(AType: TEditObjectType): TObject;
+    // Check whether an object of the given type can be created in the current context
+    function CanCreateObject(AObjectType: TEditObjectType): Boolean;
+    // Create an object of the given type in the current context and select it
+    function NewObject(AObjectName: String; AObjectType: TEditObjectType): TObject;
+    // Ask a name and create an object of the given type in the current context
+    function QueryNewObject(AObjectType: TEditObjectType): TObject;
+    // Create a dictionary-level object and select it
+    function NewGlobalObject(AObjectName: String; AObjectType: TEditObjectType): TObject;
+    // Create a table-level object and select it
+    function NewTableObject(AObjectName: String; TD: TDDTableDef;AObjectType: TEditObjectType): TObject;
+    // Create a field in a table
     Procedure NewField(AFieldName : String; TD : TDDTableDef);
+    // Create an index in a table
     Procedure NewIndex(AIndexName : String; TD : TDDTableDef);
+    // Create a foreign key in a table
     Procedure NewForeignKey(AKeyName : String; TD : TDDTableDef);
-    // Delete items
-{$ifndef onlyoldobjects}
+    // Delete an object, its triggers when it is a table
+    Procedure DeleteObject(AObject : TObject);
+    // Delete a sequence
     Procedure DeleteSequence(SD : TDDSequenceDef);
+    // Delete a domain
     Procedure DeleteDomain(DD : TDDDomainDef);
+    // Delete a foreign key
     Procedure DeleteForeignKey(KD : TDDForeignKeyDef);
-{$endif onlyoldobjects}
+    // Delete a table
     Procedure DeleteTable(TD : TDDTableDef);
+    // Delete a field
     Procedure DeleteField(FD : TDDFieldDef);
+    // Delete an index
     Procedure DeleteIndex(ID : TDDIndexDef);
+    // Delete the selected object
     Procedure DeleteCurrentObject;
-    // Properties
+    // The edited data dictionary
     Property DataDictionary : TFPDataDictionary Read FDD;
+    // True when the dictionary has unsaved changes
     Property Modified : Boolean Read FModified Write SetModified;
-    Property ImageOffset : Integer Read FImageOffset Write FImageOffset;
+    // Selected object, Nil when an object list is selected
     Property CurrentObject : TPersistent Read GetCurrentObject;
+    // Type of the selected node
     Property ObjectType : TEditObjectType Read GetCurrentObjectType;
+    // Table of the selected node
     Property CurrentTable : TDDTableDef Read GetCurrentTable;
+    // Selected field
     Property CurrentField : TDDFieldDef Read GetCurrentField;
+    // Selected index
     Property CurrentIndex : TDDIndexDef Read GetCurrentIndex;
-{$ifndef onlyoldobjects}
+    // Selected sequence
     Property CurrentSequence : TDDSequenceDef Read GetCurrentSequence;
+    // Selected domain
     Property CurrentDomain : TDDDomainDef Read GetCurrentDomain;
+    // Selected foreign key
     Property CurrentForeignKey : TDDForeignKeyDef Read GetCurrentForeignKey;
-{$endif onlyoldobjects}
   end;
-  
 
-Const
-  // Image index, referring to ImgDatamodule.AppImages in unit dmImages;
-//  iiDataDict     = 32;  // listed in unit dmImages
-  iiTables       = 1;
-  iiTable        = 2;
-  iiFields       = 3;
-  iiField        = 4;
-  iiConnection   = 0;
-  iiTableData    = 7;
-  iiIndexes      = 5;
-  iiIndex        = 27;
-  iiSequences    = 6;
-  iiSequence     = 23;
-  iiForeignkeys  = 46;
-  iiForeignKey   = 25;
-  iiDomains      = 47;
-  iiDomain       = 21;
-  iiDelete       = 16;
+// Name of an object type, singular for objects and plural for object lists
+Function EditObjectTypeName(AObjectType : TEditObjectType) : String;
+// Caption of the menu item that creates an object of the given type
+Function NewObjectTypeName(AObjectType : TEditObjectType) : String;
+// Image index of the given object type in ImgDatamodule.AppImages
+Function EditObjectTypeImage(AObjectType : TEditObjectType) : Integer;
+// Name of the data dictionary object shown in the tree
+Function ObjectDisplayName(AObject : TObject) : String;
 
 implementation
 
 uses DB, MemDS, fpcodegenerator, TypInfo, dmImages, lazdatadeskstr;
 
-Function ObjectTypeName(ObjectType : TEditObjectType) : String;
+Type
+  TEditObjectScope = (osNone,osDictionary,osTable,osProcedure,osColumns);
+  TEditObjectTypeInfo = record
+    // List type for an object type, object type for a list type
+    Related : TEditObjectType;
+    // Owner of the objects
+    Scope : TEditObjectScope;
+    ImageIndex : Integer;
+  end;
 
-Var
-  S : String;
+Const
+  ObjectTypeInfo : Array[TEditObjectType] of TEditObjectTypeInfo = (
+    (Related: eotUnknown;          Scope: osNone;       ImageIndex: -1),                 // eotUnknown
+    (Related: eotUnknown;          Scope: osNone;       ImageIndex: iiDataDict),         // eotDictionary
+    (Related: eotTable;            Scope: osDictionary; ImageIndex: iiTables),           // eotTables
+    (Related: eotTables;           Scope: osDictionary; ImageIndex: iiTable),            // eotTable
+    (Related: eotField;            Scope: osTable;      ImageIndex: iiFields),           // eotFields
+    (Related: eotFields;           Scope: osTable;      ImageIndex: iiField),            // eotField
+    (Related: eotIndex;            Scope: osTable;      ImageIndex: iiIndexes),          // eotIndexes
+    (Related: eotIndexes;          Scope: osTable;      ImageIndex: iiIndex),            // eotIndex
+    (Related: eotSequence;         Scope: osDictionary; ImageIndex: iiSequences),        // eotSequences
+    (Related: eotSequences;        Scope: osDictionary; ImageIndex: iiSequence),         // eotSequence
+    (Related: eotForeignKey;       Scope: osTable;      ImageIndex: iiForeignKeys),      // eotForeignKeys
+    (Related: eotForeignKeys;      Scope: osTable;      ImageIndex: iiForeignKey),       // eotForeignKey
+    (Related: eotDomain;           Scope: osDictionary; ImageIndex: iiDomains),          // eotDomains
+    (Related: eotDomains;          Scope: osDictionary; ImageIndex: iiDomain),           // eotDomain
+    (Related: eotCheckConstraint;  Scope: osTable;      ImageIndex: iiCheckConstraints), // eotCheckConstraints
+    (Related: eotCheckConstraints; Scope: osTable;      ImageIndex: iiCheckConstraint),  // eotCheckConstraint
+    (Related: eotUniqueConstraint; Scope: osTable;      ImageIndex: iiUniqueConstraints),// eotUniqueConstraints
+    (Related: eotUniqueConstraints;Scope: osTable;      ImageIndex: iiUniqueConstraint), // eotUniqueConstraint
+    (Related: eotTrigger;          Scope: osTable;      ImageIndex: iiTriggers),         // eotTableTriggers
+    (Related: eotSchema;           Scope: osDictionary; ImageIndex: iiSchemas),          // eotSchemas
+    (Related: eotSchemas;          Scope: osDictionary; ImageIndex: iiSchema),           // eotSchema
+    (Related: eotView;             Scope: osDictionary; ImageIndex: iiViews),            // eotViews
+    (Related: eotViews;            Scope: osDictionary; ImageIndex: iiView),             // eotView
+    (Related: eotColumn;           Scope: osColumns;    ImageIndex: iiFields),           // eotColumns
+    (Related: eotColumns;          Scope: osColumns;    ImageIndex: iiField),            // eotColumn
+    (Related: eotProcedure;        Scope: osDictionary; ImageIndex: iiProcedures),       // eotProcedures
+    (Related: eotProcedures;       Scope: osDictionary; ImageIndex: iiProcedure),        // eotProcedure
+    (Related: eotParam;            Scope: osProcedure;  ImageIndex: iiProcedureParams),  // eotParams
+    (Related: eotParams;           Scope: osProcedure;  ImageIndex: iiProcedureParam),   // eotParam
+    (Related: eotTrigger;          Scope: osDictionary; ImageIndex: iiTriggers),         // eotTriggers
+    (Related: eotTriggers;         Scope: osDictionary; ImageIndex: iiTrigger),          // eotTrigger
+    (Related: eotException;        Scope: osDictionary; ImageIndex: iiExceptions),       // eotExceptions
+    (Related: eotExceptions;       Scope: osDictionary; ImageIndex: iiException),        // eotException
+    (Related: eotRole;             Scope: osDictionary; ImageIndex: iiRoles),            // eotRoles
+    (Related: eotRoles;            Scope: osDictionary; ImageIndex: iiRole),             // eotRole
+    (Related: eotGrant;            Scope: osDictionary; ImageIndex: iiGrants),           // eotGrants
+    (Related: eotGrants;           Scope: osDictionary; ImageIndex: iiGrant),            // eotGrant
+    (Related: eotUserType;         Scope: osDictionary; ImageIndex: iiUserTypes),        // eotUserTypes
+    (Related: eotUserTypes;        Scope: osDictionary; ImageIndex: iiUserType)          // eotUserType
+  );
+
+  // Object lists below the dictionary node, in creation order of the objects
+  DictionaryGroups : Array[0..10] of TEditObjectType = (
+    eotSchemas,eotDomains,eotUserTypes,eotSequences,eotExceptions,eotTables,
+    eotViews,eotProcedures,eotTriggers,eotRoles,eotGrants);
+  // Object lists below a table node
+  TableGroups : Array[0..5] of TEditObjectType = (
+    eotFields,eotIndexes,eotForeignKeys,eotCheckConstraints,eotUniqueConstraints,eotTableTriggers);
+
+
+// Check whether the object list type is available in this build
+Function GroupAvailable(AGroupType : TEditObjectType) : Boolean;
 
 begin
-  Case ObjectType of
-    eotTable      : S:=STable;
-    eotField      : S:=SField;
-    eotIndex      : S:=SIndex;
-    eotSequence   : S:=SSequence;
-    eotForeignKey : S:=SForeignKey;
-    eotDomain     : S:=SDomain
-  else
-    Raise EDataDict.CreateFmt(SErrUnknownType,[Ord(ObjectType)]);
-  end;
-  Result:=S;
+  Result:=ObjectTypeInfo[AGroupType].Related in SingleObjectTypes;
 end;
 
-Function NewObjectTypeName(ObjectType : TEditObjectType) : String;
 
-Var
-  S : String;
+Function EditObjectTypeName(AObjectType : TEditObjectType) : String;
 
 begin
-  Case ObjectType of
-    eotTable      : S:=SNewTableDE;
-    eotField      : S:=SNewFieldDE;
-    eotIndex      : S:=SNewIndexDE;
-    eotSequence   : S:=SNewSequenceDE;
-    eotForeignKey : S:=SNewForeignKeyDE;
-    eotDomain     : S:=SNewDomainDE;
+  Case AObjectType of
+    eotDictionary        : Result:=SNodeDataDictionary;
+    eotTables            : Result:=SNodeTables;
+    eotTable             : Result:=STable;
+    eotFields            : Result:=SNodeFields;
+    eotField             : Result:=SField;
+    eotIndexes           : Result:=SNodeIndexes;
+    eotIndex             : Result:=SIndex;
+    eotSequences         : Result:=SNodeSequences;
+    eotSequence          : Result:=SSequence;
+    eotForeignKeys       : Result:=SNodeForeignkeys;
+    eotForeignKey        : Result:=SForeignKey;
+    eotDomains           : Result:=SNodeDomains;
+    eotDomain            : Result:=SDomain;
+    eotCheckConstraints  : Result:=SNodeCheckConstraints;
+    eotCheckConstraint   : Result:=SCheckConstraint;
+    eotUniqueConstraints : Result:=SNodeUniqueConstraints;
+    eotUniqueConstraint  : Result:=SUniqueConstraint;
+    eotTableTriggers,
+    eotTriggers          : Result:=SNodeTriggers;
+    eotTrigger           : Result:=STrigger;
+    eotSchemas           : Result:=SNodeSchemas;
+    eotSchema            : Result:=SSchema;
+    eotViews             : Result:=SNodeViews;
+    eotView              : Result:=SView;
+    eotColumns           : Result:=SNodeColumns;
+    eotColumn            : Result:=SColumn;
+    eotProcedures        : Result:=SNodeProcedures;
+    eotProcedure         : Result:=SProcedure;
+    eotParams            : Result:=SNodeParams;
+    eotParam             : Result:=SParam;
+    eotExceptions        : Result:=SNodeExceptions;
+    eotException         : Result:=SException;
+    eotRoles             : Result:=SNodeRoles;
+    eotRole              : Result:=SRole;
+    eotGrants            : Result:=SNodeGrants;
+    eotGrant             : Result:=SGrant;
+    eotUserTypes         : Result:=SNodeUserTypes;
+    eotUserType          : Result:=SUserType;
   else
-    Raise EDataDict.CreateFmt(SErrUnknownType,[Ord(ObjectType)]);
+    Raise EDataDict.CreateFmt(SErrUnknownType,[Ord(AObjectType)]);
   end;
-  Result:=S;
 end;
 
+
+Function NewObjectTypeName(AObjectType : TEditObjectType) : String;
+
+begin
+  Case AObjectType of
+    eotTable            : Result:=SNewTableDE;
+    eotField            : Result:=SNewFieldDE;
+    eotIndex            : Result:=SNewIndexDE;
+    eotSequence         : Result:=SNewSequenceDE;
+    eotForeignKey       : Result:=SNewForeignKeyDE;
+    eotDomain           : Result:=SNewDomainDE;
+    eotCheckConstraint  : Result:=SNewCheckConstraintDE;
+    eotUniqueConstraint : Result:=SNewUniqueConstraintDE;
+    eotSchema           : Result:=SNewSchemaDE;
+    eotView             : Result:=SNewViewDE;
+    eotColumn           : Result:=SNewColumnDE;
+    eotProcedure        : Result:=SNewProcedureDE;
+    eotParam            : Result:=SNewParamDE;
+    eotTrigger          : Result:=SNewTriggerDE;
+    eotException        : Result:=SNewExceptionDE;
+    eotRole             : Result:=SNewRoleDE;
+    eotGrant            : Result:=SNewGrantDE;
+    eotUserType         : Result:=SNewUserTypeDE;
+  else
+    Raise EDataDict.CreateFmt(SErrUnknownType,[Ord(AObjectType)]);
+  end;
+end;
+
+
+Function EditObjectTypeImage(AObjectType : TEditObjectType) : Integer;
+
+begin
+  Result:=ObjectTypeInfo[AObjectType].ImageIndex;
+end;
+
+
+Function ObjectDisplayName(AObject : TObject) : String;
+
+begin
+  if AObject is TFPDataDictionary then
+    begin
+    Result:=TFPDataDictionary(AObject).Name;
+    if Result='' then
+      Result:=SNodeDataDictionary;
+    end
+  else if AObject is TDDTableDef then
+    Result:=TDDTableDef(AObject).TableName
+  else if AObject is TDDFieldDef then
+    Result:=TDDFieldDef(AObject).FieldName
+  else if AObject is TDDIndexDef then
+    Result:=TDDIndexDef(AObject).IndexName
+  else if AObject is TDDForeignKeyDef then
+    Result:=TDDForeignKeyDef(AObject).KeyName
+  else if AObject is TDDSequenceDef then
+    Result:=TDDSequenceDef(AObject).SequenceName
+  else if AObject is TDDDomainDef then
+    Result:=TDDDomainDef(AObject).DomainName
+{$IFDEF DDFULLMODEL}
+  else if AObject is TDDGrantDef then
+    Result:=Format(SGrantCaption,[TDDGrantDef(AObject).ObjectName,TDDGrantDef(AObject).Grantee])
+  else if AObject is TDDObjectDef then
+    Result:=TDDObjectDef(AObject).ObjectName
+{$ENDIF}
+  else
+    Result:='';
+end;
+
+
+// Name of the published property with the SQL text of an object, empty if it has none
+Function SQLSourcePropertyName(AObject : TObject) : String;
+
+begin
+  Result:='';
+{$IFDEF DDFULLMODEL}
+  if AObject is TDDViewDef then
+    Result:='Source'
+  else if (AObject is TDDProcedureDef) or (AObject is TDDTriggerDef) then
+    Result:='Body'
+  else if AObject is TDDCheckConstraintDef then
+    Result:='Expression';
+{$ENDIF}
+end;
+
+
+// Create a memory dataset with the fields of a table
 Function CreateDatasetFromTabledef(TD : TDDTableDef;AOwner : TComponent = Nil) : TDataset;
 
 Var
@@ -238,23 +446,25 @@ end;
 
 { TDataDictEditor }
 
-function TDataDictEditor.NewNode(TV : TTreeView;ParentNode: TTreeNode; ACaption: String; AImageIndex : Integer
+function TDataDictEditor.NewNode(TV : TTreeView;ParentNode: TTreeNode; ACaption: String; AObjectType : TEditObjectType
   ): TTreeNode;
+
 begin
   Result:=TV.Items.AddChild(ParentNode,ACaption);
-  If AImageIndex>=0 then
-    begin
-    Result.ImageIndex:=FImageOffset+AImageIndex;
-    Result.SelectedIndex:=Result.ImageIndex;
-    end;
+  (Result as TDDTreeNode).ObjectType:=AObjectType;
+  Result.ImageIndex:=EditObjectTypeImage(AObjectType);
+  Result.SelectedIndex:=Result.ImageIndex;
 end;
 
+
 function TDataDictEditor.GetCurrentObjectType: TEditObjectType;
+
 begin
   Result:=GetObjectType(FTV.Selected);
 end;
 
-function TDataDictEditor.CurrentObjectWithType(AType : TEditObjectType) : TObject;
+
+function TDataDictEditor.ObjectOfType(AType : TEditObjectType) : TObject;
 
 Var
   N : TTreeNode;
@@ -268,6 +478,7 @@ begin
     Result:=TObject(N.Data);
 end;
 
+
 function TDataDictEditor.GetCurrentObject: TPersistent;
 
 Var
@@ -276,86 +487,203 @@ Var
 begin
   Result:=Nil;
   N:=FTV.Selected;
-  While (N<>Nil) and Not (GetObjectType(N) in SingleObjectTypes) do
-    N:=N.Parent;
-  If Assigned(N) then
+  If Assigned(N) and (GetObjectType(N) in SingleObjectTypes) then
     Result:=TPersistent(N.Data);
 end;
+
 
 function TDataDictEditor.GetCurrentField: TDDFieldDef;
 
 begin
-  Result:=TDDFieldDef(CurrentObjectWithType(eotField));
+  Result:=TDDFieldDef(ObjectOfType(eotField));
 end;
+
 
 function TDataDictEditor.GetCurrentIndex: TDDIndexDef;
 
 begin
-  Result:=TDDIndexDef(CurrentObjectWithType(eotIndex));
+  Result:=TDDIndexDef(ObjectOfType(eotIndex));
 end;
+
 
 function TDataDictEditor.GetCurrentTable: TDDTableDef;
 
 begin
-  Result:=TDDTableDef(CurrentObjectWithType(eotTable));
+  Result:=TDDTableDef(ObjectOfType(eotTable));
 end;
 
-{$ifndef onlyoldobjects}
+
 function TDataDictEditor.GetCurrentSequence: TDDSequenceDef;
 
 begin
-  Result:=TDDSequenceDef(CurrentObjectWithType(eotSequence));
+  Result:=TDDSequenceDef(ObjectOfType(eotSequence));
 end;
+
 
 function TDataDictEditor.GetCurrentDomain: TDDDomainDef;
 
 begin
-  Result:=TDDDomainDef(CurrentObjectWithType(eotDomain));
+  Result:=TDDDomainDef(ObjectOfType(eotDomain));
 end;
+
 
 function TDataDictEditor.GetCurrentForeignKey: TDDForeignKeyDef;
 
 begin
-  Result:=TDDForeignKeyDef(CurrentObjectWithType(eotForeignKey));
+  Result:=TDDForeignKeyDef(ObjectOfType(eotForeignKey));
 end;
-{$endif onlyoldobjects}
+
+
+function TDataDictEditor.GetObjectOwner(AObjectType: TEditObjectType): TObject;
+
+begin
+  Result:=Nil;
+  Case ObjectTypeInfo[AObjectType].Scope of
+    osDictionary :
+      if AObjectType=eotTrigger then
+        begin
+        Result:=CurrentTable;
+        if Result=Nil then
+          Result:=FDD;
+        end
+      else
+        Result:=FDD;
+    osTable :
+      Result:=CurrentTable;
+    osProcedure :
+      Result:=ObjectOfType(eotProcedure);
+    osColumns :
+      begin
+      Result:=ObjectOfType(eotView);
+      if Result=Nil then
+        Result:=ObjectOfType(eotUserType);
+      end;
+    osNone : ;
+  end;
+end;
+
+
+function TDataDictEditor.CanCreateObject(AObjectType: TEditObjectType): Boolean;
+
+begin
+  Result:=(AObjectType in SingleObjectTypes) and (GetObjectOwner(AObjectType)<>Nil);
+end;
+
+
+function TDataDictEditor.GetObjectCollection(AObjectType: TEditObjectType; AOwner: TObject): TCollection;
+
+begin
+  Case AObjectType of
+    eotTable      : Result:=FDD.Tables;
+    eotSequence   : Result:=FDD.Sequences;
+    eotDomain     : Result:=FDD.Domains;
+    eotField      : Result:=(AOwner as TDDTableDef).Fields;
+    eotIndex      : Result:=(AOwner as TDDTableDef).Indexes;
+    eotForeignKey : Result:=(AOwner as TDDTableDef).ForeignKeys;
+{$IFDEF DDFULLMODEL}
+    eotCheckConstraint  : Result:=(AOwner as TDDTableDef).CheckConstraints;
+    eotUniqueConstraint : Result:=(AOwner as TDDTableDef).UniqueConstraints;
+    eotSchema     : Result:=FDD.Schemas;
+    eotView       : Result:=FDD.Views;
+    eotColumn     :
+      if AOwner is TDDViewDef then
+        Result:=TDDViewDef(AOwner).Fields
+      else
+        Result:=(AOwner as TDDUserTypeDef).Fields;
+    eotProcedure  : Result:=FDD.Procedures;
+    eotParam      : Result:=(AOwner as TDDProcedureDef).Params;
+    eotTrigger    : Result:=FDD.Triggers;
+    eotException  : Result:=FDD.Exceptions;
+    eotRole       : Result:=FDD.Roles;
+    eotGrant      : Result:=FDD.Grants;
+    eotUserType   : Result:=FDD.UserTypes;
+{$ENDIF}
+  else
+    Result:=Nil;
+  end;
+end;
+
+
+function TDataDictEditor.AddObject(AObjectType: TEditObjectType; AOwner: TObject; const AObjectName: String): TObject;
+
+begin
+  Case AObjectType of
+    eotTable      : Result:=FDD.Tables.AddTable(AObjectName);
+    eotSequence   : Result:=FDD.Sequences.AddSequence(AObjectName);
+    eotDomain     : Result:=FDD.Domains.AddDomain(AObjectName);
+    eotField      : Result:=(AOwner as TDDTableDef).Fields.AddField(AObjectName);
+    eotIndex      : Result:=(AOwner as TDDTableDef).Indexes.AddIndex(AObjectName);
+    eotForeignKey : Result:=(AOwner as TDDTableDef).ForeignKeys.AddForeignKeyDef(AObjectName);
+{$IFDEF DDFULLMODEL}
+    eotCheckConstraint  : Result:=(AOwner as TDDTableDef).CheckConstraints.AddCheckConstraint(AObjectName);
+    eotUniqueConstraint : Result:=(AOwner as TDDTableDef).UniqueConstraints.AddUniqueConstraint(AObjectName);
+    eotSchema     : Result:=FDD.Schemas.AddSchema(AObjectName);
+    eotView       : Result:=FDD.Views.AddView(AObjectName);
+    eotColumn     : Result:=TDDFieldDefs(GetObjectCollection(eotColumn,AOwner)).AddField(AObjectName);
+    eotProcedure  : Result:=FDD.Procedures.AddProcedure(AObjectName);
+    eotParam      : Result:=(AOwner as TDDProcedureDef).Params.AddParam(AObjectName);
+    eotTrigger    :
+      if AOwner is TDDTableDef then
+        Result:=FDD.Triggers.AddTrigger(AObjectName,TDDTableDef(AOwner).TableName)
+      else
+        Result:=FDD.Triggers.AddTrigger(AObjectName);
+    eotException  : Result:=FDD.Exceptions.AddException(AObjectName);
+    eotRole       : Result:=FDD.Roles.AddRole(AObjectName);
+    eotGrant      : Result:=FDD.Grants.AddGrant(otTable,AObjectName,'');
+    eotUserType   : Result:=FDD.UserTypes.AddUserType(AObjectName);
+{$ENDIF}
+  else
+    Raise EDataDict.CreateFmt(SErrUnknownType,[Ord(AObjectType)]);
+  end;
+end;
+
 
 procedure TDataDictEditor.DoPopup(Sender: TObject);
 
 Var
   B : Boolean;
-  EOT : TEditObjectType;
+  EOT, lNewType : TEditObjectType;
+  I : Integer;
 
 begin
-  // Check availablility of items;
-  B:=CurrentTable<>Nil;
-  FMINewField.Enabled:=B;
-  FMINewIndex.Enabled:=B;
-  FMINewForeignKey.Enabled:=B;
+  For I:=0 to FMINew.Count-1 do
+    With FMINew.Items[I] do
+      Enabled:=CanCreateObject(TEditObjectType(Tag));
   EOT:=ObjectType;
+  if EOT in SingleObjectTypes then
+    lNewType:=EOT
+  else
+    lNewType:=ObjectTypeInfo[EOT].Related;
+  FMINewContext.Visible:=(lNewType in SingleObjectTypes) and CanCreateObject(lNewType);
+  if FMINewContext.Visible then
+    begin
+    FMINewContext.Tag:=Ord(lNewType);
+    FMINewContext.Caption:=NewObjectTypeName(lNewType);
+    FMINewContext.ImageIndex:=EditObjectTypeImage(lNewType);
+    end;
   B:=EOT in SingleObjectTypes;
   FMIDeleteObject.Enabled:=B;
   If B then
-    FMIDeleteObject.Caption:=Format(SDeleteObject,[ObjectTypeName(EOT)])
+    FMIDeleteObject.Caption:=Format(SDeleteObject,[EditObjectTypeName(EOT)])
   else
     FMIDeleteObject.Caption:=Format(SDeleteObject,[SObject]);
 end;
 
 
-Function TDataDictEditor.AddNewItemPopup(ObjectType : TEditObjectType; AImageIndex : Integer) : TMenuItem;
+Function TDataDictEditor.AddNewItemPopup(aParent : TMenuItem; aObjectType : TEditObjectType) : TMenuItem;
 
 begin
   Result:=TMenuItem.Create(Self);
-  Result.Name:='NewItem'+GetEnumName(TypeInfo(TEditObjectType),Ord(ObjectType));
-  Result.Tag:=Ord(ObjectType);
-  Result.Caption:=NewObjectTypeName(ObjectType);
+  Result.Name:='NewItem'+GetEnumName(TypeInfo(TEditObjectType),Ord(aObjectType));
+  Result.Tag:=Ord(aObjectType);
+  Result.Caption:=NewObjectTypeName(aObjectType);
   Result.OnClick:=@DoNewObject;
-  Result.ImageIndex:=AImageIndex;
-  FMenu.Items.Add(Result);
+  Result.ImageIndex:=EditObjectTypeImage(aObjectType);
+  aParent.Add(Result);
 end;
 
-constructor TDataDictEditor.Create(AOwner: TComponent);
 
+constructor TDataDictEditor.Create(AOwner: TComponent);
 
 begin
   inherited Create(AOwner);
@@ -363,82 +691,100 @@ begin
   CreateGUI;
 end;
 
+
+function TDataDictEditor.CreateTreeView(aParent : TWinControl) : TTreeView;
+
+begin
+  Result:=TTreeView.Create(Self);
+  Result.OnCreateNodeClass:=@DoCreateNodeClass;
+  Result.Parent:=aParent;
+  Result.Align:=alClient;
+  Result.ShowLines:=True;
+  Result.HideSelection:=false;
+  Result.Images:=ImgDatamodule.AppImages;
+end;
+
+
+procedure TDataDictEditor.DoCreateNodeClass(Sender: TCustomTreeView; var NodeClass: TTreeNodeClass);
+
+begin
+  NodeClass:=TDDTreeNode;
+end;
+
+
 Procedure TDataDictEditor.CreateGUI;
+
 Var
-  P : TPortableNetworkGraphic;
-  I : Integer;
+  lType : TEditObjectType;
+
 begin
   FEdit:=TPanel.Create(Self);
   FEdit.Parent:=Self;
   FEdit.Name:='FEdit';
   FEdit.Align:=alRight;
   FEdit.Caption:='';
-  FEdit.Width:=200;
+  FEdit.Width:=320;
   FSplit:=TSplitter.Create(Self);
   FSplit.Parent:=Self;
   FSplit.Align:=alRight;
-  FTV:=TTreeView.Create(Self);
+  FTV:=CreateTreeView(Self);
   FTV.Name:='FTV';
-  FTV.Parent:=Self;
-  FTV.Align:=alClient;
   FTV.OnSelectionChanged:=@DoSelectNode;
-  FTV.ShowLines:=True;
-  FTV.HideSelection:=false;
   FMenu:=TPopupMenu.Create(Self);
   FMenu.Name:='FMenu';
   FMenu.OnPopup:=@DoPopup;
-  FMINewTable:=AddNewItemPopup(eotTable,iiTable);
-  FMINewField:=AddNewItemPopup(eotField,iiField);
-  FMINewIndex:=AddNewItemPopup(eotIndex,iiIndex);
-  FMINewSequence:=AddNewItemPopup(eotSequence,iiSequence);
-  FMINewForeignKey:=AddNewItemPopup(eotForeignKey,iiForeignKey);
-  FMINewDomain:=AddNewItemPopup(eotDomain,iiDomain);
+  FMenu.Images:=ImgDatamodule.AppImages;
+  FMINewContext:=TMenuItem.Create(Self);
+  FMINewContext.OnClick:=@DoNewObject;
+  FMenu.Items.Add(FMINewContext);
+  FMINew:=TMenuItem.Create(Self);
+  FMINew.Caption:=SNewObjectMenu;
+  FMenu.Items.Add(FMINew);
+  For lType in TEditObjectType do
+    if lType in SingleObjectTypes then
+      AddNewItemPopup(FMINew,lType);
   FMenu.Items.Add(NewLine);
   FMIDeleteObject:=TMenuItem.Create(Self);
   FMIDeleteObject.Caption:=Format(SDeleteObject,[SObject]);
   FMIDeleteObject.OnClick:=@DoDeleteObject;
-  FMIDeleteObject.ImageIndex:=IIDelete;
+  FMIDeleteObject.ImageIndex:=iiDelete;
   FMenu.Items.Add(FMIDeleteObject);
   FTV.PopupMenu:=FMenu;
-  FTV.Images:=ImgDatamodule.AppImages;
-  FMenu.Images:=ImgDatamodule.AppImages;
 end;
 
+
 procedure TDataDictEditor.CreateHandle;
+
 begin
   inherited;
   ShowDictionary;
 end;
 
+
 destructor TDataDictEditor.Destroy;
+
 begin
   FreeAndNil(FTV);
   FreeAndNil(FDD);
   inherited Destroy;
 end;
 
+
 procedure TDataDictEditor.ShowDictionary;
 
 var
-  S : String;
-  
+  lType : TEditObjectType;
+
 begin
   FTV.Items.BeginUpdate;
   try
     FTV.Items.Clear;
-    S:=FDD.Name;
-    If (S='') then
-      S:=SNodeDataDictionary;
-    FDDNode:=NewNode(FTV,Nil,S,iiDataDict);
+    FDDNode:=NewNode(FTV,Nil,ObjectDisplayName(FDD),eotDictionary);
     FDDNode.Data:=FDD;
-    FTablesNode:=NewNode(FTV,FDDNode,SNodeTables,iiTables);
-    ShowGlobalObjectList(FTV,FTablesNode,eotTable,True);
-{$ifndef onlyoldobjects}
-    FSequencesNode:=NewNode(FTV,FDDNode,SNodeSequences,iiSequences);
-    ShowGlobalObjectList(FTV,FSequencesNode,eotSequence,True);
-    FDomainsNode:=NewNode(FTV,FDDNode,SNodeDomains,iiDomains);
-    ShowGlobalObjectList(FTV,FDomainsNode,eotDomain,True);
-{$endif onlyoldobjects}
+    For lType in DictionaryGroups do
+      if GroupAvailable(lType) then
+        ShowGroup(FTV,FDDNode,lType,FDD);
+    FDDNode.Expand(False);
     SetCaption;
     FTV.Selected:=FDDNode;
   finally
@@ -446,85 +792,88 @@ begin
   end;
 end;
 
-Function TDataDictEditor.NewGlobalObject(AObjectName: String; AObjectType : TEditObjectType) : TObject;
+
+procedure TDataDictEditor.ShowGroup(TV: TTreeView; ParentNode: TTreeNode; AGroupType: TEditObjectType; AOwner: TObject);
+
+var
+  N : TTreeNode;
+
+begin
+  N:=NewNode(TV,ParentNode,EditObjectTypeName(AGroupType),AGroupType);
+  ShowObjectList(TV,N,ObjectTypeInfo[AGroupType].Related,AOwner,True);
+end;
+
+
+procedure TDataDictEditor.SelectObject(AObject: TObject);
+
+var
+  I : Integer;
+  N : TTreeNode;
+
+begin
+  For I:=0 to FTV.Items.Count-1 do
+    begin
+    N:=FTV.Items[I];
+    if (N.Data=Pointer(AObject)) and (GetObjectType(N) in SingleObjectTypes+[eotDictionary]) then
+      begin
+      FTV.Selected:=N;
+      Exit;
+      end;
+    end;
+end;
+
+
+Function TDataDictEditor.NewObject(AObjectName: String; AObjectType : TEditObjectType) : TObject;
+
+var
+  lOwner : TObject;
+
+begin
+  lOwner:=GetObjectOwner(AObjectType);
+  if lOwner=Nil then
+    Raise EDataDict.CreateFmt(SErrUnknownType,[Ord(AObjectType)]);
+  Result:=AddObject(AObjectType,lOwner,AObjectName);
+  ShowDictionary;
+  SelectObject(Result);
+  Modified:=True;
+end;
+
+
+function TDataDictEditor.QueryNewObject(AObjectType: TEditObjectType): TObject;
 
 Var
-  II : Integer;
-  N,PN : TTreeNode;
+  S,N,lPrompt : String;
+
 begin
-  Case AObjectType of
-    eotTable :
-      begin
-      Result:=FDD.Tables.AddTable(AObjectName);
-      II:=IITable;
-      PN:=FTablesNode;
-      end;
-{$ifndef onlyoldobjects}
-    eotSequence :
-      begin
-      Result:=FDD.Sequences.AddSequence(AObjectName);
-      II:=IISequence;
-      PN:=FSequencesNode;
-      end;
-    eotDomain :
-      begin
-      Result:=FDD.Domains.AddDomain(AObjectName);
-      II:=IIDomain;
-      PN:=FDomainsNode;
-      end;
-{$endif onlyoldobjects}
-  end;
-  N:=NewNode(FTV,PN,AObjectName,II);
-  N.Data:=Result;
-  FTV.Selected:=N;
-  ShowSubLists(FTV,N,Result);
+  Result:=Nil;
+  S:=EditObjectTypeName(AObjectType);
+  N:='';
+  if AObjectType=eotGrant then
+    lPrompt:=SNameForGrant
+  else
+    lPrompt:=Format(SNameFor,[S]);
+  if InputQuery(Format(SNewObject,[S]),lPrompt,N) and (N<>'') then
+    Result:=NewObject(N,AObjectType);
+end;
+
+
+Function TDataDictEditor.NewGlobalObject(AObjectName: String; AObjectType : TEditObjectType) : TObject;
+
+begin
+  Result:=AddObject(AObjectType,FDD,AObjectName);
+  ShowDictionary;
+  SelectObject(Result);
   Modified:=True;
 end;
 
 
 Function TDataDictEditor.NewTableObject(AObjectName: String; TD: TDDTableDef; AObjectType : TEditObjectType) : TObject;
 
-Var
-  TN : TTreeNode;
-  POT : TEditObjectType;
-  II : Integer;
-
 begin
-  Case AObjectType of
-    eotField         :
-      begin
-      POT:=eotFields;
-      Result:=TD.Fields.AddField(AObjectName);
-      II:=IIfield;
-      end;
-{$ifndef onlyoldobjects}
-    eotIndex:
-      begin
-      POT:=eotIndexes;
-      Result:=TD.Indexes.AddIndex(AObjectName);
-      II:=IIIndex;
-      end;
-    eotForeignKey :
-      begin
-      POT:=eotForeignKeys;
-      Result:=TD.foreignKeys.AddForeignKeyDef(AObjectName);
-      II:=IIForeignkey;
-      end;
-{$endif onlyoldobjects}
-  end;
-  TN:=FindNodeWithData(FTV,TD);
-  TN:=TN.GetFirstChild;
-  While (TN<>Nil) and (GetObjectType(TN)<>POT) do
-    TN:=TN.GetNextSibling;
-  If (TN<>Nil) then
-    begin
-    TN:=NewNode(FTV,TN,AObjectName,II);
-    TN.Data:=Result;
-    FTV.Selected:=TN;
-    Modified:=True;
-    end
-  else
-    FreeAndNil(Result); // Error !!
+  Result:=AddObject(AObjectType,TD,AObjectName);
+  ShowDictionary;
+  SelectObject(Result);
+  Modified:=True;
 end;
 
 
@@ -534,11 +883,13 @@ begin
   NewTableObject(AFieldName,TD,eotField);
 end;
 
+
 procedure TDataDictEditor.NewIndex(AIndexName: String; TD: TDDTableDef);
 
 begin
   NewTableObject(AIndexName,TD,eotIndex);
 end;
+
 
 procedure TDataDictEditor.NewForeignKey(AKeyName: String; TD: TDDTableDef);
 
@@ -546,11 +897,12 @@ begin
   NewTableObject(AKeyName,TD,eotForeignKey);
 end;
 
+
 procedure TDataDictEditor.SetCaption;
 
 Var
   S : String;
-  
+
 begin
   If (FDD.Name<>'') then
     S:=FDD.Name
@@ -563,102 +915,87 @@ begin
   Caption:=S;
 end;
 
+
 procedure TDataDictEditor.DoSelectNode(Sender: TObject);
 
 Var
   N : TTreeNode;
-  O,OP : TObject;
-  
+  lType : TEditObjectType;
+
 begin
   N:=FTV.Selected;
   If N=Nil then
     exit;
-  O:=TObject(N.Data);
-  If Assigned(N.Parent) then
-    OP:=TObject(N.Parent.Data);
-  Case ObjectType of
-    eotUnknown    : ;
-    eotDictionary : SelectSingleObject(FDD);
-    eotTables     : SelectGlobalObjectList(eotTable);
-    eotTable      : SelectSingleObject(O as TPersistent);
-    eotFields     : SelectTableObjectList(eotField,OP as TDDTableDef);
-    eotField      : SelectSingleObject(O as TPersistent);
-{$ifndef onlyoldobjects}
-    eotIndexes    : SelectTableObjectList(eotIndex,OP as TDDTableDef);
-    eotIndex      : SelectSingleObject(O as TPersistent);
-    eotDomains      : SelectGlobalObjectList(eotDomain);
-    eotDomain       : SelectSingleObject(O as TPersistent);
-    eotSequences    : SelectGlobalObjectList(eotSequence);
-    eotSequence     : SelectSingleObject(O as TPersistent);
-    eotForeignKeys  : SelectTableObjectList(eotForeignKey,OP as TDDTableDef);
-    eotForeignKey   : SelectSingleObject(O as TPersistent);
-{$endif onlyoldobjects}
-  end;
+  lType:=GetObjectType(N);
+  if lType=eotDictionary then
+    SelectSingleObject(FDD)
+  else if lType in SingleObjectTypes then
+    SelectSingleObject(TPersistent(N.Data))
+  else if (lType<>eotUnknown) and Assigned(N.Parent) then
+    SelectObjectList(ObjectTypeInfo[lType].Related,TObject(N.Parent.Data))
+  else
+    ClearEditor;
 end;
 
+
 procedure TDataDictEditor.DoPropertyModified(Sender: TObject);
+
+var
+  lObject : TObject;
+
 begin
   Modified:=True;
+  lObject:=CurrentObject;
+{$IFDEF DDFULLMODEL}
+  if lObject is TDDTriggerDef then
+    begin
+    ShowDictionary;
+    SelectObject(lObject);
+    exit;
+    end;
+{$ENDIF}
   UpdateSelectedNode;
+  if Assigned(FSource) then
+    FSource.Refresh;
 end;
+
+
+procedure TDataDictEditor.DoSourceModified(Sender: TObject);
+
+begin
+  Modified:=True;
+  if Assigned(FGrid) then
+    FGrid.RefreshPropertyValues;
+end;
+
 
 procedure TDataDictEditor.UpdateSelectedNode;
 
 Var
   N : TTreeNode;
-  
+
 begin
   N:=FTV.Selected;
-  If (N.Data=Nil) then
+  If (N=Nil) or (N.Data=Nil) then
     Exit;
-  With N do
-    Case ObjectType of
-      eotField         : Text:=TDDFieldDef(N.Data).FieldName;
-      eotDictionary    : Text:=TFPDataDictionary(N.Data).Name;
-      eotTable         : Text:=TDDTableDef(N.Data).TableName;
-{$ifndef onlyoldobjects}
-      eotSequence   : Text:=TDDSequenceDef(N.Data).SequenceName;
-      eotDomain     : Text:=TDDDomainDef(N.Data).DomainName;
-      eotForeignKey : Text:=TDDForeignkeyDef(N.Data).KeyName;
-{$endif onlyoldobjects}
-    end;
+  if GetObjectType(N) in SingleObjectTypes+[eotDictionary] then
+    N.Text:=ObjectDisplayName(TObject(N.Data));
 end;
 
-procedure TDataDictEditor.SelectGlobalObjectList(AObjectType : TEditObjectType);
+
+procedure TDataDictEditor.SelectObjectList(AObjectType : TEditObjectType; AOwner : TObject);
 
 Var
   TV : TTreeView;
 
 begin
   ClearEditor;
-  TV:=TTreeView.Create(Self);
-  TV.ShowLines:=True;
-  TV.Parent:=FEdit;
-  TV.Align:=alClient;
-  TV.HideSelection := false;
-  TV.Images := ImgDataModule.AppImages;
-  ShowGlobalObjectList(TV,Nil,AObjectType,False);
+  TV:=CreateTreeView(FEdit);
+  ShowObjectList(TV,Nil,AObjectType,AOwner,False);
   TV.OnDblClick:=@DoDoubleClick;
   FAllowDoubleClick:=AObjectType;
 end;
 
-procedure TDataDictEditor.SelectTableObjectList(AObjectType: TEditObjectType; ATableDef : TDDTableDef);
-
-Var
-  TV : TTreeView;
-
-begin
-  ClearEditor;
-  TV:=TTreeView.Create(Self);
-  TV.ShowLines:=True;
-  TV.Parent:=FEdit;
-  TV.Align:=alClient;
-  TV.HideSelection := false;
-  TV.Images := ImgDatamodule.AppImages;
-  ShowTableObjectList(TV,Nil,ATableDef,AObjectType);
-  TV.OnDblClick:=@DoDoubleClick;
-  FAllowDoubleClick:=AObjectType;
-end;
 
 procedure TDataDictEditor.DoDoubleClick(Sender : TObject);
 
@@ -669,67 +1006,32 @@ Var
 begin
   TV:=Sender As TTreeView;
   N:=TV.Selected;
-  If (GetObjectType(N)=FAllowDoubleClick) and (N.Data<>Nil) then
-    FTV.Selected:=FindNodeWithData(FTV,N.Data);
+  If (N<>Nil) and (GetObjectType(N)=FAllowDoubleClick) and (N.Data<>Nil) then
+    SelectObject(TObject(N.Data));
 end;
+
 
 procedure TDataDictEditor.DoNewObject(Sender: TObject);
 
-Var
-  EOT : TEditObjectType;
-  S,N : String;
-
 begin
-  EOT:=TEditObjectType((Sender as TMenuItem).Tag);
-  S:=ObjectTypeName(EOT);
-  N:='';
-  if InputQuery(Format(SNewObject,[S]),Format(SNameFor,[S]),N) then
-    begin
-    case EOT of
-      eotField : NewField(N,CurrentTable);
-      eotIndex : NewIndex(N,CurrentTable);
-      eotForeignKey : NewForeignKey(N,CurrentTable);
-    else
-      NewGlobalObject(N,EOT);
-    end;
-    end;
+  QueryNewObject(TEditObjectType((Sender as TMenuItem).Tag));
 end;
 
+
 procedure TDataDictEditor.DoDeleteObject(Sender: TObject);
+
 begin
   DeleteCurrentObject;
 end;
 
-function TDataDictEditor.SelectNextNode(ANode: TTreeNode; ADefault : TTreeNode): TTreeNode;
-
-Var
-  NN : TTreeNode;
-
-begin
-  NN:=ANode.GetNextSibling;
-  If (NN=Nil) then
-    begin
-    NN:=ANode.GetPrevSibling;
-    If (NN=Nil) then
-      if Assigned(ADefault) then
-        NN:=ADefault
-      else
-        begin
-        NN:=Anode.Parent;
-        If Assigned(NN) then
-          NN:=NN.Parent;
-        end;
-    end;
-  ANode.Free;
-  FTV.Selected:=NN;
-  Result:=NN;
-end;
 
 procedure TDataDictEditor.SetModified(const AValue: Boolean);
+
 begin
   FModified:=AValue;
   SetCaption;
 end;
+
 
 Function TDataDictEditor.FindNodeWithData(TV : TTreeView; P : Pointer) : TTreeNode;
 
@@ -747,19 +1049,43 @@ begin
     end;
 end;
 
+
 procedure TDataDictEditor.ClearEditor;
 
 begin
+  FGrid:=Nil;
+  FSource:=Nil;
   With FEdit do
     While (ControlCount>0) do
       Controls[ControlCount-1].Free;
 end;
 
+
 procedure TDataDictEditor.SelectSingleObject(AObject: TPersistent);
+
+var
+  lProp : String;
+  lSplit : TSplitter;
+
 begin
   ClearEditor;
-  CreatePropertyGrid(AObject);
+  lProp:=SQLSourcePropertyName(AObject);
+  if lProp<>'' then
+    begin
+    FSource:=TSQLSourceEdit.Create(Self);
+    FSource.Parent:=FEdit;
+    FSource.Align:=alBottom;
+    FSource.Height:=FEdit.ClientHeight div 2;
+    FSource.Bind(AObject,lProp,SSQLSource);
+    FSource.OnModified:=@DoSourceModified;
+    lSplit:=TSplitter.Create(Self);
+    lSplit.Parent:=FEdit;
+    lSplit.Align:=alBottom;
+    lSplit.Top:=FSource.Top-lSplit.Height;
+    end;
+  FGrid:=CreatePropertyGrid(AObject);
 end;
+
 
 Function TDataDictEditor.CreatePropertyGrid(P : TPersistent) : TTIPropertyGrid;
 
@@ -774,139 +1100,70 @@ begin
     end;
 end;
 
+
 function TDataDictEditor.GetObjectType(Node: TTreeNode): TEditObjectType;
 
+begin
+  if Node is TDDTreeNode then
+    Result:=TDDTreeNode(Node).ObjectType
+  else
+    Result:=eotUnknown;
+end;
+
+
+procedure TDataDictEditor.GetObjectsList(AObjectType : TEditObjectType; AOwner : TObject; List : TStrings);
+
 Var
   I : Integer;
-  
+  lColl : TCollection;
+  lItem : TObject;
+{$IFDEF DDFULLMODEL}
+  lTriggers : TFPDDTriggerList;
+{$ENDIF}
+
 begin
-  Result:=eotUnknown;
-  If Node<>Nil then
+  if List is TStringList then
+    TStringList(List).Duplicates:=dupAccept;
+{$IFDEF DDFULLMODEL}
+  if (AObjectType=eotTrigger) and (AOwner is TDDTableDef) then
     begin
-    I:=Node.ImageIndex;
-    I:=I-ImageOffset+1;
-    If (I>=0) and (I<=Ord(High(TEditObjectType))) then
-      Result:=TEditObjectType(I);
-    end;
-end;
-
-procedure TDataDictEditor.GetTableObjectsList(ATabledef :TDDTableDef; AObjectType : TEditObjectType; List : TStrings);
-
-Var
-  I : Integer;
-
-begin
-  Case AObjectType of
-    eotField :  For I:=0 to ATableDef.Fields.Count-1 do
-                 List.AddObject(ATableDef.Fields[i].FieldName,ATableDef.Fields[i]);
-{$ifndef onlyoldobjects}
-    eotIndex :  For I:=0 to ATableDef.Indexes.Count-1 do
-                 List.AddObject(ATableDef.Indexes[i].IndexName,ATableDef.Indexes[i]);
-    eotForeignKey :  For I:=0 to ATableDef.ForeignKeys.Count-1 do
-                 List.AddObject(ATableDef.ForeignKeys[i].KeyName,ATableDef.ForeignKeys[i]);
-{$endif onlyoldobjects}
-  end;
-  If List is TStringList then
-    TStringList(List).Sorted:=True;
-end;
-
-procedure TDataDictEditor.ShowTableObjectList(TV : TTreeView; ParentNode: TTreeNode; ATableDef: TDDTableDef;AObjectType : TEditObjectType);
-
-Var
-  TN : TTreeNode;
-  TL : TStringList;
-  II, I : Integer;
-
-begin
-  TL:=TStringList.Create;
-  Try
-    Case AObjectType of
-      eotField : II:=iiField;
-{$ifndef onlyoldobjects}
-      eotIndex : II:=iiIndex;
-      eotForeignKey : II:=iiForeignKey;
-{$endif}
-    end;
-    GetTableObjectsList(ATableDef,AObjectType,TL);
-    For I:=0 to TL.Count-1 do
+    lTriggers:=TDDTableDef(AOwner).Triggers;
+    For I:=0 to lTriggers.Count-1 do
       begin
-      TN:=NewNode(TV,ParentNode,TL[i],II);
-      TN.Data:=TL.Objects[i];
+      lItem:=lTriggers[I];
+      List.AddObject(ObjectDisplayName(lItem),lItem);
       end;
-    If Assigned(ParentNode) then
-      ParentNode.Expand(False);
-  Finally
-    FreeAndNil(TL);
-  end;
-end;
-
-procedure TDataDictEditor.GetGlobalObjectsList(AObjectType: TEditObjectType;
-  List: TStrings);
-
-Var
-  I : Integer;
-
-begin
-  Case AObjectType of
-    eotTable:
-      For I:=0 to FDD.Tables.Count-1 do
-        List.AddObject(FDD.Tables[i].TableName,FDD.Tables[i]);
-{$ifndef onlyoldobjects}
-    eotSequence:
-      For I:=0 to FDD.Sequences.Count-1 do
-        List.AddObject(FDD.Sequences[i].SequenceName,FDD.Sequences[i]);
-
-    eotDomain:
-      For I:=0 to FDD.Domains.Count-1 do
-        List.AddObject(FDD.Domains[i].DomainName,FDD.Domains[i]);
-{$endif onlyoldobjects}
-  end;
+    end
+  else
+{$ENDIF}
+    begin
+    lColl:=GetObjectCollection(AObjectType,AOwner);
+    if Assigned(lColl) then
+      For I:=0 to lColl.Count-1 do
+        begin
+        lItem:=lColl.Items[I];
+        List.AddObject(ObjectDisplayName(lItem),lItem);
+        end;
+    end;
   If List is TStringList then
     TStringList(List).Sorted:=True;
 end;
 
-procedure TDataDictEditor.ShowSubLists(TV: TTreeView; ParentNode: TTreeNode; AObject : TObject);
 
-Var
-  TD : TDDTableDef;
-  N : TTreeNode;
-begin
-  If AObject is TDDTableDef then
-    begin
-    TD:=AObject as TDDTableDef;
-    N:=NewNode(TV,ParentNode,SNodeFields,iiFields);
-    ShowTableObjectList(TV,N,TD,eotField);
-{$ifndef onlyoldobjects}
-    N:=NewNode(TV,ParentNode,SNodeIndexes,iiIndexes);
-    ShowTableObjectList(TV,N,TD,eotIndex);
-    N:=NewNode(TV,ParentNode,SNodeForeignKeys,iiForeignKeys);
-    ShowTableObjectList(TV,N,TD,eotForeignKey);
-{$endif onlyoldobjects}
-    end;
-end;
-
-procedure TDataDictEditor.ShowGlobalObjectList(TV: TTreeView;
-  ParentNode: TTreeNode; AObjectType: TEditObjectType; AShowSubLists : Boolean = False);
+procedure TDataDictEditor.ShowObjectList(TV: TTreeView; ParentNode: TTreeNode; AObjectType: TEditObjectType; AOwner: TObject; AShowSubLists : Boolean);
 
 Var
   TN : TTreeNode;
   TL : TStringList;
-  II, I : Integer;
+  I : Integer;
 
 begin
   TL:=TStringList.Create;
   Try
-    Case AObjectType of
-      eotTable    : II:=iiTable;
-{$ifndef onlyoldobjects}
-      eotSequence : II:=iiSequence;
-      eotDomain   : II:=iiDomain;
-{$endif onlyoldobjects}
-    end;
-    GetGlobalObjectsList(AObjectType,TL);
+    GetObjectsList(AObjectType,AOwner,TL);
     For I:=0 to TL.Count-1 do
       begin
-      TN:=NewNode(TV,ParentNode,TL[i],II);
+      TN:=NewNode(TV,ParentNode,TL[i],AObjectType);
       TN.Data:=TL.Objects[i];
       If AShowSubLists then
         ShowSubLists(TV,TN,TL.Objects[i]);
@@ -918,38 +1175,40 @@ begin
   end;
 end;
 
-procedure TDataDictEditor.DeleteGlobalObject(AObject: TObject);
+
+procedure TDataDictEditor.ShowSubLists(TV: TTreeView; ParentNode: TTreeNode; AObject : TObject);
 
 Var
-  N : TTreeNode;
+  lType : TEditObjectType;
 
 begin
-  N:=FindNodeWithData(FTV,Pointer(AObject));
-  SelectNextNode(N,FDDNode);
-  AObject.Free;
-  Modified:=True;
+  If AObject is TDDTableDef then
+    begin
+    For lType in TableGroups do
+      if GroupAvailable(lType) then
+        ShowGroup(TV,ParentNode,lType,AObject);
+    end
+{$IFDEF DDFULLMODEL}
+  else if AObject is TDDProcedureDef then
+    ShowGroup(TV,ParentNode,eotParams,AObject)
+  else if (AObject is TDDViewDef) or (AObject is TDDUserTypeDef) then
+    ShowGroup(TV,ParentNode,eotColumns,AObject)
+{$ENDIF}
+  ;
 end;
 
-procedure TDataDictEditor.DeleteTableObject(AObject: TObject);
-
-Var
-  N : TTreeNode;
-
-begin
-  N:=FindNodeWithData(FTV,Pointer(AObject));
-  SelectNextNode(N,Nil);
-  AObject.Free;
-  Modified:=True;
-end;
 
 procedure TDataDictEditor.LoadFromFile(AFileName: String);
+
 begin
   FDD.LoadFromFile(UTF8ToSys(AFileName));
   ShowDictionary;
   SetCaption;
 end;
 
+
 procedure TDataDictEditor.SaveToFile(AFileName: String);
+
 begin
   With FDD do
     begin
@@ -960,56 +1219,85 @@ begin
   Modified:=False;
 end;
 
+
+procedure TDataDictEditor.DeleteObject(AObject: TObject);
+
+var
+  N : TTreeNode;
+  lOwner : TObject;
+{$IFDEF DDFULLMODEL}
+  I : Integer;
+{$ENDIF}
+
+begin
+  lOwner:=Nil;
+  N:=FindNodeWithData(FTV,AObject);
+  if Assigned(N) and Assigned(N.Parent) and Assigned(N.Parent.Parent) then
+    lOwner:=TObject(N.Parent.Parent.Data);
+  ClearEditor;
+{$IFDEF DDFULLMODEL}
+  if AObject is TDDTableDef then
+    For I:=FDD.Triggers.Count-1 downto 0 do
+      if SameText(FDD.Triggers[I].TableName,TDDTableDef(AObject).TableName) then
+        FDD.Triggers[I].Free;
+{$ENDIF}
+  AObject.Free;
+  ShowDictionary;
+  if Assigned(lOwner) then
+    SelectObject(lOwner);
+  Modified:=True;
+end;
+
+
 procedure TDataDictEditor.DeleteTable(TD: TDDTableDef);
 
 begin
-  DeleteGlobalObject(TD);
+  DeleteObject(TD);
 end;
+
 
 procedure TDataDictEditor.DeleteField(FD: TDDFieldDef);
 
 begin
-  DeleteTableObject(FD);
+  DeleteObject(FD);
 end;
+
 
 procedure TDataDictEditor.DeleteIndex(ID: TDDIndexDef);
 
 begin
-  DeleteTableObject(ID);
+  DeleteObject(ID);
 end;
 
-procedure TDataDictEditor.DeleteCurrentObject;
 
-Var
-  N : TTreeNode;
-
-begin
-  N:=FTV.Selected;
-  If GetCurrentObjectType in [eotField,eotIndex,eotForeignKey] then
-    DeleteTableObject(TObject(N.Data))
-  else
-    DeleteGlobalObject(TObject(N.Data))
-end;
-
-{$ifndef onlyoldobjects}
 procedure TDataDictEditor.DeleteSequence(SD: TDDSequenceDef);
 
 begin
-  DeleteGlobalObject(SD);
+  DeleteObject(SD);
 end;
+
 
 procedure TDataDictEditor.DeleteDomain(DD: TDDDomainDef);
 
 begin
-  DeleteGlobalObject(DD);
+  DeleteObject(DD);
 end;
+
 
 procedure TDataDictEditor.DeleteForeignKey(KD: TDDForeignKeyDef);
 
 begin
-  DeleteTableObject(KD);
+  DeleteObject(KD);
 end;
-{$endif onlyoldobjects}
+
+
+procedure TDataDictEditor.DeleteCurrentObject;
+
+begin
+  If Assigned(CurrentObject) then
+    DeleteObject(CurrentObject);
+end;
+
 
 procedure TDataDictEditor.CreateCode;
 
@@ -1036,5 +1324,5 @@ begin
   end;
 end;
 
-end.
 
+end.

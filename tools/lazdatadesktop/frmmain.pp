@@ -116,6 +116,7 @@ type
     MINewField: TMenuItem;
     MIDDSep: TMenuItem;
     MINewTable: TMenuItem;
+    MINewObject: TMenuItem;
     MICloseAll: TMenuItem;
     MIClose: TMenuItem;
     MICloseSep: TMenuItem;
@@ -279,6 +280,8 @@ type
     Function NewDataEditor : TDataDictEditor;
     function NewConnectionEditor(AName : String): TConnectionEditor;
     procedure DeleteCurrentObject;
+    procedure CreateNewObjectMenu;
+    procedure DoNewObjectMenuClick(Sender: TObject);
     procedure DoNewGlobalObject(AObjectType: TEditObjectType);
     procedure DoNewTableObject(AObjectType: TEditObjectType);
     procedure ShowGenerateSQL;
@@ -343,6 +346,8 @@ begin
   MIDDSep.Caption:= sld_Separator;
   MIDDSep2.Caption:= sld_Separator;
   MIDDSep3.Caption:= sld_Separator;
+  MINewObject.Caption:= sld_Menunewobject;
+  CreateNewObjectMenu;
   MINewConnection.Caption:= sld_Actionnewconnection;
   PMINewConnection.Caption:= sld_Actionnewconnection;
   //
@@ -1605,10 +1610,45 @@ begin
 end;
 
 procedure TMainForm.MIDataDictClick(Sender: TObject);
+var
+  I : Integer;
+
 begin
   MIDataDict.Items[0].Clear;
   ShowImportRecentconnections;
   ShowDDImports;
+  For I:=0 to MINewObject.Count-1 do
+    With MINewObject.Items[I] do
+      Enabled:=Assigned(CurrentEditor) and CurrentEditor.CanCreateObject(TEditObjectType(Tag));
+end;
+
+
+procedure TMainForm.CreateNewObjectMenu;
+
+var
+  lType : TEditObjectType;
+  lItem : TMenuItem;
+
+begin
+  MINewObject.Clear;
+  For lType in TEditObjectType do
+    if lType in SingleObjectTypes then
+      begin
+      lItem:=TMenuItem.Create(Self);
+      lItem.Tag:=Ord(lType);
+      lItem.Caption:=NewObjectTypeName(lType);
+      lItem.ImageIndex:=EditObjectTypeImage(lType);
+      lItem.OnClick:=@DoNewObjectMenuClick;
+      MINewObject.Add(lItem);
+      end;
+end;
+
+
+procedure TMainForm.DoNewObjectMenuClick(Sender: TObject);
+
+begin
+  if Assigned(CurrentEditor) then
+    CurrentEditor.QueryNewObject(TEditObjectType((Sender as TMenuItem).Tag));
 end;
 
 procedure TMainForm.DoCloseTabClick(Sender: TObject);

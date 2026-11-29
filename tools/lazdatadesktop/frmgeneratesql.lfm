@@ -112,7 +112,7 @@ object GenerateSQLForm: TGenerateSQLForm
           Top = 245
           Width = 56
           Anchors = [akTop, akRight]
-          Link.TIPropertyName = 'LineLength'
+          Link.TIPropertyName = 'MaxLineLength'
           TabOrder = 3
         end
         object CLBOptions: TTICheckGroup

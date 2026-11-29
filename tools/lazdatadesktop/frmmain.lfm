@@ -359,6 +359,9 @@ object MainForm: TMainForm
       object MenuItem6: TMenuItem
         Action = AAddSequence
       end
+      object MINewObject: TMenuItem
+        Caption = 'New &object'
+      end
       object MIDDSep2: TMenuItem
         Caption = '-'
       end

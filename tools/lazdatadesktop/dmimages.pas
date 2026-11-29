@@ -22,6 +22,37 @@ const
   iiIndexOptions = 9;
   iiConnections  = 30;
   iiDataDict     = 32;
+  iiSequences    = 6;
+  iiSequence     = 23;
+  iiForeignKeys  = 46;
+  iiForeignKey   = 25;
+  iiDomains      = 47;
+  iiDomain       = 21;
+  iiDelete       = 16;
+  iiView         = 50;
+  iiViews        = 51;
+  iiProcedure    = 52;
+  iiProcedures   = 53;
+  iiProcedureParam  = 54;
+  iiProcedureParams = 55;
+  iiTrigger      = 56;
+  iiTriggers     = 57;
+  iiException    = 58;
+  iiExceptions   = 59;
+  iiRole         = 60;
+  iiRoles        = 61;
+  iiGrant        = 62;
+  iiGrants       = 63;
+  iiSchema       = 64;
+  iiSchemas      = 65;
+  iiUserType     = 66;
+  iiUserTypes    = 67;
+  iiCheckConstraint   = 68;
+  iiCheckConstraints  = 69;
+  iiUniqueConstraint  = 70;
+  iiUniqueConstraints = 71;
+  iiDDLScript    = 72;
+  iiCompare      = 73;
 
 type
 
