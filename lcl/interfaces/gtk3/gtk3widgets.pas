@@ -739,6 +739,7 @@ type
     function EatArrowKeys(const {%H-}AKey: Word): Boolean; override;
   public
     procedure InitializeWidget; override;
+    procedure SetFocus; override;
     function getHorizontalScrollbar: PGtkScrollbar; override;
     function getVerticalScrollbar: PGtkScrollbar; override;
     function GetScrolledWindow: PGtkScrolledWindow; override;
@@ -11898,6 +11899,42 @@ begin
   inherited InitializeWidget;
   if not IsDesigning then
     g_signal_connect_data(GetSelection, 'changed', TGCallback(@ListBoxSelectionChanged), Self, nil, G_CONNECT_DEFAULT);
+end;
+
+procedure TGtk3ListBox.SetFocus;
+var
+  ATreeView: PGtkTreeView;
+  ASelection: PGtkTreeSelection;
+  APath: PGtkTreePath;
+  AMode: TGtkSelectionMode;
+begin
+  if IsWidgetOk and Gtk3IsWidget(GetContainerWidget) then
+  begin
+    ATreeView := PGtkTreeView(GetContainerWidget);
+    ASelection := ATreeView^.get_selection;
+    AMode := ASelection^.get_mode;
+    APath := nil;
+    ATreeView^.get_cursor(@APath, nil);
+    if APath <> nil then
+      gtk_tree_path_free(APath)
+    else
+    if (AMode in [GTK_SELECTION_SINGLE, GTK_SELECTION_BROWSE]) and
+      (ASelection^.count_selected_rows = 0) and
+      (gtk_tree_model_iter_n_children(ATreeView^.get_model, nil) > 0) then
+    begin
+      BeginUpdate;
+      try
+        ASelection^.set_mode(GTK_SELECTION_NONE);
+        APath := gtk_tree_path_new_first;
+        ATreeView^.set_cursor(APath, nil, False);
+        gtk_tree_path_free(APath);
+        ASelection^.set_mode(AMode);
+      finally
+        EndUpdate;
+      end;
+    end;
+  end;
+  inherited SetFocus;
 end;
 
 function TGtk3ListBox.getHorizontalScrollbar: PGtkScrollbar;
