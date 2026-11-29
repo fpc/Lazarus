@@ -1126,7 +1126,7 @@ begin
         CurBrkName := 'BrkMain'+IntToStr(i);
         TstName := 'Loop: '+IntToStr(j) + '-' + CurBrkName;
 
-        Debugger.RunToNextPause(dcRun, 90000);
+        Debugger.RunToNextPause(dcRun, 30000);
         AssertDebuggerState(dsPause, 'in loop');
         TestEquals('ThreadId', ThreadIdMain, dbg.Threads.CurrentThreads.CurrentThreadId);
         // Line and hitcount
