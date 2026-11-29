@@ -4774,7 +4774,7 @@ begin
       Widget^.size_allocate(@AllocRect);
     end
     else
-    if Widget^.is_toplevel or (wtNotebook in WidgetType) then
+    if Widget^.is_toplevel then
       Widget^.set_allocation(@Alloc);
 
     Widget^.get_size_request(@CurW, @CurH);
