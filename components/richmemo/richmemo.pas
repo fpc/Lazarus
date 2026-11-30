@@ -217,21 +217,21 @@ type
     function CanPaste: Boolean; virtual;
     
     procedure SetTextAttributes(TextStart, TextLen: Integer; const TextParams: TFontParams); virtual;
-    function GetTextAttributes(TextStart: Integer; var TextParams: TFontParams): Boolean; virtual;
+    function GetTextAttributes(TextStart: Integer; out TextParams: TFontParams): Boolean; virtual;
     function GetStyleRange(CharOfs: Integer; var RangeStart, RangeLen: Integer): Boolean; virtual;
 
     function GetParaAlignment(TextStart: Integer; var AAlign: TParaAlignment): Boolean; overload; virtual;
     function GetParaAlignment(TextStart: Integer): TParaAlignment; overload;
     procedure SetParaAlignment(TextStart, TextLen: Integer; AAlign: TParaAlignment); virtual;
-    function GetParaMetric(TextStart: Integer; var AMetric: TParaMetric): Boolean; virtual;
+    function GetParaMetric(TextStart: Integer; out AMetric: TParaMetric): Boolean; virtual;
     procedure SetParaMetric(TextStart, TextLen: Integer; const AMetric: TParaMetric); virtual;
-    function GetParaNumbering(TextStart: Integer; var ANumber: TParaNumbering): Boolean; virtual;
+    function GetParaNumbering(TextStart: Integer; out ANumber: TParaNumbering): Boolean; virtual;
     procedure SetParaNumbering(TextStart, TextLen: Integer; const ANumber: TParaNumbering); virtual;
     function GetParaRange(CharOfs: Integer; var ParaRange: TParaRange): Boolean; virtual;
     function GetParaRange(CharOfs: Integer; var TextStart, TextLength: Integer): Boolean;
 
     procedure SetParaTabs(TextStart, TextLen: Integer; const AStopList: TTabStopList); virtual;
-    function GetParaTabs(CharOfs: Integer; var AStopList: TTabStopList): Boolean; virtual;
+    function GetParaTabs(CharOfs: Integer; out AStopList: TTabStopList): Boolean; virtual;
 
     procedure SetTextAttributes(TextStart, TextLen: Integer; AFont: TFont);
     procedure SetRangeColor(TextStart, TextLength: Integer; FontColor: TColor);
@@ -351,13 +351,13 @@ function GetFontParams(const Name: String; color: TColor; styles: TFontStyles): 
 function GetFontParams(const Name: String; Size: Integer; color: TColor; styles: TFontStyles): TFontParams; overload;
 function GetFontParams(AFont: TFont): TFontParams; overload;
 
-procedure InitParaMetric(var m: TParaMetric);
-procedure InitParaNumbering(var n: TParaNumbering);
-procedure InitParaNumber(var n: TParaNumbering; ASepChar: WideChar = SepPar; StartNum: Integer = 1);
-procedure InitParaBullet(var n: TParaNumbering);
-procedure InitTabStopList(var tabs: TTabStopList); overload;
-procedure InitTabStopList(var tabs: TTabStopList; const TabStopsPt: array of double); overload;
-procedure InitPrintParams(var prm: TPrintParams);
+procedure InitParaMetric(out m: TParaMetric);
+procedure InitParaNumbering(out n: TParaNumbering);
+procedure InitParaNumber(out n: TParaNumbering; ASepChar: WideChar = SepPar; StartNum: Integer = 1);
+procedure InitParaBullet(out n: TParaNumbering);
+procedure InitTabStopList(out tabs: TTabStopList); overload;
+procedure InitTabStopList(out tabs: TTabStopList; const TabStopsPt: array of double); overload;
+procedure InitPrintParams(out prm: TPrintParams);
 
 procedure InitTextUIParams(var prm: TTextUIParam);
 
@@ -461,18 +461,18 @@ begin
   end;
 end;
 
-procedure InitParaMetric(var m: TParaMetric);
+procedure InitParaMetric(out m: TParaMetric);
 begin
   FillChar(m, sizeof(m), 0);
   m.LineSpacing:=DefLineSpacing;
 end;
 
-procedure InitParaNumbering(var n: TParaNumbering);
+procedure InitParaNumbering(out n: TParaNumbering);
 begin
   FillChar(n, sizeof(n), 0);
 end;
 
-procedure InitParaNumber(var n: TParaNumbering; ASepChar: WideChar; StartNum: Integer);
+procedure InitParaNumber(out n: TParaNumbering; ASepChar: WideChar; StartNum: Integer);
 begin
   InitParaNumbering(n);
   n.Style:=pnNumber;
@@ -480,18 +480,18 @@ begin
   n.SepChar:=ASepChar;
 end;
 
-procedure InitParaBullet(var n: TParaNumbering);
+procedure InitParaBullet(out n: TParaNumbering);
 begin
   InitParaNumbering(n);
   n.Style:=pnBullet;
 end;
 
-procedure InitTabStopList(var tabs: TTabStopList);
+procedure InitTabStopList(out tabs: TTabStopList);
 begin
   FillChar(tabs, sizeof(tabs), 0);
 end;
 
-procedure InitTabStopList(var tabs: TTabStopList; const TabStopsPt: array of double);
+procedure InitTabStopList(out tabs: TTabStopList; const TabStopsPt: array of double);
 var
   i : Integer;
 begin
@@ -503,7 +503,7 @@ begin
   end;
 end;
 
-procedure InitPrintParams(var prm: TPrintParams);
+procedure InitPrintParams(out prm: TPrintParams);
 begin
   FillChar(prm, sizeof(prm), 0);
 end;
@@ -686,7 +686,7 @@ begin
     TWSCustomRichMemoClass(WidgetSetClass).SetTextAttributes(Self, TextStart, TextLen, {SetMask,} TextParams);
 end;
 
-function TCustomRichMemo.GetTextAttributes(TextStart: Integer; var TextParams: TFontParams): Boolean; 
+function TCustomRichMemo.GetTextAttributes(TextStart: Integer; out TextParams: TFontParams): Boolean;
 begin
   if not HandleAllocated then HandleNeeded;
   if HandleAllocated then
@@ -730,7 +730,7 @@ begin
 end;
 
 function TCustomRichMemo.GetParaMetric(TextStart: Integer;
-  var AMetric: TParaMetric): Boolean;
+  out AMetric: TParaMetric): Boolean;
 begin
   if HandleAllocated then
     Result := isValidCharOfs(TextStart)
@@ -747,7 +747,7 @@ begin
 end;
 
 function TCustomRichMemo.GetParaNumbering(TextStart: Integer;
-  var ANumber: TParaNumbering): Boolean;
+  out ANumber: TParaNumbering): Boolean;
 begin
   if HandleAllocated then
     Result := TWSCustomRichMemoClass(WidgetSetClass).GetParaNumbering(Self, TextStart, ANumber)
@@ -789,7 +789,7 @@ begin
     TWSCustomRichMemoClass(WidgetSetClass).SetParaTabs(Self, TextStart, TextLen, AStopList);
 end;
 
-function TCustomRichMemo.GetParaTabs(CharOfs: Integer; var AStopList: TTabStopList): Boolean;
+function TCustomRichMemo.GetParaTabs(CharOfs: Integer; out AStopList: TTabStopList): Boolean;
 begin
   Result:=false;
   if not HandleAllocated then HandleNeeded;

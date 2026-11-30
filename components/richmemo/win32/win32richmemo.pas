@@ -72,7 +72,7 @@ type
 
     class function CreateHandle(const AWinControl: TWinControl; const AParams: TCreateParams): HWND; override;
     class function GetTextAttributes(const AWinControl: TWinControl; TextStart: Integer;
-      var Params: TIntFontParams): Boolean; override;
+      out Params: TIntFontParams): Boolean; override;
 
     class function isInternalChange(const AWinControl: TWinControl; Params: TTextModifyMask): Boolean; override;
     class procedure SetTextAttributesInternal(const AWinControl: TWinControl; TextStart, TextLen: Integer;
@@ -88,7 +88,7 @@ type
     class procedure SetTextUIParams(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const ui: TTextUIParam); override;
     class function GetTextUIParams(const AWinControl: TWinControl; TextStart: Integer;
-      var ui: TTextUIParam): Boolean; override;
+      out ui: TTextUIParam): Boolean; override;
 
     class function LoadRichText(const AWinControl: TWinControl; Source: TStream): Boolean; override;
     class function SaveRichText(const AWinControl: TWinControl; Dst: TStream): Boolean; override;
@@ -99,25 +99,25 @@ type
       const AAlign: TIntParaAlignment); override;
 
     class function GetParaMetric(const AWinControl: TWinControl; TextStart: Integer;
-      var AMetrics: TIntParaMetric): Boolean; override;
+      out AMetrics: TIntParaMetric): Boolean; override;
     class procedure SetParaMetric(const AWinControl: TWinControl; TextStart, TextLength: Integer;
       const AMetrics: TIntParaMetric); override;
     class function GetParaRange(const AWinControl: TWinControl; TextStart: Integer;
       var ParaRange: TParaRange): Boolean; override;
 
     class function GetParaNumbering(const AWinControl: TWinControl; TextStart: Integer;
-      var ANumber: TIntParaNumbering): Boolean; override;
+      out ANumber: TIntParaNumbering): Boolean; override;
     class procedure SetParaNumbering(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const ANumber: TIntParaNumbering); override;
 
     class procedure SetParaTabs(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const AStopList: TTabStopList); override;
     class function GetParaTabs(const AWinControl: TWinControl; TextStart: integer;
-      var AStopList: TTabStopList): Boolean; override;
+      out AStopList: TTabStopList): Boolean; override;
 
     class procedure InDelText(const AWinControl: TWinControl; const TextUTF8: String; DstStart, DstLen: Integer); override;
     class function GetSubText(const AWinControl: TWinControl; TextStart, TextLen: Integer;
-      AsUnicode: Boolean; var isUnicode: Boolean; var txt: string; var utxt: UnicodeString): Boolean; override;
+      AsUnicode: Boolean; var isUnicode: Boolean; out txt: string; out utxt: UnicodeString): Boolean; override;
     class function CharAtPos(const AWinControl: TWinControl; x,y: Integer): Integer; override;
 
     class function Search(const AWinControl: TWinControl; const ANiddle: string;
@@ -791,7 +791,7 @@ begin
 end;
 
 class function TWin32WSCustomRichMemo.GetTextAttributes(const AWinControl: TWinControl; 
-  TextStart: Integer; var Params: TIntFontParams): Boolean;  
+  TextStart: Integer; out Params: TIntFontParams): Boolean;
 var
   Orig      : TCHARRANGE;
   eventmask : LongWord;
@@ -945,7 +945,7 @@ begin
 end;
 
 class function TWin32WSCustomRichMemo.GetTextUIParams(const AWinControl: TWinControl; TextStart: Integer;
-  var ui: TTextUIParam): Boolean;
+  out ui: TTextUIParam): Boolean;
 var
   Orig      : TCHARRANGE;
   eventmask : Integer;
@@ -1036,7 +1036,7 @@ end;
 
 class function TWin32WSCustomRichMemo.GetParaMetric(
   const AWinControl: TWinControl; TextStart: Integer;
-  var AMetrics: TIntParaMetric): Boolean;
+  out AMetrics: TIntParaMetric): Boolean;
 var
   para : PARAFORMAT2;
   eventmask: Integer;
@@ -1112,7 +1112,7 @@ const
 
 class function TWin32WSCustomRichMemo.GetParaNumbering(
   const AWinControl: TWinControl; TextStart: Integer;
-  var ANumber: TIntParaNumbering): Boolean;
+  out ANumber: TIntParaNumbering): Boolean;
 var
   para : PARAFORMAT2;
   eventmask: INteger;
@@ -1240,7 +1240,7 @@ end;
 
 class function TWin32WSCustomRichMemo.GetParaTabs(
   const AWinControl: TWinControl; TextStart: integer;
-  var AStopList: TTabStopList): Boolean;
+  out AStopList: TTabStopList): Boolean;
 var
   para : PARAFORMAT2;
   eventmask: Integer;
@@ -1287,8 +1287,8 @@ end;
 
 class function TWin32WSCustomRichMemo.GetSubText(
   const AWinControl: TWinControl; TextStart, TextLen: Integer;
-  AsUnicode: Boolean; var isUnicode: Boolean; var txt: string;
-  var utxt: UnicodeString): Boolean;
+  AsUnicode: Boolean; var isUnicode: Boolean; out txt: string;
+  out utxt: UnicodeString): Boolean;
 var
   eventmask : Integer;
   Orig      : TCharRange;
