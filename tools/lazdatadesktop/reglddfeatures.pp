@@ -12,8 +12,16 @@ unit reglddfeatures;
 interface
 
 uses
+  fpdatadict;
+
+procedure registerengines;
+procedure RegisterExportFormats;
+
+implementation
+
+uses
   fpdddbf,     // DBF
-{$IFDEF VER3_3}
+{$IF DECLARED(TDDObjectDef)}
   // Data dictionary support for database types
   fpddfb,      // Firebird
   fpddmysql40, // MySQL 4.0
@@ -45,11 +53,6 @@ uses
   fpxmlxsdexport,
   fpdbexport
   ;
-
-procedure registerengines;
-procedure RegisterExportFormats;
-
-implementation
 
 procedure RegisterExportFormats;
 

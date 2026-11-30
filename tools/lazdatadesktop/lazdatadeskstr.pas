@@ -46,6 +46,7 @@ resourcestring
   SColReadOnly        = 'Read-Only';
   SQuery              = 'Run query';
   SSelectedObject     = 'Selected object';
+  SCreateStatement    = 'CREATE statement';
 
   // Dict Editor
   SNodeDataDictionary = 'Data dictionary';
@@ -145,6 +146,10 @@ resourcestring
   sld_Selectall      = 'Select &all';
   sld_Selectnone     = 'Select &none';
   sld_Updateexistingtables = 'Update existing tables';
+  sld_Updateexistingobjects = 'Update existing objects';
+  sld_Importobjects  = 'Objects to import';
+  sld_Importcomments = 'Comments';
+  sld_Importsystemobjects = 'System objects';
 
   // Select a conection type form
   sld_Selectaconnectiontype = 'Select a conection type';

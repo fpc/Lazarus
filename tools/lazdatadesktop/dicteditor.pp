@@ -940,13 +940,15 @@ end;
 
 procedure TDataDictEditor.DoPropertyModified(Sender: TObject);
 
+{$IFDEF DDFULLMODEL}
 var
   lObject : TObject;
+{$ENDIF}
 
 begin
   Modified:=True;
-  lObject:=CurrentObject;
 {$IFDEF DDFULLMODEL}
+  lObject:=CurrentObject;
   if lObject is TDDTriggerDef then
     begin
     ShowDictionary;

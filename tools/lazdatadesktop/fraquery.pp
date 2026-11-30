@@ -327,7 +327,7 @@ begin
 {$ifdef VER3_2}
   Result:=FEngine is TSQLDBDDEngine;
 {$ELSE}
-  Result:=ecParams in FEngine.EngineCapabilities;
+  Result:=Assigned(FEngine) and (ecParams in FEngine.EngineCapabilities);
 {$endif}
 end;
 

@@ -1,12 +1,12 @@
 object ImportDDform: TImportDDform
   Left = 368
-  Height = 375
+  Height = 520
   Top = 279
-  Width = 508
+  Width = 560
   ActiveControl = LBItems
   Caption = 'Import/Update datadictionary'
-  ClientHeight = 375
-  ClientWidth = 508
+  ClientHeight = 520
+  ClientWidth = 560
   OnCreate = FormCreate
   OnShow = FormShow
   LCLVersion = '3.99.0.0'
@@ -14,47 +14,73 @@ object ImportDDform: TImportDDform
     AnchorSideLeft.Control = Owner
     AnchorSideTop.Control = Owner
     AnchorSideRight.Control = Panel1
-    AnchorSideBottom.Control = CBUpdateExisting
+    AnchorSideBottom.Control = CGObjects
     Left = 6
-    Height = 334
+    Height = 324
     Top = 6
-    Width = 403
+    Width = 455
     Anchors = [akTop, akLeft, akRight, akBottom]
     BorderSpacing.Left = 6
     BorderSpacing.Top = 6
+    BorderSpacing.Bottom = 6
     ItemHeight = 0
     TabOrder = 0
   end
+  object CGObjects: TCheckGroup
+    AnchorSideLeft.Control = Owner
+    AnchorSideRight.Control = Panel1
+    AnchorSideBottom.Control = CBUpdateExisting
+    Left = 6
+    Height = 150
+    Top = 336
+    Width = 455
+    Anchors = [akLeft, akRight, akBottom]
+    AutoFill = True
+    AutoSize = True
+    BorderSpacing.Left = 6
+    Caption = 'Objects to import'
+    ChildSizing.LeftRightSpacing = 6
+    ChildSizing.TopBottomSpacing = 6
+    ChildSizing.EnlargeHorizontal = crsHomogenousChildResize
+    ChildSizing.EnlargeVertical = crsHomogenousChildResize
+    ChildSizing.ShrinkHorizontal = crsScaleChilds
+    ChildSizing.ShrinkVertical = crsScaleChilds
+    ChildSizing.Layout = cclLeftToRightThenTopToBottom
+    ChildSizing.ControlsPerLine = 3
+    Columns = 3
+    OnItemClick = CGObjectsItemClick
+    TabOrder = 1
+  end
   object CBUpdateExisting: TCheckBox
+    AnchorSideLeft.Control = Owner
     AnchorSideBottom.Control = Owner
     AnchorSideBottom.Side = asrBottom
-    Left = 8
+    Left = 6
     Height = 19
-    Top = 346
+    Top = 491
     Width = 134
     Anchors = [akLeft, akBottom]
-    BorderSpacing.Bottom = 4
     BorderSpacing.Around = 6
     Caption = 'Update existing tables'
     Checked = True
     State = cbChecked
-    TabOrder = 1
+    TabOrder = 2
   end
   object Panel1: TPanel
-    Left = 409
-    Height = 375
+    Left = 461
+    Height = 520
     Top = 0
     Width = 99
     Align = alRight
     AutoSize = True
     BevelOuter = bvNone
-    ClientHeight = 375
+    ClientHeight = 520
     ClientWidth = 99
-    TabOrder = 2
+    TabOrder = 3
     object BOK: TButton
       Left = 6
       Height = 25
-      Top = 344
+      Top = 489
       Width = 87
       Align = alBottom
       AutoSize = True
@@ -67,7 +93,7 @@ object ImportDDform: TImportDDform
     object BCancel: TButton
       Left = 6
       Height = 25
-      Top = 313
+      Top = 458
       Width = 87
       Align = alBottom
       AutoSize = True

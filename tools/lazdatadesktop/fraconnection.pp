@@ -6,10 +6,27 @@ interface
 
 uses
   Classes, SysUtils, DB,
-  Forms, Graphics, Controls, ComCtrls, ExtCtrls,
-  fpdatadict, fraquery, dmImages;
+  Forms, Graphics, Controls, ComCtrls, ExtCtrls, RTTIGrids,
+  fpdatadict, fraquery, dmImages, SQLSourceEdit;
+
+{$IF DECLARED(TDDObjectDef)}
+{$DEFINE DDFULLMODEL}
+{$ENDIF}
 
 type
+
+  { TConnTreeNode }
+
+  TConnTreeNode = class(TTreeNode)
+  private
+    FObjectType: TObjectType;
+    FFilled: Boolean;
+  public
+    // Kind of database object the node shows
+    property ObjectType : TObjectType read FObjectType write FObjectType;
+    // True once the children of a group node were read from the database
+    property Filled : Boolean read FFilled write FFilled;
+  end;
 
   { TConnectionFrame }
 
@@ -26,11 +43,18 @@ type
     FDescription: String;
     FEngine: TFPDDEngine;
     FQueryPanel : TQueryFrame;
+    FDD : TFPDataDictionary;
+    FSQLEngine : TFPDDSQLEngine;
+    FBrowseObject : TObject;
+    FGrid : TTIPropertyGrid;
+    FSQLView : TSQLSourceEdit;
     procedure AddPair(LV: TListView; Const AName, AValue: String);
     procedure ClearDisplay;
+    procedure DoCreateNodeClass(Sender: TCustomTreeView; var NodeClass: TTreeNodeClass);
+    procedure DoExpanding(Sender: TObject; Node: TTreeNode; var AllowExpansion: Boolean);
     function GetCurrentObjectType: TObjectType;
     function NewNode(TV: TTreeView; ParentNode: TTreeNode; ACaption: String;
-      AImageIndex: Integer): TTreeNode;
+      AImageIndex: Integer; AObjectType : TObjectType = otUnknown): TTreeNode;
     procedure SelectConnection;
     procedure SelectField(TableName, FieldName: String);
     procedure SelectFields(TableName: String);
@@ -46,6 +70,16 @@ type
     procedure ShowIndexes(ATableName: String; ALV: TListView);
     procedure ShowTableData(ATableName: String);
     procedure ShowTables(ATV : TTreeView;ParentNode: TTreeNode; AddSubNodes : Boolean = False);
+{$IFDEF DDFULLMODEL}
+    procedure DoGridModified(Sender: TObject);
+    procedure FillGroup(aNode: TConnTreeNode);
+    procedure GetObjectNames(aGroup: TObjectType; aList: TStrings);
+    function ImportBrowseObject(aItemType: TObjectType; const aName: String): TObject;
+    procedure SelectGroup(aNode: TConnTreeNode);
+    procedure SelectBrowseObject(aNode: TConnTreeNode);
+    procedure ShowObjectGroups(aParent: TTreeNode);
+    procedure ShowCreateSQL;
+{$ENDIF}
   Public
     Constructor Create(AOwner : TComponent); override;
     Destructor Destroy; override;
@@ -77,7 +111,92 @@ implementation
 
 {$r *.lfm}
 
-uses typinfo, fradata, lazdatadeskstr, frmgeneratesql, sqltypes;
+uses typinfo, fradata, lazdatadeskstr, frmgeneratesql, sqltypes, LazDDSQL;
+
+{$IFDEF DDFULLMODEL}
+Const
+  BrowseGroups : Array[0..8] of TObjectType = (
+    otSchemaDefs, otDomainDefs, otUserTypeDefs, otSequenceDefs, otExceptionDefs,
+    otViewDefs, otProcedureDefs, otTriggerDefs, otRoleDefs);
+  BrowseGroupTypes = [otSchemaDefs, otDomainDefs, otUserTypeDefs, otSequenceDefs, otExceptionDefs,
+    otViewDefs, otProcedureDefs, otTriggerDefs, otRoleDefs];
+
+// True if aType is the item type of a browse group
+Function IsBrowseItem(aType : TObjectType) : Boolean;
+
+begin
+  Result:=(aType>Low(TObjectType)) and (Pred(aType) in BrowseGroupTypes);
+end;
+
+
+// Engine capability needed to list the objects of a group
+Function GroupCapability(aGroup : TObjectType) : TFPDDEngineCapability;
+
+begin
+  Case aGroup of
+    otSchemaDefs    : Result:=ecSchemas;
+    otDomainDefs    : Result:=ecDomains;
+    otUserTypeDefs  : Result:=ecUserTypes;
+    otSequenceDefs  : Result:=ecSequences;
+    otExceptionDefs : Result:=ecExceptions;
+    otViewDefs      : Result:=ecViews;
+    otProcedureDefs : Result:=ecProcedures;
+    otTriggerDefs   : Result:=ecTriggers;
+    otRoleDefs      : Result:=ecRoles;
+  else
+    Result:=ecImport;
+  end;
+end;
+
+
+// Caption of a group node
+Function GroupCaption(aGroup : TObjectType) : String;
+
+begin
+  Case aGroup of
+    otSchemaDefs    : Result:=SNodeSchemas;
+    otDomainDefs    : Result:=SNodeDomains;
+    otUserTypeDefs  : Result:=SNodeUserTypes;
+    otSequenceDefs  : Result:=SNodeSequences;
+    otExceptionDefs : Result:=SNodeExceptions;
+    otViewDefs      : Result:=SNodeViews;
+    otProcedureDefs : Result:=SNodeProcedures;
+    otTriggerDefs   : Result:=SNodeTriggers;
+    otRoleDefs      : Result:=SNodeRoles;
+  else
+    Result:='';
+  end;
+end;
+
+
+// Image index of a group node or of an item node
+Function BrowseImage(aType : TObjectType) : Integer;
+
+begin
+  Case aType of
+    otSchemaDefs    : Result:=iiSchemas;
+    otSchemaDef     : Result:=iiSchema;
+    otDomainDefs    : Result:=iiDomains;
+    otDomainDef     : Result:=iiDomain;
+    otUserTypeDefs  : Result:=iiUserTypes;
+    otUserTypeDef   : Result:=iiUserType;
+    otSequenceDefs  : Result:=iiSequences;
+    otSequenceDef   : Result:=iiSequence;
+    otExceptionDefs : Result:=iiExceptions;
+    otExceptionDef  : Result:=iiException;
+    otViewDefs      : Result:=iiViews;
+    otViewDef       : Result:=iiView;
+    otProcedureDefs : Result:=iiProcedures;
+    otProcedureDef  : Result:=iiProcedure;
+    otTriggerDefs   : Result:=iiTriggers;
+    otTriggerDef    : Result:=iiTrigger;
+    otRoleDefs      : Result:=iiRoles;
+    otRoleDef       : Result:=iiRole;
+  else
+    Result:=-1;
+  end;
+end;
+{$ENDIF}
 
   { TConnectionEditor }
 
@@ -102,6 +221,7 @@ begin
   if FEngine=AValue then exit;
   If (FEngine<>Nil) then
     FEngine.Disconnect;
+  FreeAndNil(FSQLEngine);
   FEngine:=AValue;
   FQuerypanel.Engine:=AValue;
   If (FEngine<>Nil) then
@@ -125,12 +245,16 @@ begin
   FQueryPanel.Parent:=FTSQuery;
   FQueryPanel.Align:=alClient;
   FTV.Images := ImgDatamodule.AppImages;
+  FTV.OnCreateNodeClass:=@DoCreateNodeClass;
+  FTV.OnExpanding:=@DoExpanding;
 end;
 
 destructor TConnectionFrame.Destroy;
 begin
   If Assigned(FEngine) then
     FEngine.Disconnect;
+  ClearDisplay;
+  FreeAndNil(FSQLEngine);
   inherited Destroy;
 end;
 
@@ -192,18 +316,18 @@ begin
   N:=FTV.Selected;
   If N=Nil then
     exit;
-  If Assigned(N.Parent) then
-    begin
-    PN:=N.Parent;
-    If Assigned(PN) then
-      PPN:=PN.Parent;
-    end;
+  PN:=N.Parent;
+  PPN:=Nil;
+  If Assigned(PN) then
+    PPN:=PN.Parent;
   Case ObjectType of
     otTable : TN:=N.Text;
     otFields,
     otTableData,
     otIndexDefs : TN:=PN.Text;
     otField : TN:=PPN.Text;
+  else
+    exit;
   end;
   TS:=TDDTableDefs.Create(TDDTableDef);
   try
@@ -241,7 +365,7 @@ begin
 end;
 
 function TConnectionFrame.NewNode(TV : TTreeView;ParentNode: TTreeNode;
-  ACaption: String; AImageIndex : Integer): TTreeNode;
+  ACaption: String; AImageIndex : Integer; AObjectType : TObjectType = otUnknown): TTreeNode;
 begin
   Result:=TV.Items.AddChild(ParentNode,ACaption);
   If AImageIndex>=0 then
@@ -249,7 +373,28 @@ begin
     Result.ImageIndex:=AImageIndex;
     Result.SelectedIndex:=Result.ImageIndex;
     end;
+  if Result is TConnTreeNode then
+    TConnTreeNode(Result).ObjectType:=AObjectType;
 end;
+
+
+procedure TConnectionFrame.DoCreateNodeClass(Sender: TCustomTreeView; var NodeClass: TTreeNodeClass);
+
+begin
+  NodeClass:=TConnTreeNode;
+end;
+
+
+procedure TConnectionFrame.DoExpanding(Sender: TObject; Node: TTreeNode; var AllowExpansion: Boolean);
+
+begin
+{$IFDEF DDFULLMODEL}
+  if (Node is TConnTreeNode) and (TConnTreeNode(Node).ObjectType in BrowseGroupTypes) then
+    FillGroup(TConnTreeNode(Node));
+{$ENDIF}
+  AllowExpansion:=True;
+end;
+
 
 procedure TConnectionFrame.ShowDatabase;
 
@@ -267,9 +412,12 @@ begin
       S:=FDescription;
       If (S='') then
         S:=SNodeDatabase;
-      FConnNode:=NewNode(FTV,Nil,S,iiConnection);
-      TablesNode:=NewNode(FTV,FConnNode,SNodeTables,iiTables);
+      FConnNode:=NewNode(FTV,Nil,S,iiConnection,otConnection);
+      TablesNode:=NewNode(FTV,FConnNode,SNodeTables,iiTables,otTables);
       ShowTables(FTV,TablesNode,True);
+{$IFDEF DDFULLMODEL}
+      ShowObjectGroups(FConnNode);
+{$ENDIF}
       FConnNode.Expand(False);
       TablesNode.Expand(False);
       FTV.Selected:=FConnNode;
@@ -310,14 +458,14 @@ begin
       S:=L[i].ObjectName;
       If L[i].SchemaName<>'' then
         S:=L[i].SchemaName + '.' + S;
-      N:=NewNode(ATV,ParentNode,S,iiTable);
+      N:=NewNode(ATV,ParentNode,S,iiTable,otTable);
       If AddSubNodes then
         begin
-        NewNode(ATV,N,SNodeFields,iiFields);
+        NewNode(ATV,N,SNodeFields,iiFields,otFields);
         If (ecTableIndexes in FEngine.EngineCapabilities) then
-          NewNode(ATV,N,SNodeIndexes,iiIndexes);
+          NewNode(ATV,N,SNodeIndexes,iiIndexes,otIndexDefs);
         If (ecViewTable in FEngine.EngineCapabilities) then
-          NewNode(ATV,N,SNodeTabledata,iiTableData);
+          NewNode(ATV,N,SNodeTabledata,iiTableData,otTableData);
         end;
       end;
   Finally
@@ -334,12 +482,10 @@ begin
   N:=FTV.Selected;
   If N=Nil then
     exit;
-  If Assigned(N.Parent) then
-    begin
-    PN:=N.Parent;
-    If Assigned(PN) then
-      PPN:=PN.Parent;
-    end;
+  PN:=N.Parent;
+  PPN:=Nil;
+  If Assigned(PN) then
+    PPN:=PN.Parent;
   Case ObjectType of
     otUnknown    : ;
     otConnection : SelectConnection;
@@ -353,6 +499,15 @@ begin
                      ShowTableData(PN.Text);
     otIndexDefs  : If Assigned(PN) then
                      SelectIndexes(PN.Text);
+  else
+    begin
+{$IFDEF DDFULLMODEL}
+    if ObjectType in BrowseGroupTypes then
+      SelectGroup(TConnTreeNode(N))
+    else if IsBrowseItem(ObjectType) then
+      SelectBrowseObject(TConnTreeNode(N));
+{$ENDIF}
+    end;
   end;
 end;
 
@@ -441,6 +596,10 @@ begin
   With FDisplay do
     While (ControlCount>0) do
       Controls[ControlCount-1].Free;
+  FGrid:=Nil;
+  FSQLView:=Nil;
+  FBrowseObject:=Nil;
+  FreeAndNil(FDD);
 end;
 
 procedure TConnectionFrame.SelectTables;
@@ -690,24 +849,203 @@ end;
 
 function TConnectionFrame.GetCurrentObjectType: TObjectType;
 
+begin
+  Result:=otUnknown;
+  if FTV.Selected is TConnTreeNode then
+    Result:=TConnTreeNode(FTV.Selected).ObjectType;
+end;
+
+{$IFDEF DDFULLMODEL}
+procedure TConnectionFrame.ShowObjectGroups(aParent: TTreeNode);
+
 Var
+  lCaps : TFPDDEngineCapabilities;
+  lGroup : TObjectType;
   N : TTreeNode;
 
 begin
-  Result:=otUnknown;
-  N:=FTV.Selected;
-  If N=Nil then
-    exit;
-  Case N.ImageIndex of
-    iiConnection : Result:=otConnection;
-    iiTables     : Result:=otTables;
-    iiTable      : Result:=otTable;
-    iiFields     : Result:=otFields;
-    iiField      : Result:=otField;
-    iiTableData  : Result:=otTabledata;
-    iiIndexes    : Result:=otIndexDefs;
+  lCaps:=FEngine.EngineCapabilities;
+  For lGroup in BrowseGroups do
+    if GroupCapability(lGroup) in lCaps then
+      begin
+      N:=NewNode(FTV,aParent,GroupCaption(lGroup),BrowseImage(lGroup),lGroup);
+      N.HasChildren:=True;
+      end;
+end;
+
+
+procedure TConnectionFrame.GetObjectNames(aGroup: TObjectType; aList: TStrings);
+
+begin
+  Case aGroup of
+    otSchemaDefs    : FEngine.GetSchemaList(aList);
+    otDomainDefs    : FEngine.GetDomainList(aList);
+    otUserTypeDefs  : FEngine.GetUserTypeList(aList);
+    otSequenceDefs  : FEngine.GetSequenceList(aList);
+    otExceptionDefs : FEngine.GetExceptionList(aList);
+    otViewDefs      : FEngine.GetViewList(aList);
+    otProcedureDefs : FEngine.GetProcedureList(aList);
+    otTriggerDefs   : FEngine.GetTriggerList(aList);
+    otRoleDefs      : FEngine.GetRoleList(aList);
+  else
+    ;
   end;
 end;
+
+
+procedure TConnectionFrame.FillGroup(aNode: TConnTreeNode);
+
+Var
+  L : TStringList;
+  I : Integer;
+  lItem : TObjectType;
+
+begin
+  if aNode.Filled then
+    exit;
+  aNode.Filled:=True;
+  lItem:=Succ(aNode.ObjectType);
+  L:=TStringList.Create;
+  FTV.Items.BeginUpdate;
+  try
+    L.Sorted:=True;
+    L.Duplicates:=dupAccept;
+    GetObjectNames(aNode.ObjectType,L);
+    aNode.DeleteChildren;
+    For I:=0 to L.Count-1 do
+      NewNode(FTV,aNode,L[I],BrowseImage(lItem),lItem);
+    aNode.HasChildren:=L.Count>0;
+  finally
+    FTV.Items.EndUpdate;
+    L.Free;
+  end;
+end;
+
+
+function TConnectionFrame.ImportBrowseObject(aItemType: TObjectType; const aName: String): TObject;
+
+Var
+  L : TStringList;
+  lColl : TCollection;
+
+begin
+  Result:=Nil;
+  FreeAndNil(FDD);
+  FDD:=TFPDataDictionary.Create;
+  L:=TStringList.Create;
+  try
+    L.Add(aName);
+    Case aItemType of
+      otSchemaDef    : FEngine.ImportSchemas(FDD.Schemas,L,False);
+      otDomainDef    : FEngine.ImportDomains(FDD.Domains,L,False);
+      otUserTypeDef  : FEngine.ImportUserTypes(FDD.UserTypes,L,False);
+      otSequenceDef  : FEngine.ImportSequences(FDD.Sequences,L,False);
+      otExceptionDef : FEngine.ImportExceptions(FDD.Exceptions,L,False);
+      otViewDef      : FEngine.ImportViews(FDD.Views,L,False);
+      otProcedureDef : FEngine.ImportProcedures(FDD.Procedures,L,False);
+      otTriggerDef   : FEngine.ImportTriggers(FDD.Triggers,L,False);
+      otRoleDef      : FEngine.ImportRoles(FDD.Roles,L,False);
+    else
+      ;
+    end;
+  finally
+    L.Free;
+  end;
+  Case aItemType of
+    otSchemaDef    : lColl:=FDD.Schemas;
+    otDomainDef    : lColl:=FDD.Domains;
+    otUserTypeDef  : lColl:=FDD.UserTypes;
+    otSequenceDef  : lColl:=FDD.Sequences;
+    otExceptionDef : lColl:=FDD.Exceptions;
+    otViewDef      : lColl:=FDD.Views;
+    otProcedureDef : lColl:=FDD.Procedures;
+    otTriggerDef   : lColl:=FDD.Triggers;
+    otRoleDef      : lColl:=FDD.Roles;
+  else
+    lColl:=Nil;
+  end;
+  if Assigned(lColl) and (lColl.Count>0) then
+    Result:=lColl.Items[0];
+end;
+
+
+procedure TConnectionFrame.SelectGroup(aNode: TConnTreeNode);
+
+Var
+  LV : TListView;
+  LC : TListColumn;
+  I : Integer;
+
+begin
+  ClearDisplay;
+  FillGroup(aNode);
+  LV:=TListView.Create(Self);
+  LV.ViewStyle:=vsReport;
+  LV.ShowColumnHeaders:=True;
+  LV.SmallImages:=ImgDatamodule.AppImages;
+  LC:=LV.Columns.Add;
+  LC.Caption:=SColName;
+  LC.Width:=300;
+  LV.Parent:=FDisplay;
+  LV.Align:=alClient;
+  LV.BeginUpdate;
+  try
+    For I:=0 to aNode.Count-1 do
+      With LV.Items.Add do
+        begin
+        Caption:=aNode.Items[I].Text;
+        ImageIndex:=aNode.Items[I].ImageIndex;
+        end;
+  finally
+    LV.EndUpdate;
+  end;
+end;
+
+
+procedure TConnectionFrame.SelectBrowseObject(aNode: TConnTreeNode);
+
+Var
+  lSplit : TSplitter;
+
+begin
+  ClearDisplay;
+  FBrowseObject:=ImportBrowseObject(aNode.ObjectType,aNode.Text);
+  if not (FBrowseObject is TPersistent) then
+    exit;
+  FSQLView:=TSQLSourceEdit.Create(Self);
+  FSQLView.Parent:=FDisplay;
+  FSQLView.Align:=alClient;
+  FGrid:=TTIPropertyGrid.Create(Self);
+  FGrid.Parent:=FDisplay;
+  FGrid.Align:=alTop;
+  FGrid.Height:=FDisplay.ClientHeight div 2;
+  FGrid.TIObject:=TPersistent(FBrowseObject);
+  FGrid.OnModified:=@DoGridModified;
+  lSplit:=TSplitter.Create(Self);
+  lSplit.Parent:=FDisplay;
+  lSplit.Align:=alTop;
+  lSplit.Top:=FGrid.Top+FGrid.Height;
+  ShowCreateSQL;
+end;
+
+
+procedure TConnectionFrame.ShowCreateSQL;
+
+begin
+  if not (Assigned(FSQLView) and Assigned(FBrowseObject)) then
+    exit;
+  if FSQLEngine=Nil then
+    FSQLEngine:=FEngine.CreateSQLEngine;
+  FSQLView.ShowText(SCreateStatement,ObjectCreateSQL(FSQLEngine,FBrowseObject));
+end;
+
+
+procedure TConnectionFrame.DoGridModified(Sender: TObject);
+
+begin
+  ShowCreateSQL;
+end;
+{$ENDIF}
 
 end.
 

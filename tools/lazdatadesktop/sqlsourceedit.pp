@@ -31,6 +31,8 @@ Type
     Constructor Create(aOwner : TComponent); override;
     // Show and edit the string property aPropName of aObject
     Procedure Bind(aObject : TPersistent; const aPropName, aCaption : String);
+    // Show aText read-only, without a bound property
+    Procedure ShowText(const aCaption, aText : String);
     // Reload the text from the bound property
     Procedure Refresh;
     // Called after the text was written to the bound property
@@ -70,7 +72,24 @@ begin
   FObject:=aObject;
   FPropName:=aPropName;
   FLabel.Caption:=aCaption;
+  FEdit.ReadOnly:=False;
   Refresh;
+end;
+
+
+procedure TSQLSourceEdit.ShowText(const aCaption, aText: String);
+
+begin
+  FObject:=Nil;
+  FPropName:='';
+  FLabel.Caption:=aCaption;
+  FEdit.ReadOnly:=True;
+  FUpdating:=True;
+  try
+    FEdit.Lines.Text:=aText;
+  finally
+    FUpdating:=False;
+  end;
 end;
 
 

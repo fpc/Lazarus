@@ -69,7 +69,7 @@
         <MinVersion Minor="1" Release="1" Valid="True"/>
       </Item8>
     </RequiredPackages>
-    <Units Count="19">
+    <Units Count="20">
       <Unit0>
         <Filename Value="lazdatadesktop.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -179,6 +179,11 @@
         <IsPartOfProject Value="True"/>
         <UnitName Value="SQLSourceEdit"/>
       </Unit18>
+      <Unit19>
+        <Filename Value="lazddsql.pp"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="LazDDSQL"/>
+      </Unit19>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

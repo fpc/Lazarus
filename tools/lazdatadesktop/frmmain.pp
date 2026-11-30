@@ -1470,6 +1470,8 @@ begin
       ACaption:=SNewDomain;
       ALabel:=SNewDomainName
       end
+  else
+    Exit;
   end;
   If InputQuery(ACaption,ALabel,AObjectName) then
     If (AObjectName<>'') then
@@ -1503,6 +1505,8 @@ begin
       ACaption:=SNewForeignKey;
       ALabel:=SNewForeignKeyName
       end
+  else
+    Exit;
   end;
   If InputQuery(Format(ACaption,[TD.TableName]),ALabel,AObjectName) then
     If (AObjectName<>'') then
@@ -1527,8 +1531,7 @@ Var
   DDE : TFPDDengine;
   CDE : TDatadictEditor;
   CS,CN  : String;
-  L : TStringList;
-  B : Boolean;
+  lSelection : TDDImportSelection;
 
 begin
   DDE:=CreateDictionaryEngine(EngineName,self);
@@ -1545,10 +1548,9 @@ begin
       exit;
     DDE.Connect(CS);
     try
-      L:=TStringlist.Create;
+      lSelection:=TDDImportSelection.Create;
       try
-        L.Sorted:=True;
-        if GetTableList(DDE,L,B) then
+        if GetImportSelection(DDE,lSelection) then
           begin
           CDE:=CurrentEditor;
           If (CDE=Nil) or UseNewDataDict then
@@ -1557,7 +1559,7 @@ begin
             StartStatus;
             try
               DDE.OnProgress:=@DoDDEProgress;
-              If DDE.ImportTables(CDE.DataDictionary.Tables,L,B)>0 then
+              If lSelection.Execute(DDE,CDE.DataDictionary) then
                 CDE.Modified:=True;
             finally
               StopStatus;
@@ -1567,7 +1569,7 @@ begin
           end;
           end;
       finally
-        L.Free;
+        lSelection.Free;
       end;
     finally
       DDE.Disconnect;
