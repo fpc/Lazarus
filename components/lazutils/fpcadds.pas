@@ -207,6 +207,16 @@ end;
 initialization
   SetMultiByteConversionCodePage(CP_UTF8);
   // SetMultiByteFileSystemCodePage(CP_UTF8); not needed, this is the default under Windows
+  {$IFDEF Unix}
+  // If the locale is missing or not installed (e.g. LANG=en_EN.UTF-8 or C/POSIX),
+  // setlocale fails and cwstring sets the file system codepage to ASCII.
+  // Then every file function converts UTF-8 to ASCII via iconv_open,
+  // corrupting non ASCII filenames and serializing all threads on the glibc
+  // gconv lock, which can deadlock a fork (TProcess) in multithreaded programs.
+  // Linux filenames are bytes, so treat an ASCII locale as UTF-8.
+  if DefaultFileSystemCodePage=CP_ASCII then
+    SetMultiByteFileSystemCodePage(CP_UTF8);
+  {$ENDIF}
   SetMultiByteRTLFileSystemCodePage(CP_UTF8);
 {$IFEND}
 
