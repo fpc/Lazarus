@@ -3700,7 +3700,8 @@ end;
 
 procedure TControl.WMCancelMode(var Message: TLMessage);
 begin
-  SetCaptureControl(nil);
+  if MouseCapture then
+    SetCaptureControl(nil);
 end;
 
 function TControl.IsEnabledStored: Boolean;
