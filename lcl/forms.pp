@@ -1505,6 +1505,7 @@ type
     FHintTimer: TCustomTimer;
     FHintTimerType: TAppHintTimerType;
     FHintWindow: THintWindow;
+    FSingleInstanceTimer: TCustomTimer;
     FIcon: TIcon;
     FBigIconHandle: HICON;
     FLayoutAdjustmentPolicy: TLayoutAdjustmentPolicy;
@@ -1607,6 +1608,8 @@ type
     procedure DoOnMouseMove; virtual;
     procedure ShowHintWindow(const Info: THintInfoAtMouse);
     procedure OnHintTimer(Sender: TObject);
+    // Lets the single instance server answer the requests of other instances
+    procedure OnSingleInstanceTimer(Sender: TObject);
     procedure SetTitle(const AValue: string); override;
     procedure StartHintTimer(Interval: Integer; TimerType: TAppHintTimerType);
     procedure UpdateVisible;

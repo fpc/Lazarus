@@ -301,6 +301,8 @@ begin
       FHintWindow:=nil;
     if AComponent=FHintTimer then
       FHintTimer:=nil;
+    if AComponent=FSingleInstanceTimer then
+      FSingleInstanceTimer:=nil;
     if FComponentsToRelease<>nil then
       FComponentsToRelease.Remove(AComponent);
     if FComponentsToReleaseSavedByModal<>nil then
@@ -528,6 +530,15 @@ begin
     Res := FindResource(HInstance, PChar('MAINICON'), PChar(RT_GROUP_ICON));
     if Res <> 0 then
       Icon.LoadFromResourceHandle(Hinstance, Res);
+  end;
+
+  // single instance server: answer other instances from a timer
+  if SingleInstanceEnabled and SingleInstance.IsServer then
+  begin
+    FSingleInstanceTimer := TCustomTimer.Create(Self);
+    FSingleInstanceTimer.Interval := Max(50, SingleInstance.TimeOutMessages div 4);
+    FSingleInstanceTimer.OnTimer := @OnSingleInstanceTimer;
+    FSingleInstanceTimer.Enabled := True;
   end;
 end;
 
@@ -945,6 +956,12 @@ begin
   end
   else
     OnHintTimer(Self);
+end;
+
+procedure TApplication.OnSingleInstanceTimer(Sender: TObject);
+begin
+  if SingleInstanceEnabled and SingleInstance.IsServer then
+    SingleInstance.ServerCheckMessages;
 end;
 
 procedure TApplication.OnHintTimer(Sender: TObject);
@@ -1449,6 +1466,9 @@ end;
 ------------------------------------------------------------------------------}
 procedure TApplication.Run;
 begin
+  // a single instance client, terminated by Initialize, ends here
+  if SingleInstanceEnabled and Terminated then
+    Exit;
   if (FMainForm <> nil) and FShowMainForm then
   begin
     WidgetSet.AppSetupMainForm(FMainForm);
