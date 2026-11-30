@@ -1041,8 +1041,9 @@ var
   para : PARAFORMAT2;
   eventmask: Integer;
 begin
-  Result:=false;
-  if not Assigned(RichEditManager) or not Assigned(AWinControl) then Exit;
+  Result :=  Assigned(RichEditManager) and Assigned(AWinControl);
+  if not Result then
+    Exit;
 
   eventmask:=RichEditManager.SetEventMask(AWinControl.Handle, 0);
 
