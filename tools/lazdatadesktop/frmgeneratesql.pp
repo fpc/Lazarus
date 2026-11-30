@@ -41,10 +41,12 @@ type
     BCopyInsertSQLToClipboard: TButton;
     BCopyUpdateSQLToClipboard: TButton;
     BCopyDeleteSQLToClipboard1: TButton;
+    BCopyDropSQLToClipboard: TButton;
     BGenerate: TButton;
     BCopyAllToClipboard: TButton;
     ButtonPanel: TButtonPanel;
     CBTables: TComboBox;
+    CBDialect: TComboBox;
     CBIgnoreSelection: TCheckBox;
     CBQuoteSQL: TCheckBox;
     CBPreserveLineFeeds: TCheckBox;
@@ -52,6 +54,7 @@ type
     GBCode: TGroupBox;
     LBKeyFields: TListBox;
     LCBTables: TLabel;
+    LCBDialect: TLabel;
     Label2: TLabel;
     LLBKeyFields: TLabel;
     LBFields: TListBox;
@@ -59,6 +62,7 @@ type
     LSELineLength: TLabel;
     MDelete: TMemo;
     MCreate: TMemo;
+    MDrop: TMemo;
     MUpdate: TMemo;
     MInsert: TMemo;
     MSelect: TMemo;
@@ -71,6 +75,7 @@ type
     pSQLSelect2: TPanel;
     pSQLSelect3: TPanel;
     pSQLSelect4: TPanel;
+    pSQLSelect5: TPanel;
     SELineLength: TTISpinEdit;
     SEIndent: TTISpinEdit;
     CLBOptions: TTICheckGroup;
@@ -80,22 +85,28 @@ type
     TSInsert: TTabSheet;
     TSUpdate: TTabSheet;
     TSDelete: TTabSheet;
+    TSDrop: TTabSheet;
     procedure BCopyCreateSQLToClipboardClick(Sender: TObject);
     procedure BCopyDeleteSQLToClipboard1Click(Sender: TObject);
+    procedure BCopyDropSQLToClipboardClick(Sender: TObject);
     procedure BCopyInsertSQLToClipboardClick(Sender: TObject);
     procedure BCopySelectToClipboardClick(Sender: TObject);
     procedure BCopyAllToClipboardClick(Sender: TObject);
     procedure BCopyUpdateSQLToClipboardClick(Sender: TObject);
     procedure BGenerateClick(Sender: TObject);
+    procedure CBDialectChange(Sender: TObject);
     procedure CBTablesChange(Sender: TObject);
     procedure FormCreate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
     procedure TSResize(Sender: TObject);
   private
     FTableDefs : TDDTableDefs;
     FGenerator : TFPDDSQLEngine;
+    FDialect : String;
     FSQLGenerated : Boolean;
     procedure CopySQLToClipBoard(aSelectedMemo: TMemo);
     function GetAS: Boolean;
+    procedure SetDialect(const aValue: String);
     function GetSQLStatement(Index: integer): TStrings;
     function GetTableDef: TDDTableDef;
     function GetTableName: String;
@@ -110,14 +121,19 @@ type
     Procedure RefreshTableList;
     Procedure GenerateSQL;
     Procedure ClearSQL;
-    Class Function GenerateSQLDialog(TDS : TDDTableDefs; TN : String; AllowChangeTable : Boolean = True) : Boolean;
+    // Show the dialog for the tables TDS with table TN selected, generating SQL in dialect aDialect
+    Class Function GenerateSQLDialog(TDS : TDDTableDefs; TN : String; AllowChangeTable : Boolean = True; const aDialect : String = '') : Boolean;
     Property TableDefs : TDDTableDefs Read FTableDefs Write SetTableDefs;
+    // SQL dialect of the generated statements
+    Property Dialect : String Read FDialect Write SetDialect;
     Property TableName : String Read GetTableName Write SetTableName;
     Property SelectSQL : TStrings Index 0 Read GetSQLStatement;
     Property InsertSQL : TStrings Index 1 Read GetSQLStatement;
     Property UpdateSQL : TStrings Index 2 Read GetSQLStatement;
     Property DeleteSQL : TStrings Index 3 Read GetSQLStatement;
     Property CreateSQL : TStrings Index 4 Read GetSQLStatement;
+    // DROP TABLE statement of the selected table
+    Property DropSQL : TStrings Index 5 Read GetSQLStatement;
     Property TableDef  : TDDTableDef Read GetTableDef;
     Property AllowSelectTable : Boolean Read GetAS Write SetAS;
   end; 
@@ -128,13 +144,15 @@ var
 
 implementation
 
-uses Clipbrd;
+uses Clipbrd, LazDDSQL;
 
-Class Function TGenerateSQLFOrm.GenerateSQLDialog(TDS : TDDTableDefs; TN : String; AllowChangeTable : Boolean = True) : Boolean;
+Class Function TGenerateSQLFOrm.GenerateSQLDialog(TDS : TDDTableDefs; TN : String; AllowChangeTable : Boolean = True; const aDialect : String = '') : Boolean;
 
 begin
   With TGenerateSQLFOrm.Create(Application) do
     try
+      if aDialect<>'' then
+        Dialect:=aDialect;
       TableDefs:=TDS;
       TableName:=TN;
       AllowSelectTable:=AllowChangeTable;
@@ -185,6 +203,9 @@ begin
     2 : Result:=MUpdate.Lines;
     3 : Result:=MDelete.Lines;
     4 : Result:=MCreate.Lines;
+    5 : Result:=MDrop.Lines;
+  else
+    Result:=Nil;
   end;
 end;
 
@@ -229,6 +250,7 @@ begin
   MUpdate.Clear;
   MDelete.Clear;
   MCreate.Clear;
+  MDrop.Clear;
   FSQLGenerated:=False;
   BCopyAllToClipboard.Enabled:=False;
 
@@ -340,6 +362,8 @@ begin
         else
           CreateCreateSQLStrings(FL,KL,lSQL);
         PostProcess(lSQL,'Create',MCreate.Lines);
+        lSQL.Text:=ObjectDropSQL(FGenerator,Self.TableDef);
+        PostProcess(lSQL,'Drop',MDrop.Lines);
         end;
       FSQLGenerated:=True;
       BCopyAllToClipboard.Enabled:=True;
@@ -424,12 +448,59 @@ begin
   CLBOptions.Link.AliasValues.Values['eoLineFeedAfterAndTerm'] := eoLineFeedAfterAndTerm;
   CLBOptions.Link.AliasValues.Values['eoAddTerminator'] := eoAddTerminator;
   CLBOptions.Link.AliasValues.Values['eoSkipForeignKeys'] := eoSkipForeignKeys;
-  //
-  FGenerator:=TFPDDSQLEngine.Create;
+  LCBDialect.Caption:=sld_SQLDialect;
+  TSDrop.Caption:=sld_Droptable;
+  BCopyDropSQLToClipboard.Caption:=sld_CopyDropSQLToClipboard;
+  LCBDialect.Visible:=DDFullModelAvailable;
+  CBDialect.Visible:=DDFullModelAvailable;
+  TSDrop.TabVisible:=DDFullModelAvailable;
+  GetDialectList(CBDialect.Items);
+  SetDialect(DictionaryDialect(Nil));
+end;
+
+
+procedure TGenerateSQLForm.FormDestroy(Sender: TObject);
+
+begin
+  CLBOptions.Link.TIObject:=Nil;
+  SEIndent.Link.TIObject:=Nil;
+  SELineLength.Link.TIObject:=Nil;
+  FreeAndNil(FGenerator);
+end;
+
+
+procedure TGenerateSQLForm.SetDialect(const aValue: String);
+
+var
+  lOld : TFPDDSQLEngine;
+
+begin
+  lOld:=FGenerator;
+  FGenerator:=CreateDialectEngine(aValue);
+  if Assigned(lOld) then
+    begin
+    FGenerator.Options:=lOld.Options;
+    FGenerator.Indent:=lOld.Indent;
+    FGenerator.MaxLineLength:=lOld.MaxLineLength;
+    end;
   CLBOptions.Link.TIObject:=FGenerator;
   SEIndent.Link.TIObject:=FGenerator;
   SELineLength.Link.TIObject:=FGenerator;
+  lOld.Free;
+  FDialect:=aValue;
+  CBDialect.ItemIndex:=CBDialect.Items.IndexOf(aValue);
+  if FSQLGenerated then
+    ClearSQL;
 end;
+
+
+procedure TGenerateSQLForm.CBDialectChange(Sender: TObject);
+
+begin
+  if CBDialect.ItemIndex<>-1 then
+    SetDialect(CBDialect.Items[CBDialect.ItemIndex]);
+end;
+
 
 procedure TGenerateSQLForm.BGenerateClick(Sender: TObject);
 begin
@@ -467,6 +538,14 @@ begin
   CopySQLToClipBoard(MCreate);
 end;
 
+
+procedure TGenerateSQLForm.BCopyDropSQLToClipboardClick(Sender: TObject);
+
+begin
+  CopySQLToClipBoard(MDrop);
+end;
+
+
 Procedure TGenerateSQLForm.CopySQLToClipBoard(aSelectedMemo: TMemo);
 
 Var
@@ -497,6 +576,11 @@ begin
     AddLines(MDelete,'Delete');
     L.Add('');
     AddLines(MCreate,'Create');
+    if TSDrop.TabVisible then
+      begin
+      L.Add('');
+      AddLines(MDrop,'Drop');
+      end;
     Clipboard.AsText:=L.Text;
   finally
     L.Free;

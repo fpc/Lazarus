@@ -176,6 +176,8 @@ type
     Procedure ExportData;
     Procedure CreateCode;
     Procedure ActivatePanel;
+    // Replace the text of the SQL editor with aSQL
+    Procedure SetSQL(const aSQL : String);
     Property Dataset : TDataset Read GetDataset;
     Property Engine : TFPDDEngine Read FEngine Write SetEngine;
     Property QueryHistory : TStrings Read FQueryHistory;
@@ -1093,5 +1095,14 @@ begin
   If SQLSyn.TableNames.Count=0 then
     SetTableNames;
 end;
+
+
+procedure TQueryFrame.SetSQL(const aSQL: String);
+
+begin
+  FMSQL.Lines.Text:=aSQL;
+end;
+
+
 end.
 

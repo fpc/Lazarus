@@ -17,12 +17,29 @@ uses
 {$DEFINE DDFULLMODEL}
 {$ENDIF}
 
+Const
+  // True if the data dictionary has all object kinds, SQL dialects and DDL scripts
+  DDFullModelAvailable = {$IFDEF DDFULLMODEL}True{$ELSE}False{$ENDIF};
+
 // CREATE statement for a data dictionary object, empty if there is none for its kind
 Function ObjectCreateSQL(aEngine : TFPDDSQLEngine; aObject : TObject) : String;
 // DROP statement for a data dictionary object, empty if there is none for its kind
 Function ObjectDropSQL(aEngine : TFPDDSQLEngine; aObject : TObject) : String;
+// True if aObject is a single object other than a table or field with a CREATE statement
+Function IsDDLObject(aObject : TObject) : Boolean;
+// SQL engine of dialect aDialect for server version aVersion; the generic engine if the dialect is unknown
+Function CreateDialectEngine(const aDialect : String; const aVersion : String = '') : TFPDDSQLEngine;
+// Fill aList with the names of the registered SQL dialects
+Procedure GetDialectList(aList : TStrings);
+// Dialect the dictionary was imported from if it is registered, else the generic dialect
+Function DictionaryDialect(aDict : TFPDataDictionary) : String;
+// SQL dialect of a dictionary engine
+Function EngineDialect(aEngine : TFPDDEngine) : String;
 
 implementation
+
+Const
+  GenericDialect = 'ANSI';
 
 {$IFDEF DDFULLMODEL}
 // Table a table level collection item belongs to, Nil if none
@@ -131,6 +148,70 @@ begin
     Result:=aEngine.RevokeGrantSQL(TDDGrantDef(aObject))
   else if aObject is TDDUserTypeDef then
     Result:=aEngine.DropUserTypeSQL(TDDUserTypeDef(aObject));
+{$ENDIF}
+end;
+
+
+Function IsDDLObject(aObject : TObject) : Boolean;
+
+begin
+  Result:=(aObject is TDDIndexDef) or (aObject is TDDForeignKeyDef)
+          or (aObject is TDDSequenceDef) or (aObject is TDDDomainDef)
+{$IFDEF DDFULLMODEL}
+          or (aObject is TDDCheckConstraintDef) or (aObject is TDDUniqueConstraintDef)
+          or (aObject is TDDViewDef) or (aObject is TDDTriggerDef) or (aObject is TDDProcedureDef)
+          or (aObject is TDDExceptionDef) or (aObject is TDDSchemaDef) or (aObject is TDDRoleDef)
+          or (aObject is TDDGrantDef) or (aObject is TDDUserTypeDef)
+{$ENDIF}
+          ;
+end;
+
+
+Function CreateDialectEngine(const aDialect : String; const aVersion : String = '') : TFPDDSQLEngine;
+
+begin
+{$IFDEF DDFULLMODEL}
+  if (aDialect<>'') and Assigned(FindSQLDialect(aDialect)) then
+    Result:=CreateSQLDialectEngine(aDialect)
+  else
+    Result:=TFPDDSQLEngine.Create;
+  Result.TargetVersion:=aVersion;
+{$ELSE}
+  Result:=TFPDDSQLEngine.Create;
+{$ENDIF}
+end;
+
+
+Procedure GetDialectList(aList : TStrings);
+
+begin
+{$IFDEF DDFULLMODEL}
+  GetSQLDialectList(aList);
+{$ELSE}
+  aList.Clear;
+  aList.Add(GenericDialect);
+{$ENDIF}
+end;
+
+
+Function DictionaryDialect(aDict : TFPDataDictionary) : String;
+
+begin
+  Result:=GenericDialect;
+{$IFDEF DDFULLMODEL}
+  if Assigned(aDict) and (aDict.SourceDialect<>'') and Assigned(FindSQLDialect(aDict.SourceDialect)) then
+    Result:=aDict.SourceDialect;
+{$ENDIF}
+end;
+
+
+Function EngineDialect(aEngine : TFPDDEngine) : String;
+
+begin
+{$IFDEF DDFULLMODEL}
+  Result:=aEngine.SQLDialect;
+{$ELSE}
+  Result:=GenericDialect;
 {$ENDIF}
 end;
 

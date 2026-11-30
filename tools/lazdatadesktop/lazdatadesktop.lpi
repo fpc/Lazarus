@@ -69,7 +69,7 @@
         <MinVersion Minor="1" Release="1" Valid="True"/>
       </Item8>
     </RequiredPackages>
-    <Units Count="20">
+    <Units Count="21">
       <Unit0>
         <Filename Value="lazdatadesktop.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -184,6 +184,14 @@
         <IsPartOfProject Value="True"/>
         <UnitName Value="LazDDSQL"/>
       </Unit19>
+      <Unit20>
+        <Filename Value="frmddlscript.pp"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="DDLScriptForm"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+        <UnitName Value="frmDDLScript"/>
+      </Unit20>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

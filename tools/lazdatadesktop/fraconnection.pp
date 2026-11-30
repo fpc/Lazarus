@@ -70,6 +70,7 @@ type
     procedure ShowIndexes(ATableName: String; ALV: TListView);
     procedure ShowTableData(ATableName: String);
     procedure ShowTables(ATV : TTreeView;ParentNode: TTreeNode; AddSubNodes : Boolean = False);
+    procedure DoOpenScript(Sender: TObject; const aScript: String);
 {$IFDEF DDFULLMODEL}
     procedure DoGridModified(Sender: TObject);
     procedure FillGroup(aNode: TConnTreeNode);
@@ -90,6 +91,8 @@ type
     Function CanCreateSQL : Boolean;
     Procedure CreateCode;
     Procedure CreateSQL;
+    // Put aSQL in the query editor and show the query tab
+    Procedure ShowQuery(const aSQL : String);
     Property Engine : TFPDDEngine Read FEngine Write SetEngine;
     Property ObjectType : TObjectType Read GetCurrentObjectType;
     Property Description : String Read FDescription Write SetDescription;
@@ -111,7 +114,7 @@ implementation
 
 {$r *.lfm}
 
-uses typinfo, fradata, lazdatadeskstr, frmgeneratesql, sqltypes, LazDDSQL;
+uses typinfo, fradata, lazdatadeskstr, frmgeneratesql, sqltypes, LazDDSQL, frmDDLScript;
 
 {$IFDEF DDFULLMODEL}
 Const
@@ -302,7 +305,25 @@ end;
 
 function TConnectionFrame.CanCreateSQL: Boolean;
 begin
-  Result:=(ObjectType in [otTable,otFields,otField,otTableData,otIndexDefs]);
+  Result:=(ObjectType in [otTable,otFields,otField,otTableData,otIndexDefs]) or IsDDLObject(FBrowseObject);
+end;
+
+
+procedure TConnectionFrame.ShowQuery(const aSQL: String);
+
+begin
+  if not FTSQuery.TabVisible then
+    Exit;
+  FPC.ActivePage:=FTSQuery;
+  FQueryPanel.ActivatePanel;
+  FQueryPanel.SetSQL(aSQL);
+end;
+
+
+procedure TConnectionFrame.DoOpenScript(Sender: TObject; const aScript: String);
+
+begin
+  ShowQuery(aScript);
 end;
 
 procedure TConnectionFrame.CreateSQL;
@@ -316,6 +337,11 @@ begin
   N:=FTV.Selected;
   If N=Nil then
     exit;
+  if IsDDLObject(FBrowseObject) then
+    begin
+    TDDLScriptForm.ShowObjectScript(TPersistent(FBrowseObject),EngineDialect(FEngine),@DoOpenScript);
+    exit;
+    end;
   PN:=N.Parent;
   PPN:=Nil;
   If Assigned(PN) then
@@ -338,7 +364,7 @@ begin
     finally
       L.Free;
     end;
-    TGenerateSQLForm.GenerateSQLDialog(TS,TN,False);
+    TGenerateSQLForm.GenerateSQLDialog(TS,TN,False,EngineDialect(FEngine));
   finally
     TS.Free;
   end;

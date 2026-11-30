@@ -15,7 +15,11 @@ Current Features:
 - Create data dictionaries for use in the Lazarus IDE or in your programs
   (make sure you install the lazdatadict package)
   - Create SQL queries from the data dictionary
-  - Reverse engineer databases
+  - Reverse engineer databases: tables, indexes, constraints, views,
+    procedures, triggers, sequences, domains, exceptions, roles, grants,
+    schemas and user types
+  - Create CREATE and DROP scripts for a whole dictionary or database,
+    in the SQL dialect of any supported database
 
 - Export data to a variety of formats:
   - Text file with CSV (comma-separated values) 
@@ -40,3 +44,11 @@ Current Features:
 And more features to come.
 
 Compilation currently requires fpc 2.3.1 (5 December 2007).
+
+All database object kinds, SQL dialects and DDL scripts need the data
+dictionary units of FPC 3.3.1 or later. With older FPC versions only tables,
+fields, indexes, foreign keys, sequences and domains are available.
+To use all features with FPC 3.2.2, copy the files of
+packages/fcl-db/src/datadict of FPC 3.3.1 to a directory, for example 3_2,
+and add that directory to the unit search path of the project and of the
+lazdatadict package.

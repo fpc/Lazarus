@@ -82,6 +82,11 @@ object MainForm: TMainForm
       Top = 2
       Action = AGenerateSQL
     end
+    object TBDDLScript: TToolButton
+      Left = 309
+      Top = 2
+      Action = ADDLScript
+    end
     object TBAddIndex: TToolButton
       Left = 185
       Top = 2
@@ -374,6 +379,9 @@ object MainForm: TMainForm
       object MIGenerateSQL: TMenuItem
         Action = AGenerateSQL
       end
+      object MIDDLScript: TMenuItem
+        Action = ADDLScript
+      end
       object MICreateCode: TMenuItem
         Action = ACreateCode
       end
@@ -508,6 +516,14 @@ object MainForm: TMainForm
       ShortCut = 16455
       OnExecute = AGenerateSQLExecute
       OnUpdate = AllowSQL
+    end
+    object ADDLScript: TAction
+      Category = 'Dictionary'
+      Caption = 'DDL &script'
+      Hint = 'Generate a CREATE or DROP script for the whole database'
+      ImageIndex = 72
+      OnExecute = ADDLScriptExecute
+      OnUpdate = ADDLScriptUpdate
     end
     object ASaveAs: TAction
       Category = 'File'

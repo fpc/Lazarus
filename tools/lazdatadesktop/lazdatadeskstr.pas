@@ -132,6 +132,9 @@ resourcestring
   sld_Generatesql    = 'Generate SQL';
   sld_Ok             = '&OK';
   sld_Cancel         = '&Cancel';
+  sld_SQLDialect     = 'SQL &dialect';
+  sld_Droptable      = 'Drop table';
+  sld_CopyDropSQLToClipboard = 'Copy Drop SQL to clipboard';
   //
   eoLineFeedAfterField = 'Linefeed after each field';
   eoUseOldInWhereParams = 'Use OLD prefix in where parameters';
@@ -150,6 +153,43 @@ resourcestring
   sld_Importobjects  = 'Objects to import';
   sld_Importcomments = 'Comments';
   sld_Importsystemobjects = 'System objects';
+
+  // DDL script form
+  sld_DDLScript         = 'DDL script';
+  sld_DDLScriptFor      = 'DDL for %s';
+  sld_ScriptKind        = 'Script';
+  sld_ScriptCreate      = 'Create objects';
+  sld_ScriptDrop        = 'Drop objects';
+  sld_ScriptDropCreate  = 'Drop and create objects';
+  sld_ScriptObjects     = 'Objects';
+  sld_QuoteIdentifiers  = 'Quote all identifiers';
+  sld_UseDelimiter      = 'Use DELIMITER instead of SET TERM';
+  sld_Generate          = '&Generate';
+  sld_CopyScript        = '&Copy';
+  sld_SaveScript        = '&Save...';
+  sld_OpenInQuery       = '&Open in query tab';
+  sld_Close             = 'C&lose';
+  sld_ScriptFilter      = 'SQL files|*.sql|All files|*';
+  sld_SaveScriptTitle   = 'Save DDL script';
+  sld_TranslationIssues = 'Translated from %s to %s';
+  sld_OpenScriptIn      = 'Open script in query tab';
+  sld_ConnectionPrompt  = 'Connection';
+  sld_ScriptSchemas     = 'Schemas';
+  sld_ScriptDomains     = 'Domains';
+  sld_ScriptUserTypes   = 'User types';
+  sld_ScriptSequences   = 'Sequences';
+  sld_ScriptExceptions  = 'Exceptions';
+  sld_ScriptTables      = 'Tables';
+  sld_ScriptConstraints = 'Constraints';
+  sld_ScriptIndexes     = 'Indexes';
+  sld_ScriptForeignKeys = 'Foreign keys';
+  sld_ScriptViews       = 'Views';
+  sld_ScriptProcedures  = 'Procedures';
+  sld_ScriptTriggers    = 'Triggers';
+  sld_ScriptComments    = 'Comments';
+  sld_ScriptRoles       = 'Roles';
+  sld_ScriptGrants      = 'Grants';
+  sld_ScriptSequenceValues = 'Sequence values';
 
   // Select a conection type form
   sld_Selectaconnectiontype = 'Select a conection type';
@@ -289,6 +329,8 @@ resourcestring
   sld_ActiondeleteobjectH  = 'Delete the currently selected object';
   sld_Actiongeneratesql    = '&Generate SQL';
   sld_ActiongeneratesqlH   = 'Generate SQL statements for the current table';
+  sld_ActionDDLScript      = 'DDL &script';
+  sld_ActionDDLScriptH     = 'Generate a CREATE or DROP script for the whole database';
   sld_Actionnewindex       = 'New index';
   sld_ActionnewindexH      = 'Add new index to current table';
   sld_Actioncreatecode     = 'Create &code';
