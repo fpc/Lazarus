@@ -58,7 +58,7 @@ type
     
     class function GetStyleRange(const AWinControl: TWinControl; TextStart: Integer; var RangeStart, RangeLen: Integer): Boolean; virtual;
     class function GetTextAttributes(const AWinControl: TWinControl; TextStart: Integer;
-      var Params: TIntFontParams): Boolean; virtual;
+      out Params: TIntFontParams): Boolean; virtual;
 
     class function isInternalChange(const AWinControl: TWinControl; Params: TTextModifyMask): Boolean; virtual;
     class procedure SetTextAttributesInternal(const AWinControl: TWinControl; TextStart, TextLen: Integer;
@@ -71,11 +71,11 @@ type
     class procedure SetParaAlignment(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const AAlign: TIntParaAlignment); virtual;
     class function GetParaMetric(const AWinControl: TWinControl; TextStart: Integer;
-      var AMetric: TIntParaMetric): Boolean; virtual;
+      out AMetric: TIntParaMetric): Boolean; virtual;
     class procedure SetParaMetric(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const AMetric: TIntParaMetric); virtual;
     class function GetParaNumbering(const AWinControl: TWinControl; TextStart: Integer;
-      var ANumber: TIntParaNumbering): Boolean; virtual;
+      out ANumber: TIntParaNumbering): Boolean; virtual;
     class function GetParaRange(const AWinControl: TWinControl; TextStart: Integer; var rng: TParaRange): Boolean; virtual;
     class procedure SetParaNumbering(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const ANumber: TIntParaNumbering); virtual;
@@ -83,16 +83,16 @@ type
     class procedure SetParaTabs(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const AStopList: TTabStopList); virtual;
     class function GetParaTabs(const AWinControl: TWinControl; TextStart: integer;
-      var AStopList: TTabStopList): Boolean; virtual;
+      out AStopList: TTabStopList): Boolean; virtual;
 
     class procedure SetTextUIParams(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const ui: TTextUIParam); virtual;
     class function GetTextUIParams(const AWinControl: TWinControl; TextStart: Integer;
-      var ui: TTextUIParam): Boolean; virtual;
+      out ui: TTextUIParam): Boolean; virtual;
 
     class procedure InDelText(const AWinControl: TWinControl; const TextUTF8: String; DstStart, DstLen: Integer); virtual;
     class function GetSubText(const AWinControl: TWinControl; TextStart, TextLen: Integer;
-      AsUnicode: Boolean; var isUnicode: Boolean; var txt: string; var utxt: UnicodeString): Boolean; virtual;
+      AsUnicode: Boolean; var isUnicode: Boolean; out txt: string; out utxt: UnicodeString): Boolean; virtual;
 
     class function CharAtPos(const AWinControl: TWinControl; x,y: Integer): Integer; virtual;
 
@@ -164,7 +164,7 @@ begin
 end;
 
 class function TWSCustomRichMemo.GetTextAttributes(const AWinControl: TWinControl; 
-  TextStart: Integer; var Params: TIntFontParams): Boolean;
+  TextStart: Integer; out Params: TIntFontParams): Boolean;
 begin
   Result := false;
 end;
@@ -203,7 +203,7 @@ begin
 end;
 
 class function TWSCustomRichMemo.GetParaMetric(const AWinControl: TWinControl;
-  TextStart: Integer; var AMetric: TIntParaMetric): Boolean;
+  TextStart: Integer; out AMetric: TIntParaMetric): Boolean;
 begin
   Result := false;
 end;
@@ -217,7 +217,7 @@ end;
 
 class function TWSCustomRichMemo.GetParaNumbering(
   const AWinControl: TWinControl; TextStart: Integer;
-  var ANumber: TIntParaNumbering): Boolean;
+  out ANumber: TIntParaNumbering): Boolean;
 begin
   Result := false;
 end;
@@ -242,7 +242,7 @@ begin
 end;
 
 class function TWSCustomRichMemo.GetParaTabs(const AWinControl: TWinControl;
-  TextStart: integer; var AStopList: TTabStopList): Boolean;
+  TextStart: integer; out AStopList: TTabStopList): Boolean;
 begin
   Result:=False;
 end;
@@ -254,7 +254,7 @@ begin
 end;
 
 class function TWSCustomRichMemo.GetTextUIParams(const AWinControl: TWinControl;
-  TextStart: Integer; var ui: TTextUIParam): Boolean;
+  TextStart: Integer; out ui: TTextUIParam): Boolean;
 begin
   Result:=false;
 end;
@@ -266,7 +266,7 @@ end;
 
 class function TWSCustomRichMemo.GetSubText(const AWinControl: TWinControl;
   TextStart, TextLen: Integer; AsUnicode: Boolean; var isUnicode: Boolean;
-  var txt: string; var utxt: UnicodeString): Boolean;
+  out txt: string; out utxt: UnicodeString): Boolean;
 begin
   // default, ineffecient implementation
   if TextLen<0 then GetTextLen(AWinControl, TextLen);

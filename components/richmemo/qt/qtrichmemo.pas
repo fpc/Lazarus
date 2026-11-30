@@ -26,7 +26,7 @@ type
     class procedure SetParaAlignment(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const AAlign: TIntParaAlignment); override;
     class function GetTextAttributes(const AWinControl: TWinControl; TextStart: Integer;
-      var Params: TIntFontParams): Boolean; override;
+      out Params: TIntFontParams): Boolean; override;
     class procedure SetTextAttributes(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const Params: TIntFontParams); override;
 
@@ -102,7 +102,7 @@ const
   QBold   = 75;
 
 class function TQtWSCustomRichMemo.GetTextAttributes(
-  const AWinControl: TWinControl; TextStart: Integer; var Params: TIntFontParams
+  const AWinControl: TWinControl; TextStart: Integer; out Params: TIntFontParams
   ): Boolean;
 var
   w : QTextEditH;

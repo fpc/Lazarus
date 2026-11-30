@@ -43,29 +43,29 @@ type
     class procedure SetParaAlignment(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const AAlign: TIntParaAlignment); override;
     class function GetParaMetric(const AWinControl: TWinControl; TextStart: Integer;
-      var AMetric: TIntParaMetric): Boolean; override;
+      out AMetric: TIntParaMetric): Boolean; override;
     class procedure SetParaMetric(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const AMetric: TIntParaMetric); override;
     class function GetParaNumbering(const AWinControl: TWinControl; TextStart: Integer;
-      var ANumber: TIntParaNumbering): Boolean; override;
+      out ANumber: TIntParaNumbering): Boolean; override;
     class procedure SetParaNumbering(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const ANumber: TIntParaNumbering); override;
     class procedure SetParaTabs(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const AStopList: TTabStopList); override;
     class function GetParaTabs(const AWinControl: TWinControl; TextStart: integer;
-      var AStopList: TTabStopList): Boolean; override;
+      out AStopList: TTabStopList): Boolean; override;
     class function GetParaRange(const AWinControl: TWinControl; TextStart: Integer;
       var rng: TParaRange): Boolean; override;
 
     class function GetTextAttributes(const AWinControl: TWinControl; TextStart: Integer;
-      var Params: TIntFontParams): Boolean; override;
+      out Params: TIntFontParams): Boolean; override;
     class procedure SetTextAttributes(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const Params: TIntFontParams); override;
 
     class procedure SetTextUIParams(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const ui: TTextUIParam); override;
     class function GetTextUIParams(const AWinControl: TWinControl; TextStart: Integer;
-      var ui: TTextUIParam): Boolean; override;
+      out ui: TTextUIParam): Boolean; override;
 
     class procedure InDelText(const AWinControl: TWinControl; const TextUTF8: String;
       DstStart, DstLen: Integer); override;
@@ -620,7 +620,7 @@ begin
 end;
 
 class function TQtWSCustomRichMemo.GetParaMetric(const AWinControl: TWinControl;
-  TextStart: Integer; var AMetric: TIntParaMetric): Boolean;
+  TextStart: Integer; out AMetric: TIntParaMetric): Boolean;
 var
   te: TQtTextEdit;
   w: QTextEditH;
@@ -692,7 +692,7 @@ begin
 end;
 
 class function TQtWSCustomRichMemo.GetParaNumbering(const AWinControl: TWinControl;
-  TextStart: Integer; var ANumber: TIntParaNumbering): Boolean;
+  TextStart: Integer; out ANumber: TIntParaNumbering): Boolean;
 var
   te: TQtTextEdit;
   w: QTextEditH;
@@ -845,7 +845,7 @@ begin
 end;
 
 class function TQtWSCustomRichMemo.GetParaTabs(const AWinControl: TWinControl;
-  TextStart: integer; var AStopList: TTabStopList): Boolean;
+  TextStart: integer; out AStopList: TTabStopList): Boolean;
 var
   te: TQtTextEdit;
   w: QTextEditH;
@@ -905,7 +905,7 @@ begin
 end;
 
 class function TQtWSCustomRichMemo.GetTextAttributes(
-  const AWinControl: TWinControl; TextStart: Integer; var Params: TIntFontParams
+  const AWinControl: TWinControl; TextStart: Integer; out Params: TIntFontParams
   ): Boolean;
 var
   te: TQtTextEdit;
@@ -1058,7 +1058,7 @@ begin
 end;
 
 class function TQtWSCustomRichMemo.GetTextUIParams(const AWinControl: TWinControl;
-  TextStart: Integer; var ui: TTextUIParam): Boolean;
+  TextStart: Integer; out ui: TTextUIParam): Boolean;
 var
   te: TQtTextEdit;
   w: QTextEditH;

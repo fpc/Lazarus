@@ -26,7 +26,7 @@ type
     class function CreateHandle(const AWinControl: TWinControl; const AParams: TCreateParams): TLCLHandle; override;
 
     class function GetTextAttributes(const AWinControl: TWinControl; TextStart: Integer;
-      var Params: TIntFontParams): Boolean; override;
+      out Params: TIntFontParams): Boolean; override;
           { Returns True if passed text styles are indentical }
     class function FPisEqual(const FP, FPRef : TFontParams) : boolean;
           { Returns with the range (in 0 based bytes) of the style that TextStart is in }
@@ -41,14 +41,14 @@ type
       var AAlign: TIntParaAlignment): Boolean; override;
 
     class function GetParaMetric(const AWinControl: TWinControl; TextStart: Integer;
-      var AMetric: TIntParaMetric): Boolean; override;
+      out AMetric: TIntParaMetric): Boolean; override;
     class procedure SetParaMetric(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const AMetric: TIntParaMetric); override;
 
     class procedure SetParaTabs(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const AStopList: TTabStopList); override;
     class function GetParaTabs(const AWinControl: TWinControl; TextStart: integer;
-      var AStopList: TTabStopList): Boolean; override;
+      out AStopList: TTabStopList): Boolean; override;
 
     class procedure SetZoomFactor(const AWinControl: TWinControl; AZoomFactor: Double); override;
 
@@ -237,7 +237,7 @@ begin
 end;
 
 class function TCocoaWSCustomRichMemo.GetTextAttributes(
-  const AWinControl: TWinControl; TextStart: Integer; var Params: TIntFontParams
+  const AWinControl: TWinControl; TextStart: Integer; out Params: TIntFontParams
   ): Boolean;
 var
   view  : TCocoaTextView;
@@ -473,7 +473,7 @@ end;
 
 class function TCocoaWSCustomRichMemo.GetParaMetric(
   const AWinControl: TWinControl; TextStart: Integer;
-  var AMetric: TIntParaMetric): Boolean;
+  out AMetric: TIntParaMetric): Boolean;
 var
   view  : TCocoaTextView;
   txt   : NSTextStorage;
@@ -560,7 +560,7 @@ end;
 
 class function TCocoaWSCustomRichMemo.GetParaTabs(
   const AWinControl: TWinControl; TextStart: integer;
-  var AStopList: TTabStopList): Boolean;
+  out AStopList: TTabStopList): Boolean;
 var
   view  : TCocoaTextView;
   txt   : NSTextStorage;
