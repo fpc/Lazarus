@@ -44,6 +44,18 @@ msgstr "使用OLD前缀在参数位置"
 msgid "Abort the script"
 msgstr "中止"
 
+#: lazdatadeskstr.sautocommitddl
+msgid "Auto commit DDL statements"
+msgstr ""
+
+#: lazdatadeskstr.sautocommitddlhint
+msgid "Commit the transaction after each successful DDL statement"
+msgstr ""
+
+#: lazdatadeskstr.scheckconstraint
+msgid "Check constraint"
+msgstr ""
+
 #: lazdatadeskstr.sclose
 msgid "Close result"
 msgstr "关闭结果"
@@ -79,6 +91,10 @@ msgstr "大小"
 msgid "Type"
 msgstr "类型"
 
+#: lazdatadeskstr.scolumn
+msgid "Column"
+msgstr ""
+
 #: lazdatadeskstr.scommit
 msgid "Commit"
 msgstr "提交"
@@ -111,6 +127,14 @@ msgstr "创建代码"
 #: lazdatadeskstr.screateconnection
 msgid "Would you like to create a new connection for this database ?"
 msgstr "你想为这个database创建一个新的连接?"
+
+#: lazdatadeskstr.screatestatement
+msgid "CREATE statement"
+msgstr ""
+
+#: lazdatadeskstr.sddlcommitted
+msgid "DDL statement committed."
+msgstr ""
 
 #: lazdatadeskstr.sddmodified
 #, object-pascal-format
@@ -189,6 +213,10 @@ msgstr "未知指令:%s(args(参数):%s)"
 msgid "Unknown object type: %d"
 msgstr "未知的object类型: %d"
 
+#: lazdatadeskstr.sexception
+msgid "Exception"
+msgstr ""
+
 #: lazdatadeskstr.sexecute
 msgid "Execute SQL"
 msgstr "执行SQL"
@@ -219,6 +247,15 @@ msgstr "字段"
 #: lazdatadeskstr.sforeignkey
 msgid "Foreign key"
 msgstr "Foreign key"
+
+#: lazdatadeskstr.sgrant
+msgid "Grant"
+msgstr ""
+
+#: lazdatadeskstr.sgrantcaption
+#, object-pascal-format
+msgid "%s to %s"
+msgstr ""
 
 #: lazdatadeskstr.shintclose
 msgid "Close query result data panel"
@@ -530,6 +567,18 @@ msgstr "生成SQL声明"
 msgid "Host"
 msgstr "主机"
 
+#: lazdatadeskstr.sld_importcomments
+msgid "Comments"
+msgstr ""
+
+#: lazdatadeskstr.sld_importobjects
+msgid "Objects to import"
+msgstr ""
+
+#: lazdatadeskstr.sld_importsystemobjects
+msgid "System objects"
+msgstr ""
+
 #: lazdatadeskstr.sld_importupdatedatadictionary
 msgid "Import/Update data dictionary"
 msgstr "导入/更新数据字典"
@@ -578,6 +627,10 @@ msgstr "编辑(&E)"
 #: lazdatadeskstr.sld_menufile
 msgid "&File"
 msgstr "文件(&F)"
+
+#: lazdatadeskstr.sld_menunewobject
+msgid "New &object"
+msgstr ""
 
 #: lazdatadeskstr.sld_ok
 msgid "&OK"
@@ -683,6 +736,10 @@ msgstr "未知类型"
 msgid "&Update"
 msgstr "更新(&U)"
 
+#: lazdatadeskstr.sld_updateexistingobjects
+msgid "Update existing objects"
+msgstr ""
+
 #: lazdatadeskstr.sld_updateexistingtables
 msgid "Update existing tables"
 msgstr "更新存在的tables"
@@ -692,6 +749,7 @@ msgid "Username"
 msgstr "用户名"
 
 #: lazdatadeskstr.sld_view
+msgctxt "lazdatadeskstr.sld_view"
 msgid "View"
 msgstr "查看"
 
@@ -703,6 +761,18 @@ msgstr "加载SQL"
 #, object-pascal-format
 msgid "Enter a name for the new %s"
 msgstr "输入一个名称对于新%s"
+
+#: lazdatadeskstr.snameforgrant
+msgid "Enter the name of the object to grant privileges on"
+msgstr ""
+
+#: lazdatadeskstr.snewcheckconstraintde
+msgid "New check constraint"
+msgstr ""
+
+#: lazdatadeskstr.snewcolumnde
+msgid "New column"
+msgstr ""
 
 #: lazdatadeskstr.snewconnection
 msgid "New connection"
@@ -724,6 +794,10 @@ msgstr "新建域"
 #: lazdatadeskstr.snewdomainname
 msgid "Enter a name for the new domain:"
 msgstr "输入一个名称对于新domain:"
+
+#: lazdatadeskstr.snewexceptionde
+msgid "New exception"
+msgstr ""
 
 #: lazdatadeskstr.snewfield
 #, object-pascal-format
@@ -751,6 +825,10 @@ msgstr "新建外键"
 msgid "Enter a name for the new foreign key:"
 msgstr "输入一个名称对于新foreign key:"
 
+#: lazdatadeskstr.snewgrantde
+msgid "New grant"
+msgstr ""
+
 #: lazdatadeskstr.snewindex
 #, object-pascal-format
 msgid "Create new index on table %s"
@@ -769,6 +847,26 @@ msgstr "输入一个名称对于新索引:"
 #, object-pascal-format
 msgid "Create new %s"
 msgstr "创建新的%s"
+
+#: lazdatadeskstr.snewobjectmenu
+msgid "New object"
+msgstr ""
+
+#: lazdatadeskstr.snewparamde
+msgid "New parameter"
+msgstr ""
+
+#: lazdatadeskstr.snewprocedurede
+msgid "New procedure"
+msgstr ""
+
+#: lazdatadeskstr.snewrolede
+msgid "New role"
+msgstr ""
+
+#: lazdatadeskstr.snewschemade
+msgid "New schema"
+msgstr ""
 
 #: lazdatadeskstr.snewsequence
 msgid "Create new sequence"
@@ -795,6 +893,22 @@ msgstr "新表格"
 msgid "Enter a name for the new table:"
 msgstr "输入一个名称对于新table:"
 
+#: lazdatadeskstr.snewtriggerde
+msgid "New trigger"
+msgstr ""
+
+#: lazdatadeskstr.snewuniqueconstraintde
+msgid "New unique constraint"
+msgstr ""
+
+#: lazdatadeskstr.snewusertypede
+msgid "New user type"
+msgstr ""
+
+#: lazdatadeskstr.snewviewde
+msgid "New view"
+msgstr ""
+
 #: lazdatadeskstr.snext
 msgid "Next"
 msgstr "下一个"
@@ -802,6 +916,14 @@ msgstr "下一个"
 #: lazdatadeskstr.sno
 msgid "No"
 msgstr "否"
+
+#: lazdatadeskstr.snodecheckconstraints
+msgid "Check constraints"
+msgstr ""
+
+#: lazdatadeskstr.snodecolumns
+msgid "Columns"
+msgstr ""
 
 #: lazdatadeskstr.snodedatabase
 msgctxt "lazdatadeskstr.snodedatabase"
@@ -816,6 +938,10 @@ msgstr "数据字典"
 msgid "Domains"
 msgstr "Domains"
 
+#: lazdatadeskstr.snodeexceptions
+msgid "Exceptions"
+msgstr ""
+
 #: lazdatadeskstr.snodefields
 msgctxt "lazdatadeskstr.snodefields"
 msgid "Fields"
@@ -824,6 +950,10 @@ msgstr "字段"
 #: lazdatadeskstr.snodeforeignkeys
 msgid "Foreign keys"
 msgstr "Foreign keys"
+
+#: lazdatadeskstr.snodegrants
+msgid "Grants"
+msgstr ""
 
 #: lazdatadeskstr.snodeindexes
 msgid "Indexes"
@@ -837,6 +967,22 @@ msgstr "索引字段:"
 msgid "Index options: "
 msgstr "索引选项:"
 
+#: lazdatadeskstr.snodeparams
+msgid "Parameters"
+msgstr ""
+
+#: lazdatadeskstr.snodeprocedures
+msgid "Procedures"
+msgstr ""
+
+#: lazdatadeskstr.snoderoles
+msgid "Roles"
+msgstr ""
+
+#: lazdatadeskstr.snodeschemas
+msgid "Schemas"
+msgstr ""
+
 #: lazdatadeskstr.snodesequences
 msgid "Sequences"
 msgstr "数列"
@@ -849,17 +995,44 @@ msgstr "Table数据"
 msgid "Tables"
 msgstr "Tables"
 
+#: lazdatadeskstr.snodetriggers
+msgid "Triggers"
+msgstr ""
+
+#: lazdatadeskstr.snodeuniqueconstraints
+msgid "Unique constraints"
+msgstr ""
+
+#: lazdatadeskstr.snodeusertypes
+msgid "User types"
+msgstr ""
+
+#: lazdatadeskstr.snodeviews
+msgid "Views"
+msgstr ""
+
 #: lazdatadeskstr.sobject
 msgid "Object"
 msgstr "对象"
 
+#: lazdatadeskstr.sparam
+#, fuzzy
+msgctxt "lazdatadeskstr.sparam"
+msgid "Parameter"
+msgstr "参数"
+
 #: lazdatadeskstr.sparameter
+msgctxt "lazdatadeskstr.sparameter"
 msgid "Parameter"
 msgstr "参数"
 
 #: lazdatadeskstr.sprevious
 msgid "Previous"
 msgstr "前一个"
+
+#: lazdatadeskstr.sprocedure
+msgid "Procedure"
+msgstr ""
 
 #: lazdatadeskstr.sql_noconnectionsfound
 msgid ""
@@ -886,6 +1059,10 @@ msgstr "获取的记录数： %d"
 msgid "Retry the statement"
 msgstr "重试该声明(statement)"
 
+#: lazdatadeskstr.srole
+msgid "Role"
+msgstr ""
+
 #: lazdatadeskstr.srollback
 msgid "Rollback"
 msgstr "回滚"
@@ -906,6 +1083,10 @@ msgstr "保存SQL"
 #: lazdatadeskstr.ssavedata
 msgid "Save changes"
 msgstr "保存更改"
+
+#: lazdatadeskstr.sschema
+msgid "Schema"
+msgstr ""
 
 #: lazdatadeskstr.sscriptaborted
 #, object-pascal-format
@@ -948,6 +1129,10 @@ msgstr "%s : 声明(Statement)成功地执行."
 msgid "SQL files|*.sql|All files|*.*"
 msgstr "SQL文件|*.sql|所有文件|*.*"
 
+#: lazdatadeskstr.ssqlsource
+msgid "SQL"
+msgstr ""
+
 #: lazdatadeskstr.ssqlstatus
 #, object-pascal-format
 msgid "SQL State: %s"
@@ -964,6 +1149,14 @@ msgstr "继续,在下一个错误上停止"
 #: lazdatadeskstr.stable
 msgid "Table"
 msgstr "Table"
+
+#: lazdatadeskstr.strigger
+msgid "Trigger"
+msgstr ""
+
+#: lazdatadeskstr.suniqueconstraint
+msgid "Unique constraint"
+msgstr ""
 
 #: lazdatadeskstr.sunknownconnection
 #, object-pascal-format
@@ -983,9 +1176,19 @@ msgstr "是,使用激活的字典"
 msgid "No, import in a new dictionary"
 msgstr "不,导入到一个新字典"
 
+#: lazdatadeskstr.susertype
+msgid "User type"
+msgstr ""
+
 #: lazdatadeskstr.svalue
 msgid "Value"
 msgstr "值"
+
+#: lazdatadeskstr.sview
+#, fuzzy
+msgctxt "lazdatadeskstr.sview"
+msgid "View"
+msgstr "查看"
 
 #: lazdatadeskstr.swhichcurrentdicttouse
 msgid "A data dictionary is active.Would you like to import into this data dictionary ?"

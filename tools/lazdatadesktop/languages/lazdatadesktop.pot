@@ -33,6 +33,18 @@ msgstr ""
 msgid "Abort the script"
 msgstr ""
 
+#: lazdatadeskstr.sautocommitddl
+msgid "Auto commit DDL statements"
+msgstr ""
+
+#: lazdatadeskstr.sautocommitddlhint
+msgid "Commit the transaction after each successful DDL statement"
+msgstr ""
+
+#: lazdatadeskstr.scheckconstraint
+msgid "Check constraint"
+msgstr ""
+
 #: lazdatadeskstr.sclose
 msgid "Close result"
 msgstr ""
@@ -68,6 +80,10 @@ msgstr ""
 msgid "Type"
 msgstr ""
 
+#: lazdatadeskstr.scolumn
+msgid "Column"
+msgstr ""
+
 #: lazdatadeskstr.scommit
 msgid "Commit"
 msgstr ""
@@ -97,6 +113,14 @@ msgstr ""
 
 #: lazdatadeskstr.screateconnection
 msgid "Would you like to create a new connection for this database ?"
+msgstr ""
+
+#: lazdatadeskstr.screatestatement
+msgid "CREATE statement"
+msgstr ""
+
+#: lazdatadeskstr.sddlcommitted
+msgid "DDL statement committed."
 msgstr ""
 
 #: lazdatadeskstr.sddmodified
@@ -172,6 +196,10 @@ msgstr ""
 msgid "Unknown object type: %d"
 msgstr ""
 
+#: lazdatadeskstr.sexception
+msgid "Exception"
+msgstr ""
+
 #: lazdatadeskstr.sexecute
 msgid "Execute SQL"
 msgstr ""
@@ -201,6 +229,15 @@ msgstr ""
 
 #: lazdatadeskstr.sforeignkey
 msgid "Foreign key"
+msgstr ""
+
+#: lazdatadeskstr.sgrant
+msgid "Grant"
+msgstr ""
+
+#: lazdatadeskstr.sgrantcaption
+#, object-pascal-format
+msgid "%s to %s"
 msgstr ""
 
 #: lazdatadeskstr.shintclose
@@ -513,6 +550,18 @@ msgstr ""
 msgid "Host"
 msgstr ""
 
+#: lazdatadeskstr.sld_importcomments
+msgid "Comments"
+msgstr ""
+
+#: lazdatadeskstr.sld_importobjects
+msgid "Objects to import"
+msgstr ""
+
+#: lazdatadeskstr.sld_importsystemobjects
+msgid "System objects"
+msgstr ""
+
 #: lazdatadeskstr.sld_importupdatedatadictionary
 msgid "Import/Update data dictionary"
 msgstr ""
@@ -560,6 +609,10 @@ msgstr ""
 
 #: lazdatadeskstr.sld_menufile
 msgid "&File"
+msgstr ""
+
+#: lazdatadeskstr.sld_menunewobject
+msgid "New &object"
 msgstr ""
 
 #: lazdatadeskstr.sld_ok
@@ -666,6 +719,10 @@ msgstr ""
 msgid "&Update"
 msgstr ""
 
+#: lazdatadeskstr.sld_updateexistingobjects
+msgid "Update existing objects"
+msgstr ""
+
 #: lazdatadeskstr.sld_updateexistingtables
 msgid "Update existing tables"
 msgstr ""
@@ -675,6 +732,7 @@ msgid "Username"
 msgstr ""
 
 #: lazdatadeskstr.sld_view
+msgctxt "lazdatadeskstr.sld_view"
 msgid "View"
 msgstr ""
 
@@ -685,6 +743,18 @@ msgstr ""
 #: lazdatadeskstr.snamefor
 #, object-pascal-format
 msgid "Enter a name for the new %s"
+msgstr ""
+
+#: lazdatadeskstr.snameforgrant
+msgid "Enter the name of the object to grant privileges on"
+msgstr ""
+
+#: lazdatadeskstr.snewcheckconstraintde
+msgid "New check constraint"
+msgstr ""
+
+#: lazdatadeskstr.snewcolumnde
+msgid "New column"
 msgstr ""
 
 #: lazdatadeskstr.snewconnection
@@ -706,6 +776,10 @@ msgstr ""
 
 #: lazdatadeskstr.snewdomainname
 msgid "Enter a name for the new domain:"
+msgstr ""
+
+#: lazdatadeskstr.snewexceptionde
+msgid "New exception"
 msgstr ""
 
 #: lazdatadeskstr.snewfield
@@ -734,6 +808,10 @@ msgstr ""
 msgid "Enter a name for the new foreign key:"
 msgstr ""
 
+#: lazdatadeskstr.snewgrantde
+msgid "New grant"
+msgstr ""
+
 #: lazdatadeskstr.snewindex
 #, object-pascal-format
 msgid "Create new index on table %s"
@@ -751,6 +829,26 @@ msgstr ""
 #: lazdatadeskstr.snewobject
 #, object-pascal-format
 msgid "Create new %s"
+msgstr ""
+
+#: lazdatadeskstr.snewobjectmenu
+msgid "New object"
+msgstr ""
+
+#: lazdatadeskstr.snewparamde
+msgid "New parameter"
+msgstr ""
+
+#: lazdatadeskstr.snewprocedurede
+msgid "New procedure"
+msgstr ""
+
+#: lazdatadeskstr.snewrolede
+msgid "New role"
+msgstr ""
+
+#: lazdatadeskstr.snewschemade
+msgid "New schema"
 msgstr ""
 
 #: lazdatadeskstr.snewsequence
@@ -778,12 +876,36 @@ msgstr ""
 msgid "Enter a name for the new table:"
 msgstr ""
 
+#: lazdatadeskstr.snewtriggerde
+msgid "New trigger"
+msgstr ""
+
+#: lazdatadeskstr.snewuniqueconstraintde
+msgid "New unique constraint"
+msgstr ""
+
+#: lazdatadeskstr.snewusertypede
+msgid "New user type"
+msgstr ""
+
+#: lazdatadeskstr.snewviewde
+msgid "New view"
+msgstr ""
+
 #: lazdatadeskstr.snext
 msgid "Next"
 msgstr ""
 
 #: lazdatadeskstr.sno
 msgid "No"
+msgstr ""
+
+#: lazdatadeskstr.snodecheckconstraints
+msgid "Check constraints"
+msgstr ""
+
+#: lazdatadeskstr.snodecolumns
+msgid "Columns"
 msgstr ""
 
 #: lazdatadeskstr.snodedatabase
@@ -799,6 +921,10 @@ msgstr ""
 msgid "Domains"
 msgstr ""
 
+#: lazdatadeskstr.snodeexceptions
+msgid "Exceptions"
+msgstr ""
+
 #: lazdatadeskstr.snodefields
 msgctxt "lazdatadeskstr.snodefields"
 msgid "Fields"
@@ -806,6 +932,10 @@ msgstr ""
 
 #: lazdatadeskstr.snodeforeignkeys
 msgid "Foreign keys"
+msgstr ""
+
+#: lazdatadeskstr.snodegrants
+msgid "Grants"
 msgstr ""
 
 #: lazdatadeskstr.snodeindexes
@@ -820,6 +950,22 @@ msgstr ""
 msgid "Index options: "
 msgstr ""
 
+#: lazdatadeskstr.snodeparams
+msgid "Parameters"
+msgstr ""
+
+#: lazdatadeskstr.snodeprocedures
+msgid "Procedures"
+msgstr ""
+
+#: lazdatadeskstr.snoderoles
+msgid "Roles"
+msgstr ""
+
+#: lazdatadeskstr.snodeschemas
+msgid "Schemas"
+msgstr ""
+
 #: lazdatadeskstr.snodesequences
 msgid "Sequences"
 msgstr ""
@@ -832,16 +978,42 @@ msgstr ""
 msgid "Tables"
 msgstr ""
 
+#: lazdatadeskstr.snodetriggers
+msgid "Triggers"
+msgstr ""
+
+#: lazdatadeskstr.snodeuniqueconstraints
+msgid "Unique constraints"
+msgstr ""
+
+#: lazdatadeskstr.snodeusertypes
+msgid "User types"
+msgstr ""
+
+#: lazdatadeskstr.snodeviews
+msgid "Views"
+msgstr ""
+
 #: lazdatadeskstr.sobject
 msgid "Object"
 msgstr ""
 
+#: lazdatadeskstr.sparam
+msgctxt "lazdatadeskstr.sparam"
+msgid "Parameter"
+msgstr ""
+
 #: lazdatadeskstr.sparameter
+msgctxt "lazdatadeskstr.sparameter"
 msgid "Parameter"
 msgstr ""
 
 #: lazdatadeskstr.sprevious
 msgid "Previous"
+msgstr ""
+
+#: lazdatadeskstr.sprocedure
+msgid "Procedure"
 msgstr ""
 
 #: lazdatadeskstr.sql_noconnectionsfound
@@ -867,6 +1039,10 @@ msgstr ""
 msgid "Retry the statement"
 msgstr ""
 
+#: lazdatadeskstr.srole
+msgid "Role"
+msgstr ""
+
 #: lazdatadeskstr.srollback
 msgid "Rollback"
 msgstr ""
@@ -886,6 +1062,10 @@ msgstr ""
 
 #: lazdatadeskstr.ssavedata
 msgid "Save changes"
+msgstr ""
+
+#: lazdatadeskstr.sschema
+msgid "Schema"
 msgstr ""
 
 #: lazdatadeskstr.sscriptaborted
@@ -929,6 +1109,10 @@ msgstr ""
 msgid "SQL files|*.sql|All files|*.*"
 msgstr ""
 
+#: lazdatadeskstr.ssqlsource
+msgid "SQL"
+msgstr ""
+
 #: lazdatadeskstr.ssqlstatus
 #, object-pascal-format
 msgid "SQL State: %s"
@@ -944,6 +1128,14 @@ msgstr ""
 
 #: lazdatadeskstr.stable
 msgid "Table"
+msgstr ""
+
+#: lazdatadeskstr.strigger
+msgid "Trigger"
+msgstr ""
+
+#: lazdatadeskstr.suniqueconstraint
+msgid "Unique constraint"
 msgstr ""
 
 #: lazdatadeskstr.sunknownconnection
@@ -964,8 +1156,17 @@ msgstr ""
 msgid "No, import in a new dictionary"
 msgstr ""
 
+#: lazdatadeskstr.susertype
+msgid "User type"
+msgstr ""
+
 #: lazdatadeskstr.svalue
 msgid "Value"
+msgstr ""
+
+#: lazdatadeskstr.sview
+msgctxt "lazdatadeskstr.sview"
+msgid "View"
 msgstr ""
 
 #: lazdatadeskstr.swhichcurrentdicttouse
