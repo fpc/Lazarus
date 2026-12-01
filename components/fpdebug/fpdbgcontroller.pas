@@ -293,7 +293,7 @@ type
     FOnHitBreakpointEvent: TOnHitBreakpointEvent;
     FOnProcessExitEvent: TOnProcessExitEvent;
     FProcessMap: TMap;
-    FPDEvent: TFPDEvent;
+    FPDEvent, FPDEventOrig: TFPDEvent;
     FParams: TStringList;
     FConsoleTty: string;
     FRedirectConsoleOutput: boolean;
@@ -939,6 +939,11 @@ begin
   Result := HasHiddenBreak;
   if not Result then
     exit;
+
+  // this may be a leaked Signal, and the thread may not have executed at all
+  if (FController <> nil) and (FController.FPDEventOrig = deInternalContinue) then
+    exit(IsOutOfHiddenBreakFrame);
+
   (* This is to check, if we have returned from a "call" instruction. Back to the original frame.  *)
   Result := (FHiddenBreakStackPtrAddr <= FThread.GetStackPointerRegisterValue);
   {$IF (defined(CPUAARCH64))}
@@ -2034,6 +2039,7 @@ begin
     *)
 
     FPDEvent:=FCurrentProcess.ResolveDebugEvent(FCurrentThread);
+    FPDEventOrig := FPDEvent;
     if FCurrentThread <> nil then DebugLn(DBG_VERBOSE, 'Process stopped with event %s. IP=%s, SP=%s, BSP=%s. HasBreak: %s',
                          [FPDEventNames[FPDEvent],
                          FCurrentProcess.FormatAddress(FCurrentThread.GetInstructionPointerRegisterValue),

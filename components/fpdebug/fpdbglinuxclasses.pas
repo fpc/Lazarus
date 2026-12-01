@@ -1446,6 +1446,7 @@ begin
           TDbgLinuxThread(AThread).FExceptionSignal:=SIGKILL;
           result := deException;
           end;
+
         end;
       SIGSTOP:
         begin
@@ -1502,6 +1503,10 @@ begin
             We receive the SigCont, so we do not need a SigStop for the thread that gets this.
          Once SigCont was sent we need to "catch it". If the SigStop still comes in,
          the SigCount may be pushed into the next round (after the next Continue)
+
+       - Either Sig may also have been sent to a thread that then instead received
+         termination. Then, also, the signal leaks into the next round (and shall
+         be causing a deInternalContinue)
     *)
 
     SigSendStatus := ssInitNone;
