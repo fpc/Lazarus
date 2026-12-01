@@ -51,7 +51,7 @@ type
 
   end;
 
-  EBuildTokenListWarning= type Exception;
+  EBuildTokenListWarning = class(Exception);
 
   procedure CheckNilPointer(aPtr:Pointer);
   procedure CheckNilInstance(aInstance: TObject; aLastValidToken: TObject);
