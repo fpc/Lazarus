@@ -104,7 +104,7 @@ resourcestring
   SNameForGrant          = 'Enter the name of the object to grant privileges on';
   SGrantCaption          = '%s to %s';
   SSQLSource             = 'SQL';
-  SNewObjectMenu         = 'New';
+  SNewObjectMenu         = 'New object';
   SErrUnknownType = 'Unknown object type: %d';
   SNewObject = 'Create new %s';
   SNameFor = 'Enter a name for the new %s';
