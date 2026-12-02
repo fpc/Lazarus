@@ -134,6 +134,8 @@ type
     // Scan /proc/[pid]/maps and return the results
     function ObtainProcMaps: TDbgLinuxMemoryMappingList;
     procedure AddLib(const ALibrary: tDbgLinuxLibrary);
+
+    function  SafeWaitPid (pid : TPid; Var Status : cInt; Options : cint) : TPid;
   public
     constructor Create(const AFileName: string; AnOsClasses: TOSDbgClasses;
       AMemManager: TFpDbgMemManager; AMemModel: TFpDbgMemModel; AProcessConfig: TDbgProcessConfig = nil); override;
@@ -620,6 +622,23 @@ end;
 procedure TDbgLinuxProcess.AddLib(const ALibrary: tDbgLinuxLibrary);
 begin
   AddLibrary(ALibrary, ALibrary.FLoadedTargetImageAddr);
+end;
+
+function TDbgLinuxProcess.SafeWaitPid(pid: TPid; var Status: cInt; Options: cint): TPid;
+var
+  e: integer;
+begin
+  repeat
+    fpseterrno(0);
+    result := FpWaitPid(pid, Status, Options);
+    if (Result = -1) then begin
+      e := Errno;
+      if (e = ESysEINTR) and (not FIsTerminating) then
+        system.continue;
+      debugln(['WAITPID failed with errno ', e, ' target PID was ', pid]);
+    end;
+    break;
+  until false;
 end;
 
 constructor TDbgLinuxProcess.Create(const AFileName: string;
@@ -1161,9 +1180,9 @@ begin
           TDbgLinuxThread(ThreadToContinue).ResetPauseStates;
           ThreadToContinue.FIsPaused := True;
           if CheckNoError(ThreadToContinue) then begin
-            PID := fpWaitPid(ThreadToContinue.ID, WaitStatus, __WALL);
+            PID := SafeWaitPid(ThreadToContinue.ID, WaitStatus, __WALL);
             if PID <> ThreadToContinue.ID then begin
-              DebugLn(DBG_WARNINGS, ['XXXXX Error single stepping other thread ', ThreadToContinue.ID, ' waitpid got ', PID, ', ',WaitStatus, ' err ', Errno]);
+              DebugLn(DBG_WARNINGS, ['XXXXX Error single stepping other thread ', ThreadToContinue.ID, ' waitpid got ', PID, ', ',WaitStatus]);
               break;
             end;
             if ThreadToContinue.NextIsSingleStep then begin
@@ -1256,13 +1275,13 @@ begin
 
   fpseterrno(0);
   if FSingleSteppingThreadID <> -1 then begin
-    PID:=FpWaitPid(FSingleSteppingThreadID, FStatus, __WALL);
+    PID:=SafeWaitPid(FSingleSteppingThreadID, FStatus, __WALL);
     if PID <> FSingleSteppingThreadID then
-      DebugLn(DBG_WARNINGS, ['XXXXX Error: single stepping current thread ', FSingleSteppingThreadID, ' waitpid got ', PID, ', ',FStatus, ' err ', Errno]);
+      DebugLn(DBG_WARNINGS, ['XXXXX Error: single stepping current thread ', FSingleSteppingThreadID, ' waitpid got ', PID, ', ',FStatus]);
   end
   else
   If not FPostponedSignals.GetNextSignal(PID, FStatus) then
-    PID:=FpWaitPid(-1, FStatus, __WALL);
+    PID:=SafeWaitPid(-1, FStatus, __WALL);
 
   RestoreTempBreakInstructionCodes; // should only happen after single step, so all threads should be paused
 
@@ -1314,7 +1333,7 @@ function TDbgLinuxProcess.AnalyseDebugEvent(AThread: TDbgThread): TFPDEvent;
     if ANoHang then
       Opts := Opts or WNOHANG;
 
-    PID:=FpWaitPid(-1, WaitStatus, Opts);
+    PID:=SafeWaitPid(-1, WaitStatus, Opts);
     Result := (PID <> 0) and (PID <> -1);
     if not Result then
       exit;
