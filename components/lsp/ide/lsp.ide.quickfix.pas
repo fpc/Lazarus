@@ -26,6 +26,10 @@ Type
     procedure CreateMenuItems(Fixes : TMsgQuickFixes); override;
     // Apply the code action of the chosen menu item
     procedure QuickFix(Fixes : TMsgQuickFixes; Msg : TMessageLine); override;
+    // True: LSP diagnostics provide their own source range
+    class function HasMultiMarker : Boolean; override;
+    // The source range of the LSP diagnostic of Msg, Nil for other messages
+    function GetMultiMarkers(Msg : TMessageLine) : TMsgMarkArray; override;
   end;
 
 implementation
@@ -71,6 +75,25 @@ begin
   if (lIdx<0) or (lIdx>=Length(FActions)) then
     exit;
   LSPController.ExecuteCodeAction(FFileName,FActions[lIdx]);
+end;
+
+
+class function TLSPQuickFix.HasMultiMarker: Boolean;
+
+begin
+  Result:=True;
+end;
+
+
+function TLSPQuickFix.GetMultiMarkers(Msg: TMessageLine): TMsgMarkArray;
+
+var
+  lMark : TMsgMark;
+
+begin
+  Result:=Nil;
+  if Assigned(LSPController) and LSPController.GetDiagnosticMark(Msg,lMark) then
+    Result:=[lMark];
 end;
 
 
