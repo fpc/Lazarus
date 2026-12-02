@@ -203,6 +203,8 @@ Type
     function LSPToEditorPos(aServer : TLSPServerInstance; aEditor : TSourceEditorInterface; const aPos : TLSPPosition) : TPoint;
     // Request the code actions for the diagnostic of a Messages window line and wait up to aTimeout ms
     function GetCodeActions(aMsg : TMessageLine; aTimeout : Integer; out aActions : TLSPCodeActionArray) : Boolean;
+    // Range of the diagnostic of a Messages window line in the code buffer of its open editor, cut to its first line; False if none
+    function GetDiagnosticMark(aMsg : TMessageLine; out aMark : TMsgMark) : Boolean;
     // Apply the edit of a code action and execute its command, for the server handling aFileName
     procedure ExecuteCodeAction(const aFileName : String; const aAction : TLSPCodeAction);
     // Request the document symbols of the active editor again
@@ -231,7 +233,7 @@ procedure LSPCmdRestart(Sender : TObject);
 implementation
 
 uses
-  lsp.ide.strings;
+  CodeCache, lsp.ide.strings;
 
 const
   TimerInterval = 100;
@@ -2067,6 +2069,52 @@ begin
   else
     FActions:=[];
   FActionsDone:=True;
+end;
+
+
+function TLSPIDEController.GetDiagnosticMark(aMsg: TMessageLine; out aMark: TMsgMark): Boolean;
+
+var
+  lInfo : TLSPDocInfo;
+  lIdx : Integer;
+  lDiag : TLSPDiagnostic;
+  lEditor : TSourceEditorInterface;
+  lCode : TCodeBuffer;
+  lStart,lEnd : TPoint;
+
+begin
+  Result:=False;
+  aMark:=Default(TMsgMark);
+  if (aMsg=Nil) or (aMsg.SubTool<>SubToolLSP) then
+    exit;
+  lInfo:=FindDoc(aMsg.GetFullFilename);
+  if (lInfo=Nil) or (lInfo.Server=Nil) then
+    exit;
+  lIdx:=StrToIntDef(aMsg.Attribute[LSPDiagnosticAttribute],-1);
+  if (lIdx<0) or (lIdx>=Length(lInfo.Diagnostics)) then
+    exit;
+  lDiag:=lInfo.Diagnostics[lIdx];
+  if Pos(lDiag.Message,aMsg.Msg)=0 then
+    exit;
+  lEditor:=SourceEditorManagerIntf.SourceEditorIntfWithFilename(lInfo.FileName);
+  if (lEditor=Nil) or (lEditor.Lines.Count=0) then
+    exit;
+  lCode:=TCodeBuffer(lEditor.CodeToolsBuffer);
+  if lCode=Nil then
+    exit;
+  LazarusIDE.SaveSourceEditorChangesToCodeCache(lEditor);
+  lStart:=ToEditorPoint(lInfo.Server,lEditor.Lines,lDiag.Range.StartPos);
+  lEnd:=ToEditorPoint(lInfo.Server,lEditor.Lines,lDiag.Range.EndPos);
+  if lEnd.Y<>lStart.Y then
+    lEnd:=Point(Length(lEditor.Lines[lStart.Y-1])+1,lStart.Y);
+  if lEnd.X<=lStart.X then
+    exit;
+  lCode.LineColToPosition(lStart.Y,lStart.X,aMark.StartPos);
+  lCode.LineColToPosition(lEnd.Y,lEnd.X,aMark.EndPos);
+  if (aMark.StartPos<1) or (aMark.EndPos<=aMark.StartPos) then
+    exit;
+  aMark.Code:=lCode;
+  Result:=True;
 end;
 
 
