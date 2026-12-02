@@ -200,7 +200,7 @@ msgstr "Не выбраны поля. Выберите их."
 
 #: lazdatadeskstr.serrselecttable
 msgid "No table selected. Please select a table"
-msgstr "Не выбрано таблицы. Выберите её."
+msgstr "Не выбрана таблица. Выберите её."
 
 #: lazdatadeskstr.serrunknowndirective
 #, object-pascal-format
@@ -339,6 +339,7 @@ msgid "Close current Data Dictionary"
 msgstr "Закрыть текущий словарь данных"
 
 #: lazdatadeskstr.sld_actioncopy
+msgctxt "lazdatadeskstr.sld_actioncopy"
 msgid "&Copy"
 msgstr "&Копировать"
 
@@ -365,6 +366,14 @@ msgstr "&Вырезать"
 #: lazdatadeskstr.sld_actioncuth
 msgid "Cut"
 msgstr "Вырезать"
+
+#: lazdatadeskstr.sld_actionddlscript
+msgid "DDL &script"
+msgstr "С&ценарий DDL"
+
+#: lazdatadeskstr.sld_actionddlscripth
+msgid "Generate a CREATE or DROP script for the whole database"
+msgstr "Генерировать сценарий CREATE или DROP для всей базы данных"
 
 #: lazdatadeskstr.sld_actiondeleteconnection
 msgid "&Delete connection"
@@ -492,6 +501,10 @@ msgstr "О&тмена"
 msgid "Charset"
 msgstr "Кодировка"
 
+#: lazdatadeskstr.sld_close
+msgid "C&lose"
+msgstr "&Закрыть"
+
 #: lazdatadeskstr.sld_connectionlv1
 msgctxt "lazdatadeskstr.sld_connectionlv1"
 msgid "Name"
@@ -510,6 +523,10 @@ msgctxt "lazdatadeskstr.sld_connectionlv4"
 msgid "Description"
 msgstr "Описание"
 
+#: lazdatadeskstr.sld_connectionprompt
+msgid "Connection"
+msgstr "Соединение"
+
 #: lazdatadeskstr.sld_connections
 msgctxt "lazdatadeskstr.sld_connections"
 msgid "Connections"
@@ -524,6 +541,15 @@ msgstr "Соединения/словари"
 msgid "Connect to a database of type %s"
 msgstr "Подключиться к базе данных типа \"%s\""
 
+#: lazdatadeskstr.sld_copydropsqltoclipboard
+msgid "Copy Drop SQL to clipboard"
+msgstr "Копировать SQL удаления в буфер обмена"
+
+#: lazdatadeskstr.sld_copyscript
+msgctxt "lazdatadeskstr.sld_copyscript"
+msgid "&Copy"
+msgstr "&Копировать"
+
 #: lazdatadeskstr.sld_createfulltablecreationsql
 msgid "Create full table creation SQL"
 msgstr "Полный код SQL создания таблицы"
@@ -537,6 +563,15 @@ msgctxt "lazdatadeskstr.sld_database"
 msgid "Database"
 msgstr "База данных"
 
+#: lazdatadeskstr.sld_ddlscript
+msgid "DDL script"
+msgstr "Сценарий DDL"
+
+#: lazdatadeskstr.sld_ddlscriptfor
+#, object-pascal-format
+msgid "DDL for %s"
+msgstr "DDL для %s"
+
 #: lazdatadeskstr.sld_delete
 msgctxt "lazdatadeskstr.sld_delete"
 msgid "&Delete"
@@ -546,6 +581,10 @@ msgstr "&Удаление"
 msgid "Dictionaries"
 msgstr "Словари"
 
+#: lazdatadeskstr.sld_droptable
+msgid "Drop table"
+msgstr "Удаление таблицы"
+
 #: lazdatadeskstr.sld_firststart
 msgid "First start of database desktop"
 msgstr "Первый запуск рабочего стола базы данных"
@@ -553,6 +592,10 @@ msgstr "Первый запуск рабочего стола базы данн�
 #: lazdatadeskstr.sld_fromconnection
 msgid "From connection"
 msgstr "Из соединения"
+
+#: lazdatadeskstr.sld_generate
+msgid "&Generate"
+msgstr "&Генерировать"
 
 #: lazdatadeskstr.sld_generatesql
 msgid "Generate SQL"
@@ -567,6 +610,7 @@ msgid "Host"
 msgstr "Хост"
 
 #: lazdatadeskstr.sld_importcomments
+msgctxt "lazdatadeskstr.sld_importcomments"
 msgid "Comments"
 msgstr "Комментарии"
 
@@ -644,6 +688,14 @@ msgstr "Файлы словарей данных (fdd)|*.fdd|Файлы INI|*.in
 msgid "Open data dictionary"
 msgstr "Открыть словарь данных"
 
+#: lazdatadeskstr.sld_openinquery
+msgid "&Open in query tab"
+msgstr "Открыть во вкладке зап&роса"
+
+#: lazdatadeskstr.sld_openscriptin
+msgid "Open script in query tab"
+msgstr "Открыть сценарий во вкладке запроса"
+
 #: lazdatadeskstr.sld_options
 msgctxt "lazdatadeskstr.sld_options"
 msgid "Options"
@@ -652,6 +704,10 @@ msgstr "Параметры"
 #: lazdatadeskstr.sld_password
 msgid "Password"
 msgstr "Пароль"
+
+#: lazdatadeskstr.sld_quoteidentifiers
+msgid "Quote all identifiers"
+msgstr "Все идентификаторы в кавычках"
 
 #: lazdatadeskstr.sld_recentlv1
 msgctxt "lazdatadeskstr.sld_recentlv1"
@@ -674,6 +730,116 @@ msgstr "Файлы словарей данных (fdd)|*.fdd|Файлы INI|*.in
 #: lazdatadeskstr.sld_savefileastitle
 msgid "Save file as"
 msgstr "Сохранить файл как"
+
+#: lazdatadeskstr.sld_savescript
+msgid "&Save..."
+msgstr "&Сохранить ..."
+
+#: lazdatadeskstr.sld_savescripttitle
+msgid "Save DDL script"
+msgstr "Сохранить сценарий DDL"
+
+#: lazdatadeskstr.sld_scriptcomments
+msgctxt "lazdatadeskstr.sld_scriptcomments"
+msgid "Comments"
+msgstr "Комментарии"
+
+#: lazdatadeskstr.sld_scriptconstraints
+msgid "Constraints"
+msgstr "Ограничения"
+
+#: lazdatadeskstr.sld_scriptcreate
+msgid "Create objects"
+msgstr "Создание объектов"
+
+#: lazdatadeskstr.sld_scriptdomains
+msgctxt "lazdatadeskstr.sld_scriptdomains"
+msgid "Domains"
+msgstr "Домены"
+
+#: lazdatadeskstr.sld_scriptdrop
+msgid "Drop objects"
+msgstr "Удаление объектов"
+
+#: lazdatadeskstr.sld_scriptdropcreate
+msgid "Drop and create objects"
+msgstr "Удаление и создание объектов"
+
+#: lazdatadeskstr.sld_scriptexceptions
+msgctxt "lazdatadeskstr.sld_scriptexceptions"
+msgid "Exceptions"
+msgstr "Исключения"
+
+#: lazdatadeskstr.sld_scriptfilter
+msgid "SQL files|*.sql|All files|*"
+msgstr "Файлы SQL|*.sql|Все файлы|*"
+
+#: lazdatadeskstr.sld_scriptforeignkeys
+msgctxt "lazdatadeskstr.sld_scriptforeignkeys"
+msgid "Foreign keys"
+msgstr "Внешние ключи"
+
+#: lazdatadeskstr.sld_scriptgrants
+msgctxt "lazdatadeskstr.sld_scriptgrants"
+msgid "Grants"
+msgstr "Разрешения"
+
+#: lazdatadeskstr.sld_scriptindexes
+msgctxt "lazdatadeskstr.sld_scriptindexes"
+msgid "Indexes"
+msgstr "Индексы"
+
+#: lazdatadeskstr.sld_scriptkind
+msgid "Script"
+msgstr "Сценарий"
+
+#: lazdatadeskstr.sld_scriptobjects
+msgid "Objects"
+msgstr "Объекты"
+
+#: lazdatadeskstr.sld_scriptprocedures
+msgctxt "lazdatadeskstr.sld_scriptprocedures"
+msgid "Procedures"
+msgstr "Процедуры"
+
+#: lazdatadeskstr.sld_scriptroles
+msgctxt "lazdatadeskstr.sld_scriptroles"
+msgid "Roles"
+msgstr "Роли"
+
+#: lazdatadeskstr.sld_scriptschemas
+msgctxt "lazdatadeskstr.sld_scriptschemas"
+msgid "Schemas"
+msgstr "Схемы"
+
+#: lazdatadeskstr.sld_scriptsequences
+msgctxt "lazdatadeskstr.sld_scriptsequences"
+msgid "Sequences"
+msgstr "Счётчики"
+
+#: lazdatadeskstr.sld_scriptsequencevalues
+msgid "Sequence values"
+msgstr "Значения счётчиков"
+
+#: lazdatadeskstr.sld_scripttables
+msgctxt "lazdatadeskstr.sld_scripttables"
+msgid "Tables"
+msgstr "Таблицы"
+
+#: lazdatadeskstr.sld_scripttriggers
+msgctxt "lazdatadeskstr.sld_scripttriggers"
+msgid "Triggers"
+msgstr "Триггеры"
+
+#: lazdatadeskstr.sld_scriptusertypes
+msgctxt "lazdatadeskstr.sld_scriptusertypes"
+msgid "User types"
+msgstr "Пользовательские типы"
+
+#: lazdatadeskstr.sld_scriptviews
+msgctxt "lazdatadeskstr.sld_scriptviews"
+msgid "Views"
+msgstr "Представления"
 
 #: lazdatadeskstr.sld_select
 msgid "&Select"
@@ -698,6 +864,10 @@ msgstr "Поля выборки/обновления/вставки"
 #: lazdatadeskstr.sld_separator
 msgid "-"
 msgstr "-"
+
+#: lazdatadeskstr.sld_sqldialect
+msgid "SQL &dialect"
+msgstr "&Диалект SQL"
 
 #: lazdatadeskstr.sld_startempty
 msgid "Thanks, I know what to do"
@@ -727,6 +897,11 @@ msgstr "&Таблицы и поля"
 msgid "Test connection"
 msgstr "Проверить соединение"
 
+#: lazdatadeskstr.sld_translationissues
+#, object-pascal-format
+msgid "Translated from %s to %s"
+msgstr "Проведено преобразование из %s в %s"
+
 #: lazdatadeskstr.sld_unknowntype
 msgid "Unknown type"
 msgstr "Неизвестный тип"
@@ -742,6 +917,10 @@ msgstr "Обновить существующие объекты"
 #: lazdatadeskstr.sld_updateexistingtables
 msgid "Update existing tables"
 msgstr "Обновить существующие таблицы"
+
+#: lazdatadeskstr.sld_usedelimiter
+msgid "Use DELIMITER instead of SET TERM"
+msgstr "Использовать DELIMITER вместо SET TERM"
 
 #: lazdatadeskstr.sld_username
 msgid "Username"
@@ -934,10 +1113,12 @@ msgid "Data dictionary"
 msgstr "Словарь данных"
 
 #: lazdatadeskstr.snodedomains
+msgctxt "lazdatadeskstr.snodedomains"
 msgid "Domains"
 msgstr "Домены"
 
 #: lazdatadeskstr.snodeexceptions
+msgctxt "lazdatadeskstr.snodeexceptions"
 msgid "Exceptions"
 msgstr "Исключения"
 
@@ -947,14 +1128,17 @@ msgid "Fields"
 msgstr "Поля"
 
 #: lazdatadeskstr.snodeforeignkeys
+msgctxt "lazdatadeskstr.snodeforeignkeys"
 msgid "Foreign keys"
 msgstr "Внешние ключи"
 
 #: lazdatadeskstr.snodegrants
+msgctxt "lazdatadeskstr.snodegrants"
 msgid "Grants"
 msgstr "Разрешения"
 
 #: lazdatadeskstr.snodeindexes
+msgctxt "lazdatadeskstr.snodeindexes"
 msgid "Indexes"
 msgstr "Индексы"
 
@@ -971,18 +1155,22 @@ msgid "Parameters"
 msgstr "Параметры"
 
 #: lazdatadeskstr.snodeprocedures
+msgctxt "lazdatadeskstr.snodeprocedures"
 msgid "Procedures"
 msgstr "Процедуры"
 
 #: lazdatadeskstr.snoderoles
+msgctxt "lazdatadeskstr.snoderoles"
 msgid "Roles"
 msgstr "Роли"
 
 #: lazdatadeskstr.snodeschemas
+msgctxt "lazdatadeskstr.snodeschemas"
 msgid "Schemas"
 msgstr "Схемы"
 
 #: lazdatadeskstr.snodesequences
+msgctxt "lazdatadeskstr.snodesequences"
 msgid "Sequences"
 msgstr "Счётчики"
 
@@ -991,10 +1179,12 @@ msgid "Table Data"
 msgstr "Данные таблицы"
 
 #: lazdatadeskstr.snodetables
+msgctxt "lazdatadeskstr.snodetables"
 msgid "Tables"
 msgstr "Таблицы"
 
 #: lazdatadeskstr.snodetriggers
+msgctxt "lazdatadeskstr.snodetriggers"
 msgid "Triggers"
 msgstr "Триггеры"
 
@@ -1003,10 +1193,12 @@ msgid "Unique constraints"
 msgstr "Ограничения на уникальность"
 
 #: lazdatadeskstr.snodeusertypes
+msgctxt "lazdatadeskstr.snodeusertypes"
 msgid "User types"
 msgstr "Пользовательские типы"
 
 #: lazdatadeskstr.snodeviews
+msgctxt "lazdatadeskstr.snodeviews"
 msgid "Views"
 msgstr "Представления"
 

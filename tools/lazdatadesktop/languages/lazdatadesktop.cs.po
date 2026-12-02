@@ -343,6 +343,7 @@ msgid "Close current Data Dictionary"
 msgstr "Zavřít aktuální datový slovník"
 
 #: lazdatadeskstr.sld_actioncopy
+msgctxt "lazdatadeskstr.sld_actioncopy"
 msgid "&Copy"
 msgstr "&Kopírovat"
 
@@ -369,6 +370,14 @@ msgstr "Vyjmou&t"
 #: lazdatadeskstr.sld_actioncuth
 msgid "Cut"
 msgstr "VyjmoutVystříhnout"
+
+#: lazdatadeskstr.sld_actionddlscript
+msgid "DDL &script"
+msgstr ""
+
+#: lazdatadeskstr.sld_actionddlscripth
+msgid "Generate a CREATE or DROP script for the whole database"
+msgstr ""
 
 #: lazdatadeskstr.sld_actiondeleteconnection
 msgid "&Delete connection"
@@ -496,6 +505,10 @@ msgstr "&Storno"
 msgid "Charset"
 msgstr "Znaková sada"
 
+#: lazdatadeskstr.sld_close
+msgid "C&lose"
+msgstr ""
+
 #: lazdatadeskstr.sld_connectionlv1
 msgctxt "lazdatadeskstr.sld_connectionlv1"
 msgid "Name"
@@ -514,6 +527,10 @@ msgctxt "lazdatadeskstr.sld_connectionlv4"
 msgid "Description"
 msgstr "Popis"
 
+#: lazdatadeskstr.sld_connectionprompt
+msgid "Connection"
+msgstr ""
+
 #: lazdatadeskstr.sld_connections
 msgctxt "lazdatadeskstr.sld_connections"
 msgid "Connections"
@@ -528,6 +545,16 @@ msgstr ""
 msgid "Connect to a database of type %s"
 msgstr "Připojit k databázi typu %s"
 
+#: lazdatadeskstr.sld_copydropsqltoclipboard
+msgid "Copy Drop SQL to clipboard"
+msgstr ""
+
+#: lazdatadeskstr.sld_copyscript
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_copyscript"
+msgid "&Copy"
+msgstr "&Kopírovat"
+
 #: lazdatadeskstr.sld_createfulltablecreationsql
 msgid "Create full table creation SQL"
 msgstr "VYtvořit kompletní SQL"
@@ -541,6 +568,15 @@ msgctxt "lazdatadeskstr.sld_database"
 msgid "Database"
 msgstr "Databáze"
 
+#: lazdatadeskstr.sld_ddlscript
+msgid "DDL script"
+msgstr ""
+
+#: lazdatadeskstr.sld_ddlscriptfor
+#, object-pascal-format
+msgid "DDL for %s"
+msgstr ""
+
 #: lazdatadeskstr.sld_delete
 msgctxt "lazdatadeskstr.sld_delete"
 msgid "&Delete"
@@ -550,6 +586,10 @@ msgstr "&Smazat"
 msgid "Dictionaries"
 msgstr "Slovníky"
 
+#: lazdatadeskstr.sld_droptable
+msgid "Drop table"
+msgstr ""
+
 #: lazdatadeskstr.sld_firststart
 msgid "First start of database desktop"
 msgstr ""
@@ -557,6 +597,10 @@ msgstr ""
 #: lazdatadeskstr.sld_fromconnection
 msgid "From connection"
 msgstr "Z připojení"
+
+#: lazdatadeskstr.sld_generate
+msgid "&Generate"
+msgstr ""
 
 #: lazdatadeskstr.sld_generatesql
 msgid "Generate SQL"
@@ -571,6 +615,7 @@ msgid "Host"
 msgstr "Hostitel"
 
 #: lazdatadeskstr.sld_importcomments
+msgctxt "lazdatadeskstr.sld_importcomments"
 msgid "Comments"
 msgstr ""
 
@@ -648,6 +693,14 @@ msgstr "Soubory datových slovníků (fdd)|*.fdd|Ini soubory|*.ini|Všechny soub
 msgid "Open data dictionary"
 msgstr "Ovetřít datový slovník"
 
+#: lazdatadeskstr.sld_openinquery
+msgid "&Open in query tab"
+msgstr ""
+
+#: lazdatadeskstr.sld_openscriptin
+msgid "Open script in query tab"
+msgstr ""
+
 #: lazdatadeskstr.sld_options
 msgctxt "lazdatadeskstr.sld_options"
 msgid "Options"
@@ -656,6 +709,10 @@ msgstr "Volby"
 #: lazdatadeskstr.sld_password
 msgid "Password"
 msgstr "Heslo"
+
+#: lazdatadeskstr.sld_quoteidentifiers
+msgid "Quote all identifiers"
+msgstr ""
 
 #: lazdatadeskstr.sld_recentlv1
 msgctxt "lazdatadeskstr.sld_recentlv1"
@@ -678,6 +735,121 @@ msgstr "Soubory datových slovníků (fdd)|*.fdd|Ini soubory|*.ini|Všechny soub
 #: lazdatadeskstr.sld_savefileastitle
 msgid "Save file as"
 msgstr "Uložit soubor jako"
+
+#: lazdatadeskstr.sld_savescript
+msgid "&Save..."
+msgstr ""
+
+#: lazdatadeskstr.sld_savescripttitle
+msgid "Save DDL script"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptcomments
+msgctxt "lazdatadeskstr.sld_scriptcomments"
+msgid "Comments"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptconstraints
+msgid "Constraints"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptcreate
+msgid "Create objects"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptdomains
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_scriptdomains"
+msgid "Domains"
+msgstr "Domény"
+
+#: lazdatadeskstr.sld_scriptdrop
+msgid "Drop objects"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptdropcreate
+msgid "Drop and create objects"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptexceptions
+msgctxt "lazdatadeskstr.sld_scriptexceptions"
+msgid "Exceptions"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptfilter
+msgid "SQL files|*.sql|All files|*"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptforeignkeys
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_scriptforeignkeys"
+msgid "Foreign keys"
+msgstr "Cizí klíče"
+
+#: lazdatadeskstr.sld_scriptgrants
+msgctxt "lazdatadeskstr.sld_scriptgrants"
+msgid "Grants"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptindexes
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_scriptindexes"
+msgid "Indexes"
+msgstr "Indexy"
+
+#: lazdatadeskstr.sld_scriptkind
+msgid "Script"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptobjects
+msgid "Objects"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptprocedures
+msgctxt "lazdatadeskstr.sld_scriptprocedures"
+msgid "Procedures"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptroles
+msgctxt "lazdatadeskstr.sld_scriptroles"
+msgid "Roles"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptschemas
+msgctxt "lazdatadeskstr.sld_scriptschemas"
+msgid "Schemas"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptsequences
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_scriptsequences"
+msgid "Sequences"
+msgstr "Sekvence"
+
+#: lazdatadeskstr.sld_scriptsequencevalues
+msgid "Sequence values"
+msgstr ""
+
+#: lazdatadeskstr.sld_scripttables
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_scripttables"
+msgid "Tables"
+msgstr "Tabulky"
+
+#: lazdatadeskstr.sld_scripttriggers
+msgctxt "lazdatadeskstr.sld_scripttriggers"
+msgid "Triggers"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptusertypes
+msgctxt "lazdatadeskstr.sld_scriptusertypes"
+msgid "User types"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptviews
+msgctxt "lazdatadeskstr.sld_scriptviews"
+msgid "Views"
+msgstr ""
 
 #: lazdatadeskstr.sld_select
 msgid "&Select"
@@ -702,6 +874,10 @@ msgstr "Vybrat/Aktualizovat/Vložit pole"
 #: lazdatadeskstr.sld_separator
 msgid "-"
 msgstr "-"
+
+#: lazdatadeskstr.sld_sqldialect
+msgid "SQL &dialect"
+msgstr ""
 
 #: lazdatadeskstr.sld_startempty
 msgid "Thanks, I know what to do"
@@ -731,6 +907,11 @@ msgstr "Tabulky a Pol&e"
 msgid "Test connection"
 msgstr ""
 
+#: lazdatadeskstr.sld_translationissues
+#, object-pascal-format
+msgid "Translated from %s to %s"
+msgstr ""
+
 #: lazdatadeskstr.sld_unknowntype
 msgid "Unknown type"
 msgstr ""
@@ -746,6 +927,10 @@ msgstr ""
 #: lazdatadeskstr.sld_updateexistingtables
 msgid "Update existing tables"
 msgstr "Aktualizovat existující tabulky"
+
+#: lazdatadeskstr.sld_usedelimiter
+msgid "Use DELIMITER instead of SET TERM"
+msgstr ""
 
 #: lazdatadeskstr.sld_username
 msgid "Username"
@@ -941,10 +1126,12 @@ msgid "Data dictionary"
 msgstr "Datový slovník"
 
 #: lazdatadeskstr.snodedomains
+msgctxt "lazdatadeskstr.snodedomains"
 msgid "Domains"
 msgstr "Domény"
 
 #: lazdatadeskstr.snodeexceptions
+msgctxt "lazdatadeskstr.snodeexceptions"
 msgid "Exceptions"
 msgstr ""
 
@@ -954,14 +1141,17 @@ msgid "Fields"
 msgstr "Pole"
 
 #: lazdatadeskstr.snodeforeignkeys
+msgctxt "lazdatadeskstr.snodeforeignkeys"
 msgid "Foreign keys"
 msgstr "Cizí klíče"
 
 #: lazdatadeskstr.snodegrants
+msgctxt "lazdatadeskstr.snodegrants"
 msgid "Grants"
 msgstr ""
 
 #: lazdatadeskstr.snodeindexes
+msgctxt "lazdatadeskstr.snodeindexes"
 msgid "Indexes"
 msgstr "Indexy"
 
@@ -978,18 +1168,22 @@ msgid "Parameters"
 msgstr ""
 
 #: lazdatadeskstr.snodeprocedures
+msgctxt "lazdatadeskstr.snodeprocedures"
 msgid "Procedures"
 msgstr ""
 
 #: lazdatadeskstr.snoderoles
+msgctxt "lazdatadeskstr.snoderoles"
 msgid "Roles"
 msgstr ""
 
 #: lazdatadeskstr.snodeschemas
+msgctxt "lazdatadeskstr.snodeschemas"
 msgid "Schemas"
 msgstr ""
 
 #: lazdatadeskstr.snodesequences
+msgctxt "lazdatadeskstr.snodesequences"
 msgid "Sequences"
 msgstr "Sekvence"
 
@@ -998,10 +1192,12 @@ msgid "Table Data"
 msgstr "Data tabulky"
 
 #: lazdatadeskstr.snodetables
+msgctxt "lazdatadeskstr.snodetables"
 msgid "Tables"
 msgstr "Tabulky"
 
 #: lazdatadeskstr.snodetriggers
+msgctxt "lazdatadeskstr.snodetriggers"
 msgid "Triggers"
 msgstr ""
 
@@ -1010,10 +1206,12 @@ msgid "Unique constraints"
 msgstr ""
 
 #: lazdatadeskstr.snodeusertypes
+msgctxt "lazdatadeskstr.snodeusertypes"
 msgid "User types"
 msgstr ""
 
 #: lazdatadeskstr.snodeviews
+msgctxt "lazdatadeskstr.snodeviews"
 msgid "Views"
 msgstr ""
 

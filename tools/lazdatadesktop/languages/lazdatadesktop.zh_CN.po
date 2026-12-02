@@ -340,6 +340,7 @@ msgid "Close current Data Dictionary"
 msgstr "关闭当前Data字典"
 
 #: lazdatadeskstr.sld_actioncopy
+msgctxt "lazdatadeskstr.sld_actioncopy"
 msgid "&Copy"
 msgstr "复制(&C)"
 
@@ -366,6 +367,14 @@ msgstr "剪切(&t)"
 #: lazdatadeskstr.sld_actioncuth
 msgid "Cut"
 msgstr "剪切"
+
+#: lazdatadeskstr.sld_actionddlscript
+msgid "DDL &script"
+msgstr ""
+
+#: lazdatadeskstr.sld_actionddlscripth
+msgid "Generate a CREATE or DROP script for the whole database"
+msgstr ""
 
 #: lazdatadeskstr.sld_actiondeleteconnection
 msgid "&Delete connection"
@@ -493,6 +502,10 @@ msgstr "取消(&C)"
 msgid "Charset"
 msgstr "字符集"
 
+#: lazdatadeskstr.sld_close
+msgid "C&lose"
+msgstr ""
+
 #: lazdatadeskstr.sld_connectionlv1
 msgctxt "lazdatadeskstr.sld_connectionlv1"
 msgid "Name"
@@ -511,6 +524,10 @@ msgctxt "lazdatadeskstr.sld_connectionlv4"
 msgid "Description"
 msgstr "描述"
 
+#: lazdatadeskstr.sld_connectionprompt
+msgid "Connection"
+msgstr ""
+
 #: lazdatadeskstr.sld_connections
 msgctxt "lazdatadeskstr.sld_connections"
 msgid "Connections"
@@ -525,6 +542,16 @@ msgstr "连接/字典(Connections/Dictionaries)"
 msgid "Connect to a database of type %s"
 msgstr "连接到类型为 %s 的数据库"
 
+#: lazdatadeskstr.sld_copydropsqltoclipboard
+msgid "Copy Drop SQL to clipboard"
+msgstr ""
+
+#: lazdatadeskstr.sld_copyscript
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_copyscript"
+msgid "&Copy"
+msgstr "复制(&C)"
+
 #: lazdatadeskstr.sld_createfulltablecreationsql
 msgid "Create full table creation SQL"
 msgstr "创建完整table表创建SQL "
@@ -538,6 +565,15 @@ msgctxt "lazdatadeskstr.sld_database"
 msgid "Database"
 msgstr "数据库"
 
+#: lazdatadeskstr.sld_ddlscript
+msgid "DDL script"
+msgstr ""
+
+#: lazdatadeskstr.sld_ddlscriptfor
+#, object-pascal-format
+msgid "DDL for %s"
+msgstr ""
+
 #: lazdatadeskstr.sld_delete
 msgctxt "lazdatadeskstr.sld_delete"
 msgid "&Delete"
@@ -547,6 +583,10 @@ msgstr "删除(&D)"
 msgid "Dictionaries"
 msgstr "字典"
 
+#: lazdatadeskstr.sld_droptable
+msgid "Drop table"
+msgstr ""
+
 #: lazdatadeskstr.sld_firststart
 msgid "First start of database desktop"
 msgstr "首次启动数据库桌面"
@@ -554,6 +594,10 @@ msgstr "首次启动数据库桌面"
 #: lazdatadeskstr.sld_fromconnection
 msgid "From connection"
 msgstr "从连接"
+
+#: lazdatadeskstr.sld_generate
+msgid "&Generate"
+msgstr ""
 
 #: lazdatadeskstr.sld_generatesql
 msgid "Generate SQL"
@@ -568,6 +612,7 @@ msgid "Host"
 msgstr "主机"
 
 #: lazdatadeskstr.sld_importcomments
+msgctxt "lazdatadeskstr.sld_importcomments"
 msgid "Comments"
 msgstr ""
 
@@ -645,6 +690,14 @@ msgstr "数据字典文件|*.fpd|Ini文件|*.ini|所有文件|*.*"
 msgid "Open data dictionary"
 msgstr "打开数据字典"
 
+#: lazdatadeskstr.sld_openinquery
+msgid "&Open in query tab"
+msgstr ""
+
+#: lazdatadeskstr.sld_openscriptin
+msgid "Open script in query tab"
+msgstr ""
+
 #: lazdatadeskstr.sld_options
 msgctxt "lazdatadeskstr.sld_options"
 msgid "Options"
@@ -653,6 +706,10 @@ msgstr "选项"
 #: lazdatadeskstr.sld_password
 msgid "Password"
 msgstr "密码"
+
+#: lazdatadeskstr.sld_quoteidentifiers
+msgid "Quote all identifiers"
+msgstr ""
 
 #: lazdatadeskstr.sld_recentlv1
 msgctxt "lazdatadeskstr.sld_recentlv1"
@@ -675,6 +732,121 @@ msgstr "数据字典文件|*.fpd|Ini文件|*.ini|所有文件|*.*"
 #: lazdatadeskstr.sld_savefileastitle
 msgid "Save file as"
 msgstr "文件另存为"
+
+#: lazdatadeskstr.sld_savescript
+msgid "&Save..."
+msgstr ""
+
+#: lazdatadeskstr.sld_savescripttitle
+msgid "Save DDL script"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptcomments
+msgctxt "lazdatadeskstr.sld_scriptcomments"
+msgid "Comments"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptconstraints
+msgid "Constraints"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptcreate
+msgid "Create objects"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptdomains
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_scriptdomains"
+msgid "Domains"
+msgstr "Domains"
+
+#: lazdatadeskstr.sld_scriptdrop
+msgid "Drop objects"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptdropcreate
+msgid "Drop and create objects"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptexceptions
+msgctxt "lazdatadeskstr.sld_scriptexceptions"
+msgid "Exceptions"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptfilter
+msgid "SQL files|*.sql|All files|*"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptforeignkeys
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_scriptforeignkeys"
+msgid "Foreign keys"
+msgstr "Foreign keys"
+
+#: lazdatadeskstr.sld_scriptgrants
+msgctxt "lazdatadeskstr.sld_scriptgrants"
+msgid "Grants"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptindexes
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_scriptindexes"
+msgid "Indexes"
+msgstr "索引"
+
+#: lazdatadeskstr.sld_scriptkind
+msgid "Script"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptobjects
+msgid "Objects"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptprocedures
+msgctxt "lazdatadeskstr.sld_scriptprocedures"
+msgid "Procedures"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptroles
+msgctxt "lazdatadeskstr.sld_scriptroles"
+msgid "Roles"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptschemas
+msgctxt "lazdatadeskstr.sld_scriptschemas"
+msgid "Schemas"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptsequences
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_scriptsequences"
+msgid "Sequences"
+msgstr "数列"
+
+#: lazdatadeskstr.sld_scriptsequencevalues
+msgid "Sequence values"
+msgstr ""
+
+#: lazdatadeskstr.sld_scripttables
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_scripttables"
+msgid "Tables"
+msgstr "Tables"
+
+#: lazdatadeskstr.sld_scripttriggers
+msgctxt "lazdatadeskstr.sld_scripttriggers"
+msgid "Triggers"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptusertypes
+msgctxt "lazdatadeskstr.sld_scriptusertypes"
+msgid "User types"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptviews
+msgctxt "lazdatadeskstr.sld_scriptviews"
+msgid "Views"
+msgstr ""
 
 #: lazdatadeskstr.sld_select
 msgid "&Select"
@@ -699,6 +871,10 @@ msgstr "选择/更新/插入字段"
 #: lazdatadeskstr.sld_separator
 msgid "-"
 msgstr "-"
+
+#: lazdatadeskstr.sld_sqldialect
+msgid "SQL &dialect"
+msgstr ""
 
 #: lazdatadeskstr.sld_startempty
 msgid "Thanks, I know what to do"
@@ -728,6 +904,11 @@ msgstr "Tables和字段(&F)"
 msgid "Test connection"
 msgstr "测试连接"
 
+#: lazdatadeskstr.sld_translationissues
+#, object-pascal-format
+msgid "Translated from %s to %s"
+msgstr ""
+
 #: lazdatadeskstr.sld_unknowntype
 msgid "Unknown type"
 msgstr "未知类型"
@@ -743,6 +924,10 @@ msgstr ""
 #: lazdatadeskstr.sld_updateexistingtables
 msgid "Update existing tables"
 msgstr "更新存在的tables"
+
+#: lazdatadeskstr.sld_usedelimiter
+msgid "Use DELIMITER instead of SET TERM"
+msgstr ""
 
 #: lazdatadeskstr.sld_username
 msgid "Username"
@@ -935,10 +1120,12 @@ msgid "Data dictionary"
 msgstr "数据字典"
 
 #: lazdatadeskstr.snodedomains
+msgctxt "lazdatadeskstr.snodedomains"
 msgid "Domains"
 msgstr "Domains"
 
 #: lazdatadeskstr.snodeexceptions
+msgctxt "lazdatadeskstr.snodeexceptions"
 msgid "Exceptions"
 msgstr ""
 
@@ -948,14 +1135,17 @@ msgid "Fields"
 msgstr "字段"
 
 #: lazdatadeskstr.snodeforeignkeys
+msgctxt "lazdatadeskstr.snodeforeignkeys"
 msgid "Foreign keys"
 msgstr "Foreign keys"
 
 #: lazdatadeskstr.snodegrants
+msgctxt "lazdatadeskstr.snodegrants"
 msgid "Grants"
 msgstr ""
 
 #: lazdatadeskstr.snodeindexes
+msgctxt "lazdatadeskstr.snodeindexes"
 msgid "Indexes"
 msgstr "索引"
 
@@ -972,18 +1162,22 @@ msgid "Parameters"
 msgstr ""
 
 #: lazdatadeskstr.snodeprocedures
+msgctxt "lazdatadeskstr.snodeprocedures"
 msgid "Procedures"
 msgstr ""
 
 #: lazdatadeskstr.snoderoles
+msgctxt "lazdatadeskstr.snoderoles"
 msgid "Roles"
 msgstr ""
 
 #: lazdatadeskstr.snodeschemas
+msgctxt "lazdatadeskstr.snodeschemas"
 msgid "Schemas"
 msgstr ""
 
 #: lazdatadeskstr.snodesequences
+msgctxt "lazdatadeskstr.snodesequences"
 msgid "Sequences"
 msgstr "数列"
 
@@ -992,10 +1186,12 @@ msgid "Table Data"
 msgstr "Table数据"
 
 #: lazdatadeskstr.snodetables
+msgctxt "lazdatadeskstr.snodetables"
 msgid "Tables"
 msgstr "Tables"
 
 #: lazdatadeskstr.snodetriggers
+msgctxt "lazdatadeskstr.snodetriggers"
 msgid "Triggers"
 msgstr ""
 
@@ -1004,10 +1200,12 @@ msgid "Unique constraints"
 msgstr ""
 
 #: lazdatadeskstr.snodeusertypes
+msgctxt "lazdatadeskstr.snodeusertypes"
 msgid "User types"
 msgstr ""
 
 #: lazdatadeskstr.snodeviews
+msgctxt "lazdatadeskstr.snodeviews"
 msgid "Views"
 msgstr ""
 

@@ -347,6 +347,7 @@ msgid "Close current Data Dictionary"
 msgstr "Geçerli Veri Sözlüğünü Kapat"
 
 #: lazdatadeskstr.sld_actioncopy
+msgctxt "lazdatadeskstr.sld_actioncopy"
 msgid "&Copy"
 msgstr "&Kopyala"
 
@@ -373,6 +374,14 @@ msgstr "K&es"
 #: lazdatadeskstr.sld_actioncuth
 msgid "Cut"
 msgstr "Kes"
+
+#: lazdatadeskstr.sld_actionddlscript
+msgid "DDL &script"
+msgstr ""
+
+#: lazdatadeskstr.sld_actionddlscripth
+msgid "Generate a CREATE or DROP script for the whole database"
+msgstr ""
 
 #: lazdatadeskstr.sld_actiondeleteconnection
 msgid "&Delete connection"
@@ -500,6 +509,10 @@ msgstr "&İptal"
 msgid "Charset"
 msgstr "Karakter kümesi"
 
+#: lazdatadeskstr.sld_close
+msgid "C&lose"
+msgstr ""
+
 #: lazdatadeskstr.sld_connectionlv1
 msgctxt "lazdatadeskstr.sld_connectionlv1"
 msgid "Name"
@@ -518,6 +531,10 @@ msgctxt "lazdatadeskstr.sld_connectionlv4"
 msgid "Description"
 msgstr "Açıklama"
 
+#: lazdatadeskstr.sld_connectionprompt
+msgid "Connection"
+msgstr ""
+
 #: lazdatadeskstr.sld_connections
 msgctxt "lazdatadeskstr.sld_connections"
 msgid "Connections"
@@ -532,6 +549,16 @@ msgstr "Bağlantılar/Sözlükler"
 msgid "Connect to a database of type %s"
 msgstr "%s türündeki bir veritabanına bağlanın"
 
+#: lazdatadeskstr.sld_copydropsqltoclipboard
+msgid "Copy Drop SQL to clipboard"
+msgstr ""
+
+#: lazdatadeskstr.sld_copyscript
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_copyscript"
+msgid "&Copy"
+msgstr "&Kopyala"
+
 #: lazdatadeskstr.sld_createfulltablecreationsql
 msgid "Create full table creation SQL"
 msgstr "Tam tablo oluşturma SQL oluşturun"
@@ -545,6 +572,15 @@ msgctxt "lazdatadeskstr.sld_database"
 msgid "Database"
 msgstr "Veritabanı"
 
+#: lazdatadeskstr.sld_ddlscript
+msgid "DDL script"
+msgstr ""
+
+#: lazdatadeskstr.sld_ddlscriptfor
+#, object-pascal-format
+msgid "DDL for %s"
+msgstr ""
+
 #: lazdatadeskstr.sld_delete
 msgctxt "lazdatadeskstr.sld_delete"
 msgid "&Delete"
@@ -554,6 +590,10 @@ msgstr "&Sil"
 msgid "Dictionaries"
 msgstr "Sözlükler"
 
+#: lazdatadeskstr.sld_droptable
+msgid "Drop table"
+msgstr ""
+
 #: lazdatadeskstr.sld_firststart
 msgid "First start of database desktop"
 msgstr "Veritabanı masaüstünün ilk başlangıcı"
@@ -561,6 +601,10 @@ msgstr "Veritabanı masaüstünün ilk başlangıcı"
 #: lazdatadeskstr.sld_fromconnection
 msgid "From connection"
 msgstr "Bağlantıdan"
+
+#: lazdatadeskstr.sld_generate
+msgid "&Generate"
+msgstr ""
 
 #: lazdatadeskstr.sld_generatesql
 msgid "Generate SQL"
@@ -575,6 +619,7 @@ msgid "Host"
 msgstr "Sunucu"
 
 #: lazdatadeskstr.sld_importcomments
+msgctxt "lazdatadeskstr.sld_importcomments"
 msgid "Comments"
 msgstr ""
 
@@ -652,6 +697,14 @@ msgstr "Veri sözlüğü dosyaları (fdd)|*.fdd|Ini files|*.ini|All files|*.*"
 msgid "Open data dictionary"
 msgstr "Veri sözlüğünü aç"
 
+#: lazdatadeskstr.sld_openinquery
+msgid "&Open in query tab"
+msgstr ""
+
+#: lazdatadeskstr.sld_openscriptin
+msgid "Open script in query tab"
+msgstr ""
+
 #: lazdatadeskstr.sld_options
 msgctxt "lazdatadeskstr.sld_options"
 msgid "Options"
@@ -660,6 +713,10 @@ msgstr "Seçenekler"
 #: lazdatadeskstr.sld_password
 msgid "Password"
 msgstr "Şifre"
+
+#: lazdatadeskstr.sld_quoteidentifiers
+msgid "Quote all identifiers"
+msgstr ""
 
 #: lazdatadeskstr.sld_recentlv1
 msgctxt "lazdatadeskstr.sld_recentlv1"
@@ -682,6 +739,121 @@ msgstr "Veri sözlüğü dosyaları (fdd)|*.fdd|Ini files|*.ini|All files|*.*"
 #: lazdatadeskstr.sld_savefileastitle
 msgid "Save file as"
 msgstr "Dosyayı farklı kaydet"
+
+#: lazdatadeskstr.sld_savescript
+msgid "&Save..."
+msgstr ""
+
+#: lazdatadeskstr.sld_savescripttitle
+msgid "Save DDL script"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptcomments
+msgctxt "lazdatadeskstr.sld_scriptcomments"
+msgid "Comments"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptconstraints
+msgid "Constraints"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptcreate
+msgid "Create objects"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptdomains
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_scriptdomains"
+msgid "Domains"
+msgstr "Alanlar"
+
+#: lazdatadeskstr.sld_scriptdrop
+msgid "Drop objects"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptdropcreate
+msgid "Drop and create objects"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptexceptions
+msgctxt "lazdatadeskstr.sld_scriptexceptions"
+msgid "Exceptions"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptfilter
+msgid "SQL files|*.sql|All files|*"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptforeignkeys
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_scriptforeignkeys"
+msgid "Foreign keys"
+msgstr "Yabancı anahtarları"
+
+#: lazdatadeskstr.sld_scriptgrants
+msgctxt "lazdatadeskstr.sld_scriptgrants"
+msgid "Grants"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptindexes
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_scriptindexes"
+msgid "Indexes"
+msgstr "Dizinler"
+
+#: lazdatadeskstr.sld_scriptkind
+msgid "Script"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptobjects
+msgid "Objects"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptprocedures
+msgctxt "lazdatadeskstr.sld_scriptprocedures"
+msgid "Procedures"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptroles
+msgctxt "lazdatadeskstr.sld_scriptroles"
+msgid "Roles"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptschemas
+msgctxt "lazdatadeskstr.sld_scriptschemas"
+msgid "Schemas"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptsequences
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_scriptsequences"
+msgid "Sequences"
+msgstr "Dizi"
+
+#: lazdatadeskstr.sld_scriptsequencevalues
+msgid "Sequence values"
+msgstr ""
+
+#: lazdatadeskstr.sld_scripttables
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_scripttables"
+msgid "Tables"
+msgstr "Tablolar"
+
+#: lazdatadeskstr.sld_scripttriggers
+msgctxt "lazdatadeskstr.sld_scripttriggers"
+msgid "Triggers"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptusertypes
+msgctxt "lazdatadeskstr.sld_scriptusertypes"
+msgid "User types"
+msgstr ""
+
+#: lazdatadeskstr.sld_scriptviews
+msgctxt "lazdatadeskstr.sld_scriptviews"
+msgid "Views"
+msgstr ""
 
 #: lazdatadeskstr.sld_select
 msgid "&Select"
@@ -706,6 +878,10 @@ msgstr "Select/Update/Insert alanları"
 #: lazdatadeskstr.sld_separator
 msgid "-"
 msgstr "-"
+
+#: lazdatadeskstr.sld_sqldialect
+msgid "SQL &dialect"
+msgstr ""
 
 #: lazdatadeskstr.sld_startempty
 msgid "Thanks, I know what to do"
@@ -735,6 +911,11 @@ msgstr "Tablolar ve A&lanlar"
 msgid "Test connection"
 msgstr "Bağlantıyı Test et"
 
+#: lazdatadeskstr.sld_translationissues
+#, object-pascal-format
+msgid "Translated from %s to %s"
+msgstr ""
+
 #: lazdatadeskstr.sld_unknowntype
 msgid "Unknown type"
 msgstr "Bilinmeyen tip"
@@ -750,6 +931,10 @@ msgstr ""
 #: lazdatadeskstr.sld_updateexistingtables
 msgid "Update existing tables"
 msgstr "Mevcut tabloları güncelle"
+
+#: lazdatadeskstr.sld_usedelimiter
+msgid "Use DELIMITER instead of SET TERM"
+msgstr ""
 
 #: lazdatadeskstr.sld_username
 msgid "Username"
@@ -945,10 +1130,12 @@ msgid "Data dictionary"
 msgstr "Veri Sözlüğü"
 
 #: lazdatadeskstr.snodedomains
+msgctxt "lazdatadeskstr.snodedomains"
 msgid "Domains"
 msgstr "Alanlar"
 
 #: lazdatadeskstr.snodeexceptions
+msgctxt "lazdatadeskstr.snodeexceptions"
 msgid "Exceptions"
 msgstr ""
 
@@ -958,14 +1145,17 @@ msgid "Fields"
 msgstr "Alanlar"
 
 #: lazdatadeskstr.snodeforeignkeys
+msgctxt "lazdatadeskstr.snodeforeignkeys"
 msgid "Foreign keys"
 msgstr "Yabancı anahtarları"
 
 #: lazdatadeskstr.snodegrants
+msgctxt "lazdatadeskstr.snodegrants"
 msgid "Grants"
 msgstr ""
 
 #: lazdatadeskstr.snodeindexes
+msgctxt "lazdatadeskstr.snodeindexes"
 msgid "Indexes"
 msgstr "Dizinler"
 
@@ -982,18 +1172,22 @@ msgid "Parameters"
 msgstr ""
 
 #: lazdatadeskstr.snodeprocedures
+msgctxt "lazdatadeskstr.snodeprocedures"
 msgid "Procedures"
 msgstr ""
 
 #: lazdatadeskstr.snoderoles
+msgctxt "lazdatadeskstr.snoderoles"
 msgid "Roles"
 msgstr ""
 
 #: lazdatadeskstr.snodeschemas
+msgctxt "lazdatadeskstr.snodeschemas"
 msgid "Schemas"
 msgstr ""
 
 #: lazdatadeskstr.snodesequences
+msgctxt "lazdatadeskstr.snodesequences"
 msgid "Sequences"
 msgstr "Dizi"
 
@@ -1002,10 +1196,12 @@ msgid "Table Data"
 msgstr "Tablo verisi"
 
 #: lazdatadeskstr.snodetables
+msgctxt "lazdatadeskstr.snodetables"
 msgid "Tables"
 msgstr "Tablolar"
 
 #: lazdatadeskstr.snodetriggers
+msgctxt "lazdatadeskstr.snodetriggers"
 msgid "Triggers"
 msgstr ""
 
@@ -1014,10 +1210,12 @@ msgid "Unique constraints"
 msgstr ""
 
 #: lazdatadeskstr.snodeusertypes
+msgctxt "lazdatadeskstr.snodeusertypes"
 msgid "User types"
 msgstr ""
 
 #: lazdatadeskstr.snodeviews
+msgctxt "lazdatadeskstr.snodeviews"
 msgid "Views"
 msgstr ""
 
