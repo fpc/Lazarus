@@ -1,5 +1,6 @@
 program BreakPointThread2Prg;
 {$asmMode intel}
+{$INLINE OFF}
 uses
   {$IFDEF UNIX}
   cthreads,
@@ -57,6 +58,10 @@ procedure CallMe(a: integer);
 begin
   BreakDummy := a;
 end;
+
+function f1: integer; begin result := BreakDummy +1; end;
+function f2: integer; begin result := BreakDummy -1; end;
+function f3(a,b: integer): integer; begin result := a xor b; end;
 
 // Signal handler must use the cdecl calling convention
 {$IFnDEF Linux}
@@ -139,7 +144,7 @@ testasmlbl1:
     call testasmlbl2
     add ebx, 1
   end; Inc(BreakDummy); if BreakDummy > 5 then inc(BreakDummy);
-  inc(BreakDummy); CallMe(Random(5) * Random(5));  asm  // keep all on one line
+  inc(BreakDummy); CallMe(f3(f1,f2)+f3(f2,f1)+f1+f2);  asm  // keep all on one line
     jmp testasmlbl1  // TEST_BREAKPOINT=BrkLoopEnd
 
     align 16

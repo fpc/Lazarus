@@ -429,7 +429,7 @@ begin
 
     Cur := L1;
     for i := 1 to 700 do begin
-      RunToNextPauseNoLoopBreak(TestName, dcStepOver);
+      RunToNextPauseNoLoopBreak(TestName, dcStepOver, 45000);
       AssertDebuggerState(dsPause, 'in loop');
       Got := Debugger.LazDebugger.GetLocation;
       TestEquals(Cur, Got.SrcLine);
