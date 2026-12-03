@@ -91,6 +91,8 @@ type
     procedure FillFilesListBox;
     procedure ApplyChecks;
     procedure ShowDiff;
+    procedure SelectFirstTextFile;
+    function GetDiffItemOfIndex(Index: integer): PDiffItem;
     function GetCachedDiff(FileOwner: TObject; AltFilename: string): PDiffItem;
     procedure ClearCache;
     procedure UpdateDiffButtons;
@@ -115,6 +117,11 @@ implementation
 
 var
   DiskDiffsDlg: TDiskDiffsDlg = nil;
+
+function IsBinaryText(const s: string): boolean;
+begin
+  Result:=(s<>'') and (IndexByte(s[1],length(s),0)>=0);
+end;
 
 procedure CheckUnits(ACodeList: TFPList);
 
@@ -388,37 +395,53 @@ begin
       BtnPanel.OkButton.Caption:=lisDiskDiffCloseCheckedFiles;
   end else
     BtnPanel.OkButton.Caption:=lisDiskDiffReloadCheckedFilesFromDisk;
+  SelectFirstTextFile;
+end;
+
+procedure TDiskDiffsDlg.SelectFirstTextFile;
+var
+  i: Integer;
+  DiffItem: PDiffItem;
+begin
+  for i:=0 to FilesListBox.Count-1 do
+  begin
+    DiffItem:=GetDiffItemOfIndex(i);
+    if DiffItem=nil then
+      continue;
+    if DiffItem^.Error then
+      continue;
+    if IsBinaryText(DiffItem^.TxtInIDE) or IsBinaryText(DiffItem^.TxtOnDisk) then
+      continue;
+    FilesListBox.ItemIndex:=i;
+    ShowDiff;
+    exit;
+  end;
+end;
+
+function TDiskDiffsDlg.GetDiffItemOfIndex(Index: integer): PDiffItem;
+var
+  i: Integer;
+  AInfo: TObject;
+begin
+  Result:=nil;
+  if (Index<0) or (Index>=FilesListBox.Count) then
+    exit;
+  AInfo:=FilesListBox.Items.Objects[Index];
+  if AInfo is TCodeBuffer then
+    Result:=GetCachedDiff(AInfo,'')
+  else if AInfo is TLazPackage then
+  begin
+    for i:=0 to PackageList.Count-1 do
+      if PackageList.Objects[i]=AInfo then
+        exit(GetCachedDiff(AInfo,PackageList[i]));
+  end;
 end;
 
 procedure TDiskDiffsDlg.ShowDiff;
 var
-  i: integer;
   DiffItem: PDiffItem;
-  AInfo: TObject;
-  aFilename: String;
-  aCode: TCodeBuffer;
 begin
-  DiffItem:=nil;
-  i:=FilesListBox.ItemIndex;
-  if i>=0 then
-  begin
-    aFilename:=FilesListBox.Items[i];
-    if aFilename[1]='*' then
-      Delete(aFilename,1,1);
-    AInfo:=FilesListBox.Items.Objects[i];
-    if AInfo is TCodeBuffer then
-    begin
-      aCode:=TCodeBuffer(AInfo);
-      DiffItem:=GetCachedDiff(aCode,'');
-    end else if AInfo is TLazPackage then begin
-      for i:=0 to PackageList.Count-1 do
-        if PackageList.Objects[i]=AInfo then
-        begin
-          DiffItem:=GetCachedDiff(TLazPackage(AInfo),PackageList[i]);
-          break;
-        end;
-    end;
-  end;
+  DiffItem:=GetDiffItemOfIndex(FilesListBox.ItemIndex);
   if DiffItem=nil then
     DiffViewer.Clear
   else if DiffItem^.Error then
