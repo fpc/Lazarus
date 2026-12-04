@@ -49,6 +49,8 @@ type
   TSourceMarkling = class
   private
     FColumn: integer;
+    FEndColumn: integer;
+    FMsg: string;
     FProducer: TSourceMarklingProducer;
     FId: integer;
     FLine: integer;
@@ -56,10 +58,18 @@ type
   public
     constructor Create(aProducer: TSourceMarklingProducer;
                     TheID, aLine, aColumn: integer; aType: TSourceMarklingType);
+    // Create a markling underlining aColumn..aEndColumn-1 (bytes, 1-based) of aLine
+    constructor Create(aProducer: TSourceMarklingProducer;
+                    TheID, aLine, aColumn, aEndColumn: integer; aType: TSourceMarklingType;
+                    const aMsg: string);
     property Producer: TSourceMarklingProducer read FProducer;
     property Id: integer read FId;
     property Line: integer read FLine;
     property Column: integer read FColumn;
+    // Byte column behind the underlined range; 0 underlines the word at Column
+    property EndColumn: integer read FEndColumn;
+    // Message text of the markling
+    property Msg: string read FMsg;
     property TheType: TSourceMarklingType read fType;
   end;
 
@@ -1347,6 +1357,16 @@ begin
   FColumn:=aColumn;
   FId:=TheID;
   fType:=aType;
+end;
+
+
+constructor TSourceMarkling.Create(aProducer: TSourceMarklingProducer; TheID,
+  aLine, aColumn, aEndColumn: integer; aType: TSourceMarklingType; const aMsg: string);
+
+begin
+  Create(aProducer,TheID,aLine,aColumn,aType);
+  FEndColumn:=aEndColumn;
+  FMsg:=aMsg;
 end;
 
 { TSourceMarklingProducer }
