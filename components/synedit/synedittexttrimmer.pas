@@ -96,6 +96,7 @@ type
     Procedure LinesChanged(Sender: TSynEditStrings; AIndex, ACount : Integer);
     Procedure LineCountChanged(Sender: TSynEditStrings; AIndex, ACount : Integer);
     procedure DoLinesChanged(Index, N: integer);
+    procedure SendSpacesRemoved;
     procedure SetEnabled(const AValue : Boolean);
     procedure SetTrimType(const AValue: TSynEditStringTrimmingType);
     function  TrimLine(const S : String; Index: Integer; RealUndo: Boolean = False) : String;
@@ -657,9 +658,29 @@ begin
   end;
 end;
 
+procedure TSynEditStringTrimmingList.SendSpacesRemoved;
+var
+  i, index: Integer;
+begin
+  if fLockCount > 0 then begin
+    for i := 0 to fLockList.Count-1 do begin
+      index := fLockList.Entries[i].LineIndex;
+      if (fLockList.Entries[i].TrimmedSpaces <> '') and (index >= 0) and (index < NextLines.Count) then
+        SendNotification(senrEditAction, self, index+1, 0, 1+length(NextLines[index]),
+                         -length(fLockList.Entries[i].TrimmedSpaces), '');
+    end;
+  end
+  else
+  if (fSpaces <> '') and (fLineIndex >= 0) and (fLineIndex < NextLines.Count) then
+    SendNotification(senrEditAction, self, fLineIndex+1, 0, 1+length(NextLines[fLineIndex]),
+                     -length(fSpaces), '');
+end;
+
 procedure TSynEditStringTrimmingList.SetEnabled(const AValue : Boolean);
 begin
   if fEnabled = AValue then exit;
+  if fEnabled then
+    SendSpacesRemoved;
   fEnabled:=AValue;
   FSpaces := '';
   FLineIndex := -1;
@@ -800,6 +821,7 @@ begin
 // TODO: Avoid triggering the highlighter
         NextLines[index] := ltext;                                            // trigger OnPutted, so the line gets repainted
         MaybeAddUndoForget(Index+1, fLockList.Entries[i].TrimmedSpaces);
+        SendNotification(senrEditAction, self, Index+1, 0, 1+length(ltext), -slen, '');
         Changed := True;
       end;
     end;
