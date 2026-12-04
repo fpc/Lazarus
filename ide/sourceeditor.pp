@@ -548,6 +548,8 @@ type
     procedure LineInfoNotificationChange(const {%H-}ASender: TObject; const ASource: String);
     function  SourceToDebugLine(aLinePos: Integer): Integer;
     function  DebugToSourceLine(aLinePos: Integer): Integer; override;
+    // Show a hint for the identifier at aLogXY, below the identifier
+    procedure ShowHintAt(const aLogXY: TPoint; const aBaseURL, aHint: string; aAutoShown: boolean); override;
 
     property OnIfdefNodeStateRequest: TSynMarkupIfdefStateRequest read FOnIfdefNodeStateRequest write FOnIfdefNodeStateRequest;
   public
@@ -1020,6 +1022,7 @@ type
     FAutoFocusLock: Integer;
     FUpdateFlags: TSrcEditManagerUpdateFlags;
     FShowTabs: Boolean;
+    FOnSymbolsInvalidated: TNotifyEvent;
     procedure FreeSourceWindows;
     function GetActiveSourceWindowIndex: integer;
     function GetSourceWindowByLastFocused(Index: Integer): TSourceEditorWindowInterface;
@@ -1113,6 +1116,12 @@ type
     procedure UnregisterMarklingProducer(aProducer: TSourceMarklingProducer); override;
     procedure InvalidateMarklingsOfAllFiles(aProducer: TSourceMarklingProducer); override;
     procedure InvalidateMarklings(aProducer: TSourceMarklingProducer; aFilename: string); override;
+    // language providers
+    procedure ShowCodeContextText(aSrcEdit: TSourceEditorInterface; aSignatures: TStrings;
+      aActive, aHighlightStart, aHighlightLen: integer); override;
+    procedure InvalidateSymbols(aSrcEdit: TSourceEditorInterface); override;
+    // Called by InvalidateSymbols with the source editor as Sender
+    property OnSymbolsInvalidated: TNotifyEvent read FOnSymbolsInvalidated write FOnSymbolsInvalidated;
   public
     procedure IncUpdateLock;
     procedure DecUpdateLock;
@@ -4238,10 +4247,11 @@ procedure TSourceEditor.ProcessCommand(Sender: TObject;
 // define extra actions here
 // for non synedit keys (bigger than ecUserFirst) use ProcessUserCommand
 var
-  AddChar, IsIdent, ok: Boolean;
+  AddChar, IsIdent, ok, lTrigger: Boolean;
   s, AttrName: String;
   i, WordStart, WordEnd: Integer;
   p: TPoint;
+  lProvider: TSourceEditorLanguageProvider;
 begin
   //DebugLn('TSourceEditor.ProcessCommand Command=',dbgs(Command));
   FSharedValues.SetActiveSharedEditor(Self);
@@ -4332,7 +4342,15 @@ begin
     begin
       AddChar:=true;
       FCodeCompletionState.WasDot := False;
-      IsIdent:=FEditor.IsIdentChar(aChar);
+      lProvider:=Manager.LanguageProviderFor(Self);
+      if lProvider<>nil then begin
+        IsIdent:=lProvider.IsIdentChar(Self,aChar);
+        lTrigger:=lProvider.IsCompletionTrigger(Self,FEditor.LineText,FEditor.LogicalCaretXY.X,aChar);
+      end
+      else begin
+        IsIdent:=FEditor.IsIdentChar(aChar);
+        lTrigger:=AChar='.';
+      end;
       //debugln(['TSourceEditor.ProcessCommand AChar="',AChar,'" AutoIdentifierCompletion=',dbgs(EditorOpts.AutoIdentifierCompletion),' Interval=',AutoStartCompletionBoxTimer.Interval,' ',Dbgs(FEditor.CaretXY),' ',FEditor.IsIdentChar(aChar)]);
       if (aChar=' ') and AutoCompleteChar(aChar,AddChar,acoSpace) then begin
         // completed
@@ -4344,7 +4362,7 @@ begin
       end
       else
       if CodeToolsOpts.IdentComplAutoInvokeOnType and
-         ( IsIdent or (AChar='.') ) and
+         ( IsIdent or lTrigger ) and
          (ActiveEditorMacro = nil)
       then begin
         // store caret position to detect caret changes // add the char
@@ -4359,7 +4377,7 @@ begin
               (AttrName <> SYNS_XML_AttrDirective) and
               (AttrName <> SYNS_XML_AttrString);
         if ok then begin
-          if AChar = '.' then begin
+          if lTrigger then begin
             ok := CodeToolsOpts.IdentComplAutoStartAfterPoint;
           end
           else
@@ -4375,7 +4393,7 @@ begin
         if ok then begin
           if CodeToolsOpts.IdentComplOnTypeUseTimer then begin
             AutoStartCompletionBoxTimer.AutoEnabled:=true;
-            FCodeCompletionState.WasDot := AChar = '.';
+            FCodeCompletionState.WasDot := lTrigger;
             FCodeCompletionState.State := ccsOnTyping;
           end
           else begin
@@ -4385,14 +4403,14 @@ begin
       end
       else
       if CodeToolsOpts.IdentComplAutoStartAfterPoint and
-         (AChar='.') and (ActiveEditorMacro = nil)
+         lTrigger and (ActiveEditorMacro = nil)
       then begin
         // store caret position to detect caret changes // add the char
         SourceCompletionCaretXY:=FEditor.LogicalCaretXY;
         inc(SourceCompletionCaretXY.x,length(AChar));
         AutoStartCompletionBoxTimer.AutoEnabled:=true;
         FCodeCompletionState.State := ccsDot;
-        FCodeCompletionState.WasDot := AChar = '.';
+        FCodeCompletionState.WasDot := True;
       end;
       //DebugLn(['TSourceEditor.ProcessCommand ecChar AddChar=',AddChar]);
       if not AddChar then Command:=ecNone;
@@ -4547,7 +4565,9 @@ end;
 procedure TSourceEditor.UserCommandProcessed(Sender: TObject;
   var Command: TSynEditorCommand; var AChar: TUTF8Char; Data: pointer);
 // called after the source editor processed a key
-var Handled: boolean;
+var
+  Handled: boolean;
+  lProvider: TSourceEditorLanguageProvider;
 begin
   Handled:=true;
 
@@ -4565,9 +4585,16 @@ begin
     begin
       if AutoBlockCompleteChar(AChar) then
         Handled:=true;
-      if EditorOpts.AutoDisplayFunctionPrototypes then
-         if (aChar = '(') or (aChar = ',') and CanShowCodeContext then
+      if EditorOpts.AutoDisplayFunctionPrototypes then begin
+        lProvider := Manager.LanguageProviderFor(Self);
+        if lProvider <> nil then begin
+          if lProvider.IsCodeContextTrigger(Self, AChar) then
             SourceNotebook.StartShowCodeContext(False);
+        end
+        else
+        if ((aChar = '(') or (aChar = ',')) and CanShowCodeContext then
+          SourceNotebook.StartShowCodeContext(False);
+      end;
 
       if FCodeCompletionState.State = ccsOnTypingScheduled then begin
         FCodeCompletionState.State := ccsOnTyping;
@@ -5603,25 +5630,33 @@ var
   Line: String;
   LogCaret: TPoint;
   CodeAttribute: String;
+  lProvider: TSourceEditorLanguageProvider;
 
 begin
 
   Result := False;
 
-  if not (Self.FEditor.Highlighter is TSynPasSyn) then
-    Exit; // only start completion automatically for pascal sources
+  lProvider := Manager.LanguageProviderFor(Self);
+  if (lProvider = nil) and not (Self.FEditor.Highlighter is TSynPasSyn) then
+    Exit; // only start completion automatically for pascal sources and provider files
 
   Line := Self.FEditor.LineText;
   LogCaret := Self.FEditor.LogicalCaretXY;
   //DebugLn(['CheckIdentCompletionValidity Line="',Line,'" LogCaret=',dbgs(LogCaret)]);
 
-  // check if last character is a point
-  if (Line='') or (LogCaret.X<=1) or (LogCaret.X-1>length(Line))
-  or ((Self.FCodeCompletionState.State = ccsDot) and (Line[LogCaret.X-1]<>'.'))
-  then
+  if (Line='') or (LogCaret.X<=1) or (LogCaret.X-1>length(Line)) then
     exit;
+  // check if the last character is still the trigger character
+  if (Self.FCodeCompletionState.State = ccsDot) then begin
+    if lProvider = nil then begin
+      if Line[LogCaret.X-1]<>'.' then exit;
+    end
+    else
+    if not lProvider.IsCompletionTrigger(Self, Line, LogCaret.X-1, Line[LogCaret.X-1]) then
+      exit;
+  end;
 
-  if not CheckCodeAttribute(LogCaret, CodeAttribute) then
+  if not CheckCodeAttribute(LogCaret, CodeAttribute) and (lProvider = nil) then
     Exit;
 
   //DebugLn('CheckIdentCompletionValidity: ' + Self.GetWordFromCaret(LogCaret) + ' = ' + CodeAttribute) ;
@@ -5632,7 +5667,7 @@ begin
     Exit;
 
   // check if range operator '..'
-  if (LogCaret.X>2) and (Line[LogCaret.X-2]='.') then
+  if (lProvider = nil) and (LogCaret.X>2) and (Line[LogCaret.X-2]='.') then
     exit; // this is a double point ..
 
   Result := True;
@@ -5650,10 +5685,12 @@ var
   UseWordCompletion: Boolean;
   Completion: TSourceEditCompletion;
   CompletionRect: TRect;
+  lProvider: TSourceEditorLanguageProvider;
 begin
   {$IFDEF VerboseIDECompletionBox}
   debugln(['TSourceEditor.StartIdentCompletionBox JumpToError: ',JumpToError]);
   {$ENDIF}
+  lProvider := Manager.LanguageProviderFor(Self);
   if (FEditor.ReadOnly) then exit;
   if CheckValidity then
     if not CheckIdentCompletionValidity then Exit;
@@ -5667,6 +5704,11 @@ begin
   i := LogCaret.X - 1;
   if i > length(TextS) then
     TextS2 := ''
+  else if lProvider <> nil then begin
+    while (i > 0) and lProvider.IsIdentChar(Self, TextS[i]) do
+      dec(i);
+    TextS2 := Trim(copy(TextS, i + 1, LogCaret.X - i - 1));
+  end
   else begin
     while (i > 0) and (TextS[i] in ['a'..'z','A'..'Z','0'..'9','_']) do
       dec(i);
@@ -6785,10 +6827,31 @@ begin
   Result := FEditor.IDEGutterMarks.DebugLineToSourceLine(aLinePos);
 end;
 
+procedure TSourceEditor.ShowHintAt(const aLogXY: TPoint; const aBaseURL, aHint: string; aAutoShown: boolean);
+
+var
+  lStart, lEnd: integer;
+  lMouse: TPoint;
+  lRect: TRect;
+
+begin
+  if (aHint='') or (aLogXY.Y<1) or (aLogXY.Y>FEditor.Lines.Count) then exit;
+  FEditor.GetWordBoundsAtRowCol(aLogXY, lStart, lEnd);
+  if aAutoShown then begin
+    lMouse := FEditor.PixelsToLogicalPos(FEditor.ScreenToClient(Mouse.CursorPos));
+    if (lMouse.Y<>aLogXY.Y) or (lMouse.X<lStart) or (lMouse.X>lEnd) then exit;
+  end;
+  lRect.TopLeft := FEditor.ScreenXYToPixels(FEditor.TextXYToScreenXY(Point(lStart, aLogXY.Y)));
+  lRect.BottomRight := FEditor.ScreenXYToPixels(FEditor.TextXYToScreenXY(Point(lEnd, aLogXY.Y+1)));
+  ActivateHint(lRect, aBaseURL, aHint, aAutoShown, False);
+end;
+
+
 function TSourceEditor.CanShowCodeContext: boolean;
 var
   MainCode: TCodeBuffer;
 begin
+  if Manager.LanguageProviderFor(Self) <> nil then exit(true);
   if CodeBuffer = nil then exit(false);
   if CodeBuffer.IsVirtual then
     exit(FEditor.Highlighter is TSynPasSyn);
@@ -8924,7 +8987,15 @@ end;
 procedure TSourceNotebook.StartShowCodeContext(JumpToError: boolean);
 var
   Abort: boolean;
+  lSrcEdit: TSourceEditor;
+  lProvider: TSourceEditorLanguageProvider;
 begin
+  lSrcEdit := GetActiveSE;
+  if assigned(Manager) and (lSrcEdit<>nil) then begin
+    lProvider := Manager.LanguageProviderFor(lSrcEdit);
+    if (lProvider<>nil) and (lProvider.ShowCodeContext(lSrcEdit, JumpToError)<>sprNotHandled) then
+      exit;
+  end;
   if assigned(Manager) and (Manager.OnShowCodeContext<>nil) then begin
     Manager.OnShowCodeContext(JumpToError,Abort);
     if Abort then ;
@@ -10983,6 +11054,23 @@ begin
     end;
   end;
 end;
+
+procedure TSourceEditorManagerBase.ShowCodeContextText(aSrcEdit: TSourceEditorInterface;
+  aSignatures: TStrings; aActive, aHighlightStart, aHighlightLen: integer);
+
+begin
+  if (aSrcEdit<>nil) and (aSrcEdit<>ActiveEditor) then exit;
+  CodeContextForm.ShowCodeContextText(aSrcEdit,aSignatures,aActive,aHighlightStart,aHighlightLen);
+end;
+
+
+procedure TSourceEditorManagerBase.InvalidateSymbols(aSrcEdit: TSourceEditorInterface);
+
+begin
+  if Assigned(FOnSymbolsInvalidated) then
+    FOnSymbolsInvalidated(aSrcEdit);
+end;
+
 
 procedure TSourceEditorManagerBase.InvalidateMarklings(
   aProducer: TSourceMarklingProducer; aFilename: string);

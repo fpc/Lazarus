@@ -86,6 +86,9 @@ type
     FSourceEditorTopIndex: integer;
     FBtnWidth: integer;
     fDestroying: boolean;
+    FPlainEditor: TSourceEditorInterface;
+    FPlainLine: integer;
+    FPlainStartX: integer;
     procedure CreateHints(const CodeContexts: TCodeContextInfo);
     procedure ClearMarksInHints;
     function GetHints(Index: integer): TCodeContextItem;
@@ -104,6 +107,9 @@ type
     constructor Create(TheOwner: TComponent); override;
     destructor Destroy; override;
     procedure UpdateHints;
+    // Show provider signatures for aEditor; aActive is marked from aHighlightStart (1-based) for aHighlightLen bytes
+    procedure SetPlainHints(aEditor: TSourceEditorInterface; aSignatures: TStrings;
+      aActive, aHighlightStart, aHighlightLen: integer);
     procedure Paint; override;
     property ProcNameCodeXYPos: TCodeXYPosition read FProcNameCodeXYPos;
     property ParamListBracketOpenCodeXYPos: TCodeXYPosition
@@ -118,6 +124,9 @@ var
   CodeContextFrm: TCodeContextFrm = nil;
 
 function ShowCodeContext(Code: TCodeBuffer): boolean;
+// Show signatures supplied by a language provider; hides the window when aSignatures is empty
+procedure ShowCodeContextText(aSrcEdit: TSourceEditorInterface; aSignatures: TStrings;
+  aActive, aHighlightStart, aHighlightLen: integer);
 
 implementation
 
@@ -150,6 +159,27 @@ begin
     CodeContexts.Free;
   end;
 end;
+
+procedure ShowCodeContextText(aSrcEdit: TSourceEditorInterface; aSignatures: TStrings;
+  aActive, aHighlightStart, aHighlightLen: integer);
+
+begin
+  if (aSrcEdit=nil) or (aSignatures=nil) or (aSignatures.Count=0) then begin
+    if CodeContextFrm<>nil then
+      CodeContextFrm.Hide;
+    exit;
+  end;
+  if CodeContextFrm = nil then
+    CodeContextFrm := TCodeContextFrm.Create(LazarusIDE.OwningComponent);
+  CodeContextFrm.DisableAlign;
+  try
+    CodeContextFrm.SetPlainHints(aSrcEdit,aSignatures,aActive,aHighlightStart,aHighlightLen);
+    CodeContextFrm.Visible := True;
+  finally
+    CodeContextFrm.EnableAlign;
+  end;
+end;
+
 
 { TCodeContextItem }
 
@@ -251,8 +281,54 @@ begin
   IdleConnected:=true;
 end;
 
+procedure TCodeContextFrm.SetPlainHints(aEditor: TSourceEditorInterface; aSignatures: TStrings;
+  aActive, aHighlightStart, aHighlightLen: integer);
+
+  // Escape the mark character of the hint painter
+  function Escape(const aText: string): string;
+
+  begin
+    Result:=StringReplace(aText,'\','\\',[rfReplaceAll]);
+  end;
+
+var
+  i: integer;
+  lItem: TCodeContextItem;
+  lText: string;
+
+begin
+  FillChar(FProcNameCodeXYPos,SizeOf(FProcNameCodeXYPos),0);
+  FillChar(FParamListBracketOpenCodeXYPos,SizeOf(FParamListBracketOpenCodeXYPos),0);
+  ClearHints;
+  FPlainEditor:=aEditor;
+  FPlainLine:=aEditor.CursorTextXY.Y;
+  FPlainStartX:=Length(aEditor.CurrentLineText);
+  for i:=aEditor.CursorTextXY.X-1 downto 1 do
+    if (i<=Length(aEditor.CurrentLineText)) and (aEditor.CurrentLineText[i]='(') then begin
+      FPlainStartX:=i;
+      break;
+    end;
+  for i:=0 to aSignatures.Count-1 do begin
+    lText:=aSignatures[i];
+    lItem:=TCodeContextItem.Create;
+    lItem.Code:=lText;
+    if (i=aActive) and (aHighlightStart>0) and (aHighlightLen>0) then
+      lItem.Hint:=Escape(Copy(lText,1,aHighlightStart-1))+'\b'
+        +Escape(Copy(lText,aHighlightStart,aHighlightLen))+'\*'
+        +Escape(Copy(lText,aHighlightStart+aHighlightLen,Length(lText)))
+    else
+      lItem.Hint:=Escape(lText);
+    FHints.Add(lItem);
+  end;
+  FLastParameterIndex:=-1;
+  CalculateHintsBounds;
+  Invalidate;
+end;
+
+
 procedure TCodeContextFrm.SetCodeContexts(const CodeContexts: TCodeContextInfo);
 begin
+  FPlainEditor:=nil;
   FillChar(FProcNameCodeXYPos,SizeOf(FProcNameCodeXYPos),0);
   FillChar(FParamListBracketOpenCodeXYPos,SizeOf(FParamListBracketOpenCodeXYPos),0);
 
@@ -293,7 +369,18 @@ var
   Item: TCodeContextItem;
 begin
   if not Visible then exit;
-  
+
+  if FPlainEditor<>nil then begin
+    SrcEdit:=nil;
+    if SourceEditorManagerIntf<>nil then
+      SrcEdit:=SourceEditorManagerIntf.ActiveEditor;
+    if (not Application.Active) or (SrcEdit<>FPlainEditor)
+    or (SrcEdit.TopLine<>FSourceEditorTopIndex)
+    or (SrcEdit.CursorTextXY.Y<>FPlainLine) or (SrcEdit.CursorTextXY.X<=FPlainStartX) then
+      Hide;
+    exit;
+  end;
+
   KeepOpen:=false;
   NewParameterIndex:=-1;
   try
