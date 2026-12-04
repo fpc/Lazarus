@@ -161,6 +161,7 @@ const
   ecFindOverloads           = ecFirstLazarus + 123;
   ecFindUsedUnitRefs        = ecFirstLazarus + 124;
   ecCompleteCodeInteractive = ecFirstLazarus + 125;
+  ecFormatSource            = ecFirstLazarus + 126;
 
   // file menu
   ecNew                     = ecFirstLazarus + 201;

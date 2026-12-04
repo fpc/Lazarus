@@ -3359,6 +3359,7 @@ resourcestring
   srkmecWordCompletion            = 'Word Completion';
   lisMenuCompleteCode             = 'Complete Code';
   lisMenuCompleteCodeInteractive  = 'Complete Code (with dialog)';
+  lisMenuFormatSource             = 'Format Source';
   lisUseUnit                      = 'Add Unit to Uses Section';
   lisMenuUseUnit                  = 'Add Unit to Uses Section ...';
   srkmecShowCodeContext           = 'Show Code Context';

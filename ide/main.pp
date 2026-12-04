@@ -291,6 +291,7 @@ type
     procedure mnuSourceEncloseBlockClicked(Sender: TObject);
     procedure mnuSourceEncloseInIFDEFClicked(Sender: TObject);
     procedure mnuSourceCompleteCodeInteractiveClicked(Sender: TObject);
+    procedure mnuSourceFormatSourceClicked(Sender: TObject);
     procedure mnuSourceUseUnitClicked(Sender: TObject);
     procedure mnuSourceSyntaxCheckClicked(Sender: TObject);
     procedure mnuSourceGuessUnclosedBlockClicked(Sender: TObject);
@@ -486,6 +487,8 @@ type
     procedure SrcNoteBookClickLink(Sender: TObject;
       {%H-}Button: TMouseButton; {%H-}Shift: TShiftstate; X, Y: Integer);
     procedure SrcNoteBookMouseLink(Sender: TObject; X, Y: Integer; var AllowMouseLink: Boolean);
+    // Passes a language provider symbol change to the Code Explorer
+    procedure SrcNotebookSymbolsInvalidated(Sender: TObject);
     procedure SrcNotebookDeleteLastJumPoint(Sender: TObject);
     procedure SrcNotebookEditorActived(Sender: TObject);
     procedure SrcNotebookEditorPlaceBookmark(Sender: TObject; var Mark: TSynEditMark);
@@ -963,6 +966,8 @@ type
     procedure DoFindDeclarationAtCursor;
     procedure DoFindDeclarationAtCaret(const LogCaretXY: TPoint);
     function DoFindRenameIdentifier(Rename: boolean): TModalResult;
+    // Format the active source editor, or its selection, with the formatter for its file
+    procedure DoFormatSource;
     function DoFindUsedUnitReferences: boolean;
     function DoShowAbstractMethods: TModalResult;
     function DoRemoveEmptyMethods: TModalResult;
@@ -2357,6 +2362,7 @@ begin
   SourceEditorManager.OnPopupMenu := @SrcNoteBookPopupMenu;
   SourceEditorManager.OnNoteBookCloseQuery := @SrcNoteBookCloseQuery;
   SourceEditorManager.OnPackageForSourceEditor := @PkgBoss.GetPackageOfSourceEditor;
+  SourceEditorManager.OnSymbolsInvalidated := @SrcNotebookSymbolsInvalidated;
   DebugBoss.ConnectSourceNotebookEvents;
 
   OnSearchResultsViewSelectionChanged := @SearchResultsViewSelectionChanged;
@@ -2856,6 +2862,7 @@ begin
     itmSourceEncloseBlock.OnClick:=@mnuSourceEncloseBlockClicked;
     itmSourceEncloseInIFDEF.OnClick:=@mnuSourceEncloseInIFDEFClicked;
     itmSourceCompleteCodeInteractive.OnClick:=@mnuSourceCompleteCodeInteractiveClicked;
+    itmSourceFormatSource.OnClick:=@mnuSourceFormatSourceClicked;
     itmSourceUseUnit.OnClick:=@mnuSourceUseUnitClicked;
     // CodeTool Checks
     itmSourceSyntaxCheck.OnClick := @mnuSourceSyntaxCheckClicked;
@@ -3104,6 +3111,7 @@ begin
     itmSourceEncloseBlock.Command:=GetIdeCmdRegToolBtn(ecSelectionEnclose);
     itmSourceEncloseInIFDEF.Command:=GetIdeCmdRegToolBtn(ecSelectionEncloseIFDEF);
     itmSourceCompleteCodeInteractive.Command:=GetIdeCmdRegToolBtn(ecCompleteCodeInteractive);
+    itmSourceFormatSource.Command:=GetIdeCmdRegToolBtn(ecFormatSource);
     itmSourceUseUnit.Command:=GetIdeCmdRegToolBtn(ecUseUnit);
 
     itmSourceSyntaxCheck.Command:=GetIdeCmdRegToolBtn(ecSyntaxCheck);
@@ -3745,6 +3753,7 @@ begin
   ecProjectInspector:         DoShowProjectInspector;
   ecExtToolFirst..ecExtToolLast: ExternalUserTools.DoRun(Command-ecExtToolFirst,false);
   ecSyntaxCheck:              DoCheckSyntax;
+  ecFormatSource:             DoFormatSource;
   ecGuessUnclosedBlock:       DoJumpToGuessedUnclosedBlock(true);
   {$IFDEF GuessMisplacedIfdef}
   ecGuessMisplacedIFDEF:      DoJumpToGuessedMisplacedIFDEF(true);
@@ -4234,6 +4243,8 @@ begin
   IDECommandList.FindIDECommand(ecUseUnit).Enabled := Editable;
 
   IDECommandList.FindIDECommand(ecInsertCVSAuthor).Enabled := Editable;
+  IDECommandList.FindIDECommand(ecFormatSource).Enabled := Editable
+    and (SourceEditorManager.FormatterFor(ASrcEdit)<>nil);
   IDECommandList.FindIDECommand(ecInsertCVSDate).Enabled := Editable;
   IDECommandList.FindIDECommand(ecInsertCVSHeader).Enabled := Editable;
   IDECommandList.FindIDECommand(ecInsertCVSID).Enabled := Editable;
@@ -10846,6 +10857,20 @@ begin
   {$IFDEF IDE_MEM_CHECK}CheckHeapWrtMemCnt('TMainIDE.DoFindDeclarationAtCaret B');{$ENDIF}
 end;
 
+procedure TMainIDE.DoFormatSource;
+
+var
+  lSrcEdit: TSourceEditor;
+  lFormatter: TSourceEditorFormatter;
+
+begin
+  lSrcEdit:=SourceEditorManager.ActiveEditor;
+  lFormatter:=SourceEditorManager.FormatterFor(lSrcEdit);
+  if (lFormatter=nil) or lSrcEdit.ReadOnly then exit;
+  lFormatter.FormatSource(lSrcEdit,lSrcEdit.SelectionAvailable);
+end;
+
+
 function TMainIDE.DoFindRenameIdentifier(Rename: boolean): TModalResult;
 
 var
@@ -12528,6 +12553,14 @@ begin
   debugln('');
   {$ENDIF}
 end;
+
+procedure TMainIDE.SrcNotebookSymbolsInvalidated(Sender: TObject);
+
+begin
+  if CodeExplorerView<>nil then
+    CodeExplorerView.ProviderSymbolsInvalidated(TSourceEditorInterface(Sender));
+end;
+
 
 procedure TMainIDE.SrcNoteBookMouseLink(Sender: TObject; X, Y: Integer;
   var AllowMouseLink: Boolean);
@@ -14320,6 +14353,13 @@ procedure TMainIDE.mnuSourceInsertCVSSourceClick(Sender: TObject);
 begin
   DoSourceEditorCommand(ecInsertCVSSource);
 end;
+
+procedure TMainIDE.mnuSourceFormatSourceClicked(Sender: TObject);
+
+begin
+  DoFormatSource;
+end;
+
 
 procedure TMainIDE.mnuSourceCompleteCodeInteractiveClicked(Sender: TObject);
 begin

@@ -332,8 +332,17 @@ type
     function ShowCodeContext(aSrcEdit: TSourceEditorInterface; aManual: boolean): TSourceEditorProviderResult; virtual;
     // Fill aSymbols with the symbols of the file; sprPending: the provider calls SourceEditorManagerIntf.InvalidateSymbols later
     function GetSymbols(aSrcEdit: TSourceEditorInterface; aSymbols: TSourceSymbolList): TSourceEditorProviderResult; virtual;
-    // Format the source or the selection
-    function FormatSource(aSrcEdit: TSourceEditorInterface; aSelectionOnly: boolean): TSourceEditorProviderResult; virtual;
+  end;
+
+  { TSourceEditorFormatter }
+
+  // Formats source files of the types it handles, for the Format Source command
+  TSourceEditorFormatter = class(TComponent)
+  public
+    // True if this formatter handles the file of aSrcEdit; must be cheap and without side effects
+    function HandlesEditor(aSrcEdit: TSourceEditorInterface): boolean; virtual; abstract;
+    // Format the source of aSrcEdit, or only its selection
+    procedure FormatSource(aSrcEdit: TSourceEditorInterface; aSelectionOnly: boolean); virtual; abstract;
   end;
 
   TSourceEditorStatusPanelInterface = class;
@@ -478,6 +487,7 @@ type
   TSourceEditorManagerInterface = class(TComponent)
   private
     FLanguageProviders: TFPList;
+    FFormatters: TFPList;
     function GetLanguageProviders(aIndex: integer): TSourceEditorLanguageProvider;
   protected
     function GetActiveSourceWindow: TSourceEditorWindowInterface; virtual; abstract;
@@ -579,6 +589,13 @@ type
     procedure InvalidateSymbols(aSrcEdit: TSourceEditorInterface); virtual; abstract;
     // Registered language providers
     property LanguageProviders[aIndex: integer]: TSourceEditorLanguageProvider read GetLanguageProviders;
+  public
+    // Add a formatter; formatters registered first are asked first
+    procedure RegisterFormatter(aFormatter: TSourceEditorFormatter);
+    // Remove a formatter
+    procedure UnregisterFormatter(aFormatter: TSourceEditorFormatter);
+    // The first formatter that handles the file of aSrcEdit, Nil if none
+    function FormatterFor(aSrcEdit: TSourceEditorInterface): TSourceEditorFormatter;
   end;
 
 
@@ -1261,14 +1278,6 @@ begin
 end;
 
 
-function TSourceEditorLanguageProvider.FormatSource(aSrcEdit: TSourceEditorInterface;
-  aSelectionOnly: boolean): TSourceEditorProviderResult;
-
-begin
-  Result:=sprNotHandled;
-end;
-
-
 { TSourceEditorManagerInterface }
 
 function TSourceEditorManagerInterface.GetLanguageProviders(aIndex: integer): TSourceEditorLanguageProvider;
@@ -1283,6 +1292,8 @@ destructor TSourceEditorManagerInterface.Destroy;
 begin
   FLanguageProviders.Free;
   FLanguageProviders:=nil;
+  FFormatters.Free;
+  FFormatters:=nil;
   inherited Destroy;
 end;
 
@@ -1327,6 +1338,39 @@ begin
   for i:=0 to LanguageProviderCount-1 do
     if LanguageProviders[i].HandlesEditor(aSrcEdit) then
       exit(LanguageProviders[i]);
+end;
+
+
+procedure TSourceEditorManagerInterface.RegisterFormatter(aFormatter: TSourceEditorFormatter);
+
+begin
+  if FFormatters=nil then
+    FFormatters:=TFPList.Create;
+  if FFormatters.IndexOf(aFormatter)<0 then
+    FFormatters.Add(aFormatter);
+end;
+
+
+procedure TSourceEditorManagerInterface.UnregisterFormatter(aFormatter: TSourceEditorFormatter);
+
+begin
+  if Assigned(FFormatters) then
+    FFormatters.Remove(aFormatter);
+end;
+
+
+function TSourceEditorManagerInterface.FormatterFor(aSrcEdit: TSourceEditorInterface): TSourceEditorFormatter;
+
+var
+  i: integer;
+
+begin
+  Result:=nil;
+  if (aSrcEdit=nil) or (FFormatters=nil) then
+    exit;
+  for i:=0 to FFormatters.Count-1 do
+    if TSourceEditorFormatter(FFormatters[i]).HandlesEditor(aSrcEdit) then
+      exit(TSourceEditorFormatter(FFormatters[i]));
 end;
 
 
