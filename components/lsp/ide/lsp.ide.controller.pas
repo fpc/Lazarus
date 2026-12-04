@@ -1,5 +1,5 @@
 {
-  LSP client IDE controller: language servers, document sync, diagnostics and LSP editor commands.
+  LSP client IDE controller: language servers, document sync, diagnostics and the requests behind the language provider.
   This file is part of the Lazarus Component Library (LCL).
   See the file COPYING.modifiedLGPL.txt, included in this distribution, for details about the license.
 }
@@ -11,10 +11,10 @@ interface
 
 uses
   Classes, SysUtils, Contnrs, ExtCtrls, Controls, Forms, Dialogs, Types, LCLType,
-  LazLoggerBase, FileUtil, LazFileUtils, SynEdit, SynEditKeyCmds, SynEditTypes, SynEditMouseCmds,
+  LazLoggerBase, FileUtil, LazFileUtils, SynEdit, SynEditTypes,
   SrcEditorIntf, LazIDEIntf, IDEMsgIntf, IDEExternToolIntf, IDECommands, IDEHelpIntf, MacroIntf, ProjectIntf,
   rpc.types, rpc.clienttool, lsp.types, lsp.transport, lsp.client.calls, lsp.document, lsp.client,
-  lsp.ide.config, lsp.ide.markup, lsp.ide.sync;
+  lsp.ide.config, lsp.ide.sync;
 
 const
   // SubTool of the diagnostic lines in the Messages window
@@ -24,9 +24,6 @@ const
 
 Type
   TLSPIDEController = class;
-
-  // Receives the document symbols of the active editor
-  TLSPSymbolsEvent = procedure(const aFileName : String; aSymbols : TLSPDocumentSymbolList) of object;
 
   { TLSPServerInstance }
 
@@ -79,6 +76,7 @@ Type
     NeedFullText : Boolean;
     LastChange : QWord;
     Diagnostics : TLSPDiagnosticArray;
+    DiagnosticsChanged : Boolean;
     Shadow : TLSPTextShadow;
     Sync : TLSPSyncPlugin;
     constructor Create;
@@ -102,15 +100,23 @@ Type
     FCompletionList : TLSPCompletionList;
     FActionsDone : Boolean;
     FActions : TLSPCodeActionArray;
-    FOnSymbols : TLSPSymbolsEvent;
+    FHoverCall : TLSPCall;
+    FHoverEditor : TSourceEditorInterface;
+    FHoverPos : TPoint;
+    FHoverAuto : Boolean;
+    FSignatureCall : TLSPCall;
+    FSignatureEditor : TSourceEditorInterface;
+    FReferencesWord : String;
+    FSymbolsWanted : Boolean;
     FSymbolsFile : String;
     FSymbolsVersion : Integer;
     FSymbolsPending : Boolean;
+    FSymbolsValid : Boolean;
+    FSymbols : TSourceSymbolList;
     procedure DoTimer(Sender : TObject);
     procedure DoEditorActivate(Sender : TObject);
     procedure DoLineEdit(Sender : TObject; aLinePos, aBytePos, aCount, aLineBrkCnt : Integer; const aText : String);
     procedure DoSyncDestroyed(Sender : TObject);
-    function DoMouseAction(aAction : TSynEditMouseAction; var aInfo : TSynEditMouseActionInfo) : Boolean;
     procedure DoServerProgress(Sender : TObject; const aToken, aKind, aTitle, aMessage : String; aPercentage : Integer);
     procedure DoCodeActionsReply(Sender : TLSPCall; const aActions : TLSPCodeActionArray; const aError : TRPCError);
     procedure DoSymbolsReply(Sender : TLSPCall; aSymbols : TLSPDocumentSymbolList; const aError : TRPCError);
@@ -119,8 +125,7 @@ Type
     procedure FlushDoc(aInfo : TLSPDocInfo);
     procedure UpdateStatusPanels;
     procedure CheckSymbols;
-    function EditorForControl(aControl : TObject) : TSourceEditorInterface;
-    procedure GotoDefinitionIn(aEditor : TSourceEditorInterface);
+    procedure ConvertSymbols(aServer : TLSPServerInstance; aLines : TStrings; aSource : TLSPDocumentSymbolList; aTarget : TSourceSymbolList);
     procedure DoDataAvailable(Sender : TObject);
     procedure DoEditorCreate(Sender : TObject);
     procedure DoEditorDestroy(Sender : TObject);
@@ -136,8 +141,6 @@ Type
     procedure DoServerInitialized(Sender : TLSPCall; const aResult : TLSPInitializeResult; const aError : TRPCError);
     procedure DoServerApplyEdit(Sender : TObject; const aLabel : String; const aEdit : TLSPWorkspaceEdit; var aApplied : Boolean; var aFailureReason : String);
     procedure DoDocGetText(Sender : TLSPDocument; out aText : String);
-    procedure DoEditorCommand(Sender : TObject; AfterProcessing : boolean; var Handled : boolean;
-      var Command : TSynEditorCommand; var AChar : TUTF8Char; Data : pointer; HandlerData : pointer);
     procedure DoLocationsReply(Sender : TLSPCall; const aLocations : TLSPLocationArray; const aError : TRPCError);
     procedure DoReferencesReply(Sender : TLSPCall; const aLocations : TLSPLocationArray; const aError : TRPCError);
     procedure DoRenameReply(Sender : TLSPCall; const aEdit : TLSPWorkspaceEdit; const aError : TRPCError);
@@ -157,17 +160,16 @@ Type
     procedure StopAllServers;
     procedure CheckServers;
     procedure FlushDocs(aForce : Boolean);
-    procedure UpdateMarkups(aInfo : TLSPDocInfo);
     procedure UpdateMessagesView;
     function EditorDoc(aEditor : TSourceEditorInterface; out aInfo : TLSPDocInfo) : Boolean;
     function CaretPosition(aEditor : TSourceEditorInterface; aInfo : TLSPDocInfo) : TLSPPosition;
+    function EditorPosition(aEditor : TSourceEditorInterface; aInfo : TLSPDocInfo; const aLogXY : TPoint) : TLSPPosition;
     function ToLSPCol(aServer : TLSPServerInstance; const aLine : String; aByteX : Integer) : Integer;
     function ToEditorCol(aServer : TLSPServerInstance; const aLine : String; aChar : Integer) : Integer;
     function ToEditorPoint(aServer : TLSPServerInstance; aLines : TStrings; const aPos : TLSPPosition) : TPoint;
     procedure JumpToLocation(aServer : TLSPServerInstance; const aLocation : TLSPLocation);
     function ApplyTextEdits(aServer : TLSPServerInstance; aEditor : TSourceEditorInterface; const aEdits : TLSPTextEditArray) : Integer;
     function ApplyWorkspaceEdit(aServer : TLSPServerInstance; const aEdit : TLSPWorkspaceEdit; out aMessage : String) : Boolean;
-    procedure ShowHintAtCaret(aEditor : TSourceEditorInterface; const aText : String);
     procedure ReportNoServer(aEditor : TSourceEditorInterface);
     procedure ReportError(const aError : TRPCError);
   public
@@ -183,20 +185,28 @@ Type
     procedure RestartServers;
     // True if a ready server handles the file of aEditor
     function HandlesEditor(aEditor : TSourceEditorInterface) : Boolean;
-    // Jump to the definition of the symbol at the caret of the active editor
-    procedure GotoDefinition;
+    // True if a ready server handles the file of aEditor and formats documents
+    function CanFormat(aEditor : TSourceEditorInterface) : Boolean;
+    // Jump to the definition of the symbol at the caret of aEditor
+    procedure GotoDefinitionIn(aEditor : TSourceEditorInterface);
     // Jump to the declaration of the symbol at the caret of the active editor
     procedure GotoDeclaration;
-    // List the references of the symbol at the caret in the Messages window
-    procedure FindReferences;
-    // Ask for a new name and rename the symbol at the caret in all files
-    procedure RenameSymbol;
-    // Format the active editor
-    procedure FormatDocument;
-    // Show hover information for the symbol at the caret
-    procedure ShowHover;
-    // Show the signature of the call at the caret
-    procedure ShowSignature;
+    // List the references of the symbol at the caret of aEditor in the Search Results window
+    procedure FindReferences(aEditor : TSourceEditorInterface);
+    // Ask for a new name and rename the symbol at the caret of aEditor in all files
+    procedure RenameSymbol(aEditor : TSourceEditorInterface);
+    // Format the document of aEditor
+    procedure FormatEditor(aEditor : TSourceEditorInterface);
+    // Request hover information for aLogXY in aEditor, shown with aEditor.ShowHintAt; False if no request was sent
+    function RequestHover(aEditor : TSourceEditorInterface; const aLogXY : TPoint; aAutoShown : Boolean) : Boolean;
+    // Request the signature of the call at the caret of aEditor, shown as code context; False if no request was sent
+    function RequestSignature(aEditor : TSourceEditorInterface) : Boolean;
+    // Fill aSymbols with the document symbols of aEditor; sprPending until they arrive
+    function GetSymbols(aEditor : TSourceEditorInterface; aSymbols : TSourceSymbolList) : TSourceEditorProviderResult;
+    // True if typing aChar at aLogX of aLine completes a completion trigger of the server of aEditor
+    function IsCompletionTrigger(aEditor : TSourceEditorInterface; const aLine : String; aLogX : Integer; const aChar : TUTF8Char) : Boolean;
+    // True if aChar is a signature help trigger of the server of aEditor
+    function IsSignatureTrigger(aEditor : TSourceEditorInterface; const aChar : TUTF8Char) : Boolean;
     // Request completion items at the caret of aEditor and wait up to aTimeout ms; False on timeout or error
     function GetCompletionItems(aEditor : TSourceEditorInterface; aTimeout : Integer; out aList : TLSPCompletionList; out aServer : TLSPServerInstance) : Boolean;
     // Convert an LSP position to a 1-based editor byte column and line using aEditor's text
@@ -207,91 +217,31 @@ Type
     function GetDiagnosticMark(aMsg : TMessageLine; out aMark : TMsgMark) : Boolean;
     // Apply the edit of a code action and execute its command, for the server handling aFileName
     procedure ExecuteCodeAction(const aFileName : String; const aAction : TLSPCodeAction);
-    // Request the document symbols of the active editor again
-    procedure RefreshSymbols;
-    // Open aFileName and put the caret at an LSP position
-    procedure JumpToPosition(const aFileName : String; const aPos : TLSPPosition);
     // Current configuration
     property Config : TLSPConfig Read FConfig;
-    // Called with the document symbols of the active editor when they change; Nil list if there is no server
-    property OnSymbols : TLSPSymbolsEvent Read FOnSymbols Write FOnSymbols;
   end;
 
 var
   LSPController : TLSPIDEController = Nil;
 
 // Execute handlers for the IDE commands
-procedure LSPCmdGotoDefinition(Sender : TObject);
 procedure LSPCmdGotoDeclaration(Sender : TObject);
-procedure LSPCmdFindReferences(Sender : TObject);
-procedure LSPCmdRename(Sender : TObject);
-procedure LSPCmdFormat(Sender : TObject);
-procedure LSPCmdHover(Sender : TObject);
-procedure LSPCmdSignature(Sender : TObject);
 procedure LSPCmdRestart(Sender : TObject);
 
 implementation
 
 uses
-  CodeCache, lsp.ide.strings;
+  CodeCache, SearchResultsIntf, lsp.ide.strings;
 
 const
   TimerInterval = 100;
   StopTimeout = 1500;
-
-procedure LSPCmdGotoDefinition(Sender: TObject);
-
-begin
-  if Assigned(LSPController) then
-    LSPController.GotoDefinition;
-end;
-
 
 procedure LSPCmdGotoDeclaration(Sender: TObject);
 
 begin
   if Assigned(LSPController) then
     LSPController.GotoDeclaration;
-end;
-
-
-procedure LSPCmdFindReferences(Sender: TObject);
-
-begin
-  if Assigned(LSPController) then
-    LSPController.FindReferences;
-end;
-
-
-procedure LSPCmdRename(Sender: TObject);
-
-begin
-  if Assigned(LSPController) then
-    LSPController.RenameSymbol;
-end;
-
-
-procedure LSPCmdFormat(Sender: TObject);
-
-begin
-  if Assigned(LSPController) then
-    LSPController.FormatDocument;
-end;
-
-
-procedure LSPCmdHover(Sender: TObject);
-
-begin
-  if Assigned(LSPController) then
-    LSPController.ShowHover;
-end;
-
-
-procedure LSPCmdSignature(Sender: TObject);
-
-begin
-  if Assigned(LSPController) then
-    LSPController.ShowSignature;
 end;
 
 
@@ -554,6 +504,7 @@ begin
   FTimer.Enabled:=False;
   FTimer.Interval:=TimerInterval;
   FTimer.OnTimer:=@DoTimer;
+  FSymbols:=TSourceSymbolList.Create;
   FHint:=THintWindowManager.Create;
 end;
 
@@ -563,6 +514,7 @@ destructor TLSPIDEController.Destroy;
 begin
   Done;
   FreeAndNil(FHint);
+  FreeAndNil(FSymbols);
   FreeAndNil(FDocs);
   FreeAndNil(FServers);
   FreeAndNil(FConfig);
@@ -631,7 +583,10 @@ begin
   if Assigned(FServers) then
     FServers.Clear;
   FSymbolsPending:=False;
+  FSymbolsValid:=False;
   FSymbolsFile:='';
+  FHoverCall:=Nil;
+  FSignatureCall:=Nil;
 end;
 
 
@@ -639,7 +594,8 @@ procedure TLSPIDEController.RestartServers;
 
 begin
   StopAllServers;
-  FMessagesDirty:=True;
+  if Assigned(IDEMessagesWindow) then
+    IDEMessagesWindow.ClearCustomMessages(SLSPMessagesView);
   AttachAllEditors;
 end;
 
@@ -765,13 +721,6 @@ begin
   if aEditor=Nil then
     exit;
   lFileName:=aEditor.FileName;
-  if (aEditor.EditorControl is TSynEdit) then
-    begin
-    TSynEdit(aEditor.EditorControl).UnregisterCommandHandler(@DoEditorCommand);
-    TSynEdit(aEditor.EditorControl).RegisterCommandHandler(@DoEditorCommand,Nil,[hcfInit]);
-    TSynEdit(aEditor.EditorControl).UnregisterMouseActionExecHandler(@DoMouseAction);
-    TSynEdit(aEditor.EditorControl).RegisterMouseActionExecHandler(@DoMouseAction);
-    end;
   if (lFileName='') or not FilenameIsAbsolute(lFileName) then
     exit;
   if Assigned(FindDoc(lFileName)) then
@@ -869,8 +818,8 @@ begin
     exit;
   if Assigned(lInfo.Server) and Assigned(lInfo.Server.Client) then
     lInfo.Server.Client.Documents.Remove(lInfo.URI);
-  if Length(lInfo.Diagnostics)>0 then
-    FMessagesDirty:=True;
+  if (Length(lInfo.Diagnostics)>0) and Assigned(IDEMessagesWindow) then
+    IDEMessagesWindow.ClearCustomMessages(SLSPMessagesView,lInfo.FileName);
   FDocs.Remove(lInfo);
 end;
 
@@ -1067,7 +1016,7 @@ begin
   lFull:=aInfo.NeedFullText or (aInfo.Sync=Nil);
   if not lFull and aInfo.Doc.IsOpen then
     begin
-    lFull:=not aInfo.Shadow.SameAs(aInfo.Sync.Lines,True);
+    lFull:=not aInfo.Shadow.SameAs(aInfo.Sync.Lines);
     if lFull and aInfo.Doc.HasPendingChanges then
       DebugLn(['LSP: incremental changes of ',aInfo.FileName,' do not match the editor, sending the full text']);
     end;
@@ -1167,7 +1116,7 @@ begin
   if lInfo=Nil then
     exit;
   lInfo.Diagnostics:=aDiagnostics;
-  UpdateMarkups(lInfo);
+  lInfo.DiagnosticsChanged:=True;
   FMessagesDirty:=True;
 end;
 
@@ -1240,92 +1189,28 @@ end;
 
 function TLSPIDEController.CaretPosition(aEditor: TSourceEditorInterface; aInfo: TLSPDocInfo): TLSPPosition;
 
-var
-  lCaret : TPoint;
-  lLine : String;
-
 begin
-  lCaret:=aEditor.CursorTextXY;
-  if (lCaret.Y>=1) and (lCaret.Y<=aEditor.LineCount) then
-    lLine:=aEditor.Lines[lCaret.Y-1]
-  else
-    lLine:='';
-  Result:=TLSPPosition.Create(lCaret.Y-1,ToLSPCol(aInfo.Server,lLine,lCaret.X));
+  Result:=EditorPosition(aEditor,aInfo,aEditor.CursorTextXY);
 end;
 
 
-procedure TLSPIDEController.UpdateMarkups(aInfo: TLSPDocInfo);
+function TLSPIDEController.EditorPosition(aEditor: TSourceEditorInterface; aInfo: TLSPDocInfo; const aLogXY: TPoint): TLSPPosition;
 
 var
-  lEditor : TSourceEditorInterface;
-  lSpans : TLSPMarkSpanArray;
-  lCount,I,lLine : Integer;
-  lDiag : TLSPDiagnostic;
-  lStart,lEnd : TPoint;
-  lLines : TStrings;
-
-  // Add a span for one editor line
-  procedure AddSpan(aLine, aStartX, aEndX : Integer);
-
-  var
-    lLen : Integer;
-
-  begin
-    if (aLine<1) or (aLine>lLines.Count) then
-      exit;
-    lLen:=Length(lLines[aLine-1]);
-    if aEndX<=aStartX then
-      begin
-      if aStartX>lLen then
-        aStartX:=lLen;
-      if aStartX<1 then
-        aStartX:=1;
-      aEndX:=aStartX+1;
-      end;
-    if lCount>=Length(lSpans) then
-      SetLength(lSpans,lCount*2+4);
-    lSpans[lCount].Line:=aLine;
-    lSpans[lCount].StartX:=aStartX;
-    lSpans[lCount].EndX:=aEndX;
-    lSpans[lCount].Severity:=lDiag.Severity;
-    lSpans[lCount].Message:=lDiag.Message;
-    Inc(lCount);
-  end;
+  lLine : String;
 
 begin
-  For I:=0 to SourceEditorManagerIntf.SourceEditorCount-1 do
-    begin
-    lEditor:=SourceEditorManagerIntf.SourceEditors[I];
-    if (CompareFilenames(lEditor.FileName,aInfo.FileName)<>0) or not (lEditor.EditorControl is TSynEdit) then
-      continue;
-    lLines:=lEditor.Lines;
-    lSpans:=[];
-    lCount:=0;
-    for lDiag in aInfo.Diagnostics do
-      begin
-      lStart:=ToEditorPoint(aInfo.Server,lLines,lDiag.Range.StartPos);
-      lEnd:=ToEditorPoint(aInfo.Server,lLines,lDiag.Range.EndPos);
-      if lEnd.Y<=lStart.Y then
-        AddSpan(lStart.Y,lStart.X,lEnd.X)
-      else
-        begin
-        AddSpan(lStart.Y,lStart.X,Length(lLines[lStart.Y-1])+1);
-        For lLine:=lStart.Y+1 to lEnd.Y-1 do
-          AddSpan(lLine,1,Length(lLines[lLine-1])+1);
-        if lEnd.X>1 then
-          AddSpan(lEnd.Y,1,lEnd.X);
-        end;
-      end;
-    SetLength(lSpans,lCount);
-    GetDiagnosticMarkup(TSynEdit(lEditor.EditorControl)).SetSpans(lSpans);
-    end;
+  if (aLogXY.Y>=1) and (aLogXY.Y<=aEditor.LineCount) then
+    lLine:=aEditor.Lines[aLogXY.Y-1]
+  else
+    lLine:='';
+  Result:=TLSPPosition.Create(aLogXY.Y-1,ToLSPCol(aInfo.Server,lLine,aLogXY.X));
 end;
 
 
 procedure TLSPIDEController.UpdateMessagesView;
 
 var
-  lView : TExtToolView;
   I : Integer;
   lInfo : TLSPDocInfo;
   lDiag : TLSPDiagnostic;
@@ -1339,14 +1224,13 @@ begin
   FMessagesDirty:=False;
   if IDEMessagesWindow=Nil then
     exit;
-  lView:=IDEMessagesWindow.GetView(SLSPMessagesView,False);
-  if Assigned(lView) then
-    IDEMessagesWindow.DeleteView(lView);
   For I:=0 to FDocs.Count-1 do
     begin
     lInfo:=TLSPDocInfo(FDocs[I]);
-    if Length(lInfo.Diagnostics)=0 then
+    if not lInfo.DiagnosticsChanged then
       continue;
+    lInfo.DiagnosticsChanged:=False;
+    IDEMessagesWindow.ClearCustomMessages(SLSPMessagesView,lInfo.FileName);
     lEditor:=SourceEditorManagerIntf.SourceEditorIntfWithFilename(lInfo.FileName);
     lIdx:=0;
     for lDiag in lInfo.Diagnostics do
@@ -1395,6 +1279,20 @@ begin
 end;
 
 
+function TLSPIDEController.CanFormat(aEditor: TSourceEditorInterface): Boolean;
+
+var
+  lInfo : TLSPDocInfo;
+
+begin
+  lInfo:=Nil;
+  if Assigned(aEditor) then
+    lInfo:=FindDoc(aEditor.FileName);
+  Result:=Assigned(lInfo) and Assigned(lInfo.Server) and lInfo.Server.Ready
+          and lInfo.Server.Client.InitializeResult.Capabilities.Formatting;
+end;
+
+
 procedure TLSPIDEController.ReportNoServer(aEditor: TSourceEditorInterface);
 
 var
@@ -1415,24 +1313,6 @@ begin
   if aError.Code=RPCErrRequestCancelled then
     exit;
   AddIDEMessage(mluError,Format(SLSPRequestFailed,[aError.Message]),'',0,0,SLSPMessagesView);
-end;
-
-
-procedure TLSPIDEController.DoEditorCommand(Sender: TObject; AfterProcessing: boolean; var Handled: boolean;
-  var Command: TSynEditorCommand; var AChar: TUTF8Char; Data: pointer; HandlerData: pointer);
-
-var
-  lEditor : TSourceEditorInterface;
-
-begin
-  if Handled or (Command<>ecFindDeclaration) then
-    exit;
-  lEditor:=SourceEditorManagerIntf.ActiveEditor;
-  if (lEditor=Nil) or (lEditor.EditorControl<>Sender) or not HandlesEditor(lEditor) then
-    exit;
-  Handled:=True;
-  Command:=ecNone;
-  GotoDefinition;
 end;
 
 
@@ -1478,13 +1358,6 @@ begin
 end;
 
 
-procedure TLSPIDEController.GotoDefinition;
-
-begin
-  GotoDefinitionIn(SourceEditorManagerIntf.ActiveEditor);
-end;
-
-
 procedure TLSPIDEController.GotoDefinitionIn(aEditor: TSourceEditorInterface);
 
 var
@@ -1526,12 +1399,12 @@ procedure TLSPIDEController.DoReferencesReply(Sender: TLSPCall; const aLocations
 
 var
   lServer : TLSPServerInstance;
-  lView : TExtToolView;
   lLoc : TLSPLocation;
   lFileName,lText : String;
   lEditor : TSourceEditorInterface;
   lLines : TStringList;
-  lPos : TPoint;
+  lPos,lEnd : TPoint;
+  lPage : Integer;
 
 begin
   if aError.IsError then
@@ -1540,12 +1413,12 @@ begin
     exit;
     end;
   lServer:=ServerForClient(Sender.Client);
-  if (lServer=Nil) or (IDEMessagesWindow=Nil) then
+  if (lServer=Nil) or (IDESearchResults=Nil) then
     exit;
-  lView:=IDEMessagesWindow.GetView(SLSPReferencesView,False);
-  if Assigned(lView) then
-    IDEMessagesWindow.DeleteView(lView);
-  IDEMessagesWindow.AddCustomMessage(mluImportant,Format(SLSPReferencesFound,[Length(aLocations)]),'',0,0,SLSPReferencesView);
+  lPage:=IDESearchResults.AddSearch(FReferencesWord);
+  if lPage<0 then
+    exit;
+  IDESearchResults.BeginUpdate(lPage);
   lLines:=TStringList.Create;
   try
     for lLoc in aLocations do
@@ -1558,32 +1431,38 @@ begin
       else if FileExists(lFileName) then
         lLines.LoadFromFile(lFileName);
       lPos:=ToEditorPoint(lServer,lLines,lLoc.Range.StartPos);
+      lEnd:=ToEditorPoint(lServer,lLines,lLoc.Range.EndPos);
       if (lPos.Y>=1) and (lPos.Y<=lLines.Count) then
-        lText:=Trim(lLines[lPos.Y-1])
+        lText:=lLines[lPos.Y-1]
       else
         lText:='';
-      IDEMessagesWindow.AddCustomMessage(mluImportant,lText,lFileName,lPos.Y,lPos.X,SLSPReferencesView);
+      if (lEnd.Y<>lPos.Y) or (lEnd.X<lPos.X) then
+        lEnd:=Point(lPos.X,lPos.Y);
+      IDESearchResults.AddMatch(lPage,lFileName,lPos,lEnd,lText,lPos.X,lEnd.X-lPos.X);
       end;
   finally
     lLines.Free;
+    IDESearchResults.EndUpdate(lPage,Format(SLSPReferencesCaption,[FReferencesWord,Length(aLocations)]));
   end;
+  IDESearchResults.Show;
 end;
 
 
-procedure TLSPIDEController.FindReferences;
+procedure TLSPIDEController.FindReferences(aEditor : TSourceEditorInterface);
 
 var
-  lEditor : TSourceEditorInterface;
   lInfo : TLSPDocInfo;
 
 begin
-  lEditor:=SourceEditorManagerIntf.ActiveEditor;
-  if not EditorDoc(lEditor,lInfo) then
+  if not EditorDoc(aEditor,lInfo) then
     begin
-    ReportNoServer(lEditor);
+    ReportNoServer(aEditor);
     exit;
     end;
-  lInfo.Server.Client.References(lInfo.URI,CaretPosition(lEditor,lInfo),True,@DoReferencesReply);
+  FReferencesWord:='';
+  if aEditor.EditorControl is TSynEdit then
+    FReferencesWord:=TSynEdit(aEditor.EditorControl).GetWordAtRowCol(aEditor.CursorTextXY);
+  lInfo.Server.Client.References(lInfo.URI,CaretPosition(aEditor,lInfo),True,@DoReferencesReply);
 end;
 
 
@@ -1688,7 +1567,7 @@ begin
 end;
 
 
-procedure TLSPIDEController.RenameSymbol;
+procedure TLSPIDEController.RenameSymbol(aEditor : TSourceEditorInterface);
 
 var
   lEditor : TSourceEditorInterface;
@@ -1697,7 +1576,7 @@ var
   lPos : TLSPPosition;
 
 begin
-  lEditor:=SourceEditorManagerIntf.ActiveEditor;
+  lEditor:=aEditor;
   if not EditorDoc(lEditor,lInfo) then
     begin
     ReportNoServer(lEditor);
@@ -1732,7 +1611,7 @@ begin
 end;
 
 
-procedure TLSPIDEController.FormatDocument;
+procedure TLSPIDEController.FormatEditor(aEditor : TSourceEditorInterface);
 
 var
   lEditor : TSourceEditorInterface;
@@ -1741,7 +1620,7 @@ var
   lSpaces : Boolean;
 
 begin
-  lEditor:=SourceEditorManagerIntf.ActiveEditor;
+  lEditor:=aEditor;
   if not EditorDoc(lEditor,lInfo) then
     begin
     ReportNoServer(lEditor);
@@ -1758,128 +1637,170 @@ begin
 end;
 
 
-procedure TLSPIDEController.ShowHintAtCaret(aEditor: TSourceEditorInterface; const aText: String);
-
-var
-  lPoint : TPoint;
-
-begin
-  if (aEditor=Nil) or (aText='') then
-    exit;
-  lPoint:=aEditor.ScreenToPixelPosition(aEditor.CursorScreenXY);
-  if aEditor.EditorControl is TSynEdit then
-    Inc(lPoint.Y,TSynEdit(aEditor.EditorControl).LineHeight);
-  lPoint:=aEditor.EditorControl.ClientToScreen(lPoint);
-  FHint.HideHint;
-  FHint.ShowHint(lPoint,aText,False);
-end;
-
-
 procedure TLSPIDEController.DoHoverReply(Sender: TLSPCall; const aHover: TLSPHover; aFound: Boolean; const aError: TRPCError);
 
 var
-  lEditor : TSourceEditorInterface;
   lText : String;
 
 begin
+  if Sender<>FHoverCall then
+    exit;
+  FHoverCall:=Nil;
   if aError.IsError then
     begin
-    ReportError(aError);
+    if not FHoverAuto then
+      ReportError(aError);
     exit;
     end;
-  lEditor:=SourceEditorManagerIntf.ActiveEditor;
-  if (lEditor=Nil) or (CompareFilenames(lEditor.FileName,LSPURIToFileName(Sender.URI))<>0) then
+  if (FHoverEditor=Nil) or (FHoverEditor<>SourceEditorManagerIntf.ActiveEditor) then
     exit;
+  lText:='';
   if aFound then
     begin
     lText:=aHover.Contents.Value;
     if aHover.Contents.Kind=mkMarkdown then
       lText:=MarkdownToPlain(lText);
-    end
-  else
-    lText:='';
-  if (lText='') and (lEditor.EditorControl is TSynEdit) then
-    begin
-    lText:=GetDiagnosticMarkup(TSynEdit(lEditor.EditorControl)).MessageAt(lEditor.CursorTextXY.Y,lEditor.CursorTextXY.X);
-    if lText='' then
-      lText:=SLSPNoResult;
     end;
-  ShowHintAtCaret(lEditor,lText);
+  if lText='' then
+    begin
+    if FHoverAuto then
+      exit;
+    lText:=SLSPNoResult;
+    end;
+  FHoverEditor.ShowHintAt(FHoverPos,'',lText,FHoverAuto);
 end;
 
 
-procedure TLSPIDEController.ShowHover;
+function TLSPIDEController.RequestHover(aEditor: TSourceEditorInterface; const aLogXY: TPoint; aAutoShown: Boolean): Boolean;
 
 var
-  lEditor : TSourceEditorInterface;
   lInfo : TLSPDocInfo;
 
 begin
-  lEditor:=SourceEditorManagerIntf.ActiveEditor;
-  if not EditorDoc(lEditor,lInfo) then
-    begin
-    ReportNoServer(lEditor);
+  Result:=False;
+  if not EditorDoc(aEditor,lInfo) or not lInfo.Server.Client.InitializeResult.Capabilities.Hover then
     exit;
-    end;
-  lInfo.Server.Client.Hover(lInfo.URI,CaretPosition(lEditor,lInfo),@DoHoverReply);
+  if Assigned(FHoverCall) then
+    lInfo.Server.Client.CancelCall(FHoverCall);
+  FHoverEditor:=aEditor;
+  FHoverPos:=aLogXY;
+  FHoverAuto:=aAutoShown;
+  FHoverCall:=lInfo.Server.Client.Hover(lInfo.URI,EditorPosition(aEditor,lInfo,aLogXY),@DoHoverReply);
+  Result:=Assigned(FHoverCall);
 end;
 
 
 procedure TLSPIDEController.DoSignatureReply(Sender: TLSPCall; const aHelp: TLSPSignatureHelp; const aError: TRPCError);
 
 var
-  lEditor : TSourceEditorInterface;
-  lText : String;
   lSig : TLSPSignatureInformation;
-  lActive,I : Integer;
+  lList : TStringList;
+  lActive,lParam,lStart,lLen,I : Integer;
 
 begin
-  if aError.IsError then
+  if Sender<>FSignatureCall then
+    exit;
+  FSignatureCall:=Nil;
+  if (FSignatureEditor=Nil) or (FSignatureEditor<>SourceEditorManagerIntf.ActiveEditor) then
+    exit;
+  if aError.IsError or (Length(aHelp.Signatures)=0) then
     begin
-    ReportError(aError);
+    SourceEditorManagerIntf.ShowCodeContextText(FSignatureEditor,Nil,0,0,0);
     exit;
     end;
-  lEditor:=SourceEditorManagerIntf.ActiveEditor;
-  if (lEditor=Nil) or (Length(aHelp.Signatures)=0) then
-    exit;
-  lText:='';
-  For I:=0 to Length(aHelp.Signatures)-1 do
-    begin
-    lSig:=aHelp.Signatures[I];
-    if lText<>'' then
-      lText:=lText+LineEnding;
-    if I=aHelp.ActiveSignature then
-      lText:=lText+'> '
-    else
-      lText:=lText+'  ';
-    lText:=lText+lSig.Caption;
-    if I=aHelp.ActiveSignature then
+  lActive:=aHelp.ActiveSignature;
+  if (lActive<0) or (lActive>=Length(aHelp.Signatures)) then
+    lActive:=0;
+  lStart:=0;
+  lLen:=0;
+  lList:=TStringList.Create;
+  try
+    For I:=0 to Length(aHelp.Signatures)-1 do
       begin
-      lActive:=lSig.ActiveParameter;
-      if lActive<0 then
-        lActive:=aHelp.ActiveParameter;
-      if (lActive>=0) and (lActive<Length(lSig.Parameters)) then
-        lText:=lText+'   ['+lSig.Parameters[lActive].Caption+']';
+      lSig:=aHelp.Signatures[I];
+      lList.Add(lSig.Caption);
+      if I<>lActive then
+        continue;
+      lParam:=lSig.ActiveParameter;
+      if lParam<0 then
+        lParam:=aHelp.ActiveParameter;
+      if (lParam>=0) and (lParam<Length(lSig.Parameters)) and (lSig.Parameters[lParam].Caption<>'') then
+        begin
+        lStart:=Pos(lSig.Parameters[lParam].Caption,lSig.Caption);
+        if lStart>0 then
+          lLen:=Length(lSig.Parameters[lParam].Caption);
+        end;
       end;
-    end;
-  ShowHintAtCaret(lEditor,lText);
+    SourceEditorManagerIntf.ShowCodeContextText(FSignatureEditor,lList,lActive,lStart,lLen);
+  finally
+    lList.Free;
+  end;
 end;
 
 
-procedure TLSPIDEController.ShowSignature;
+function TLSPIDEController.RequestSignature(aEditor: TSourceEditorInterface): Boolean;
 
 var
-  lEditor : TSourceEditorInterface;
   lInfo : TLSPDocInfo;
 
 begin
-  lEditor:=SourceEditorManagerIntf.ActiveEditor;
-  if not EditorDoc(lEditor,lInfo) then
-    begin
-    ReportNoServer(lEditor);
+  Result:=False;
+  if not EditorDoc(aEditor,lInfo) or not lInfo.Server.Client.InitializeResult.Capabilities.SignatureHelp then
     exit;
+  if Assigned(FSignatureCall) then
+    lInfo.Server.Client.CancelCall(FSignatureCall);
+  FSignatureEditor:=aEditor;
+  FSignatureCall:=lInfo.Server.Client.SignatureHelp(lInfo.URI,CaretPosition(aEditor,lInfo),@DoSignatureReply);
+  Result:=Assigned(FSignatureCall);
+end;
+
+
+// True if aChar is the last character of one of aTriggers and the characters before it in aLine match
+function MatchesTrigger(const aTriggers : TStringArray; const aLine : String; aLogX : Integer; const aChar : TUTF8Char) : Boolean;
+
+var
+  lTrigger,lBefore : String;
+
+begin
+  Result:=False;
+  for lTrigger in aTriggers do
+    begin
+    if (Length(lTrigger)<Length(aChar)) or (Copy(lTrigger,Length(lTrigger)-Length(aChar)+1,Length(aChar))<>aChar) then
+      continue;
+    lBefore:=Copy(lTrigger,1,Length(lTrigger)-Length(aChar));
+    if (lBefore='') or ((aLogX>Length(lBefore)) and (Copy(aLine,aLogX-Length(lBefore),Length(lBefore))=lBefore)) then
+      exit(True);
     end;
-  lInfo.Server.Client.SignatureHelp(lInfo.URI,CaretPosition(lEditor,lInfo),@DoSignatureReply);
+end;
+
+
+function TLSPIDEController.IsCompletionTrigger(aEditor: TSourceEditorInterface; const aLine: String; aLogX: Integer;
+  const aChar: TUTF8Char): Boolean;
+
+var
+  lInfo : TLSPDocInfo;
+
+begin
+  Result:=False;
+  if not HandlesEditor(aEditor) then
+    exit;
+  lInfo:=FindDoc(aEditor.FileName);
+  Result:=MatchesTrigger(lInfo.Server.Client.InitializeResult.Capabilities.CompletionTriggerCharacters,aLine,aLogX,aChar);
+end;
+
+
+function TLSPIDEController.IsSignatureTrigger(aEditor: TSourceEditorInterface; const aChar: TUTF8Char): Boolean;
+
+var
+  lInfo : TLSPDocInfo;
+
+begin
+  Result:=False;
+  if not HandlesEditor(aEditor) then
+    exit;
+  lInfo:=FindDoc(aEditor.FileName);
+  with lInfo.Server.Client.InitializeResult.Capabilities do
+    Result:=MatchesTrigger(SignatureTriggerCharacters,'',1,aChar) or MatchesTrigger(SignatureRetriggerCharacters,'',1,aChar);
 end;
 
 
@@ -1935,42 +1856,6 @@ begin
   finally
     FInCompletion:=False;
   end;
-end;
-
-
-function TLSPIDEController.EditorForControl(aControl: TObject): TSourceEditorInterface;
-
-var
-  I : Integer;
-
-begin
-  For I:=0 to SourceEditorManagerIntf.SourceEditorCount-1 do
-    begin
-    Result:=SourceEditorManagerIntf.SourceEditors[I];
-    if Result.EditorControl=aControl then
-      exit;
-    end;
-  Result:=Nil;
-end;
-
-
-function TLSPIDEController.DoMouseAction(aAction: TSynEditMouseAction; var aInfo: TSynEditMouseActionInfo): Boolean;
-
-var
-  lEditor : TSourceEditorInterface;
-  lSynEdit : TSynEdit;
-
-begin
-  Result:=False;
-  if (aAction.Command<>emcMouseLink) or not (aInfo.Sender is TSynEdit) then
-    exit;
-  lSynEdit:=TSynEdit(aInfo.Sender);
-  lEditor:=EditorForControl(lSynEdit);
-  if not HandlesEditor(lEditor) then
-    exit;
-  lSynEdit.LogicalCaretXY:=lSynEdit.PixelsToLogicalPos(Point(aInfo.MouseX,aInfo.MouseY));
-  GotoDefinitionIn(lEditor);
-  Result:=True;
 end;
 
 
@@ -2187,15 +2072,7 @@ procedure TLSPIDEController.DoEditorActivate(Sender: TObject);
 
 begin
   FSymbolsFile:='';
-end;
-
-
-procedure TLSPIDEController.RefreshSymbols;
-
-begin
-  FSymbolsFile:='';
-  FSymbolsPending:=False;
-  CheckSymbols;
+  FSymbolsValid:=False;
 end;
 
 
@@ -2204,71 +2081,105 @@ procedure TLSPIDEController.CheckSymbols;
 var
   lEditor : TSourceEditorInterface;
   lInfo : TLSPDocInfo;
-  lFileName : String;
 
 begin
-  if not Assigned(FOnSymbols) or FSymbolsPending then
+  if not FSymbolsWanted or FSymbolsPending then
     exit;
   lEditor:=SourceEditorManagerIntf.ActiveEditor;
-  lInfo:=Nil;
-  lFileName:='';
-  if Assigned(lEditor) then
-    begin
-    lFileName:=lEditor.FileName;
-    lInfo:=FindDoc(lFileName);
-    end;
-  if (lInfo=Nil) or (lInfo.Server=Nil) or not lInfo.Server.Ready or not lInfo.Doc.IsOpen
+  if not EditorDoc(lEditor,lInfo) or not lInfo.Doc.IsOpen or lInfo.Dirty
      or not lInfo.Server.Client.InitializeResult.Capabilities.DocumentSymbol then
-    begin
-    if FSymbolsFile<>#0+lFileName then
-      begin
-      FSymbolsFile:=#0+lFileName;
-      FOnSymbols(lFileName,Nil);
-      end;
     exit;
-    end;
-  if lInfo.Dirty then
+  if FSymbolsValid and (CompareFilenames(FSymbolsFile,lInfo.FileName)=0) and (FSymbolsVersion=lInfo.Doc.Version) then
     exit;
-  if (CompareFilenames(FSymbolsFile,lFileName)=0) and (FSymbolsVersion=lInfo.Doc.Version) then
-    exit;
-  FSymbolsFile:=lFileName;
+  FSymbolsFile:=lInfo.FileName;
   FSymbolsVersion:=lInfo.Doc.Version;
+  FSymbolsValid:=False;
   FSymbolsPending:=Assigned(lInfo.Server.Client.DocumentSymbols(lInfo.URI,@DoSymbolsReply));
+end;
+
+
+procedure TLSPIDEController.ConvertSymbols(aServer: TLSPServerInstance; aLines: TStrings; aSource: TLSPDocumentSymbolList;
+  aTarget: TSourceSymbolList);
+
+var
+  I : Integer;
+  lSymbol : TLSPDocumentSymbol;
+  lTarget : TSourceSymbol;
+  lKind : TSourceSymbolKind;
+
+begin
+  For I:=0 to aSource.Count-1 do
+    begin
+    lSymbol:=aSource[I];
+    if (lSymbol.Kind>=Ord(Low(TSourceSymbolKind))) and (lSymbol.Kind<=Ord(High(TSourceSymbolKind))) then
+      lKind:=TSourceSymbolKind(lSymbol.Kind)
+    else
+      lKind:=sskUnknown;
+    lTarget:=aTarget.Add(lSymbol.Name,lKind);
+    lTarget.Detail:=lSymbol.Detail;
+    lTarget.StartPos:=ToEditorPoint(aServer,aLines,lSymbol.Range.StartPos);
+    lTarget.EndPos:=ToEditorPoint(aServer,aLines,lSymbol.Range.EndPos);
+    lTarget.SelectionPos:=ToEditorPoint(aServer,aLines,lSymbol.SelectionRange.StartPos);
+    if lSymbol.Children.Count>0 then
+      ConvertSymbols(aServer,aLines,lSymbol.Children,lTarget.Children);
+    end;
 end;
 
 
 procedure TLSPIDEController.DoSymbolsReply(Sender: TLSPCall; aSymbols: TLSPDocumentSymbolList; const aError: TRPCError);
 
 var
-  lFileName : String;
+  lInfo : TLSPDocInfo;
+  lEditor : TSourceEditorInterface;
 
 begin
   FSymbolsPending:=False;
-  lFileName:=LSPURIToFileName(Sender.URI);
-  if not Assigned(FOnSymbols) or (CompareFilenames(lFileName,FSymbolsFile)<>0) then
+  lInfo:=FindDocByURI(Sender.URI);
+  if (lInfo=Nil) or (CompareFilenames(lInfo.FileName,FSymbolsFile)<>0) then
     exit;
-  if aError.IsError then
-    FOnSymbols(lFileName,Nil)
-  else
-    FOnSymbols(lFileName,aSymbols);
+  FSymbols.Clear;
+  lEditor:=SourceEditorManagerIntf.SourceEditorIntfWithFilename(lInfo.FileName);
+  if aError.IsSuccess and Assigned(aSymbols) and Assigned(lEditor) then
+    ConvertSymbols(lInfo.Server,lEditor.Lines,aSymbols,FSymbols);
+  FSymbolsValid:=True;
+  if Assigned(lEditor) then
+    SourceEditorManagerIntf.InvalidateSymbols(lEditor);
 end;
 
 
-procedure TLSPIDEController.JumpToPosition(const aFileName: String; const aPos: TLSPPosition);
+// Add copies of aSource and their children to aTarget
+procedure CopySymbols(aSource, aTarget : TSourceSymbolList);
 
 var
-  lInfo : TLSPDocInfo;
-  lLocation : TLSPLocation;
+  I : Integer;
+  lSource,lTarget : TSourceSymbol;
 
 begin
-  lInfo:=FindDoc(aFileName);
-  if (lInfo=Nil) or (lInfo.Server=Nil) then
-    exit;
-  lLocation:=Default(TLSPLocation);
-  lLocation.URI:=lInfo.URI;
-  lLocation.Range.StartPos:=aPos;
-  lLocation.Range.EndPos:=aPos;
-  JumpToLocation(lInfo.Server,lLocation);
+  For I:=0 to aSource.Count-1 do
+    begin
+    lSource:=aSource[I];
+    lTarget:=aTarget.Add(lSource.Name,lSource.Kind);
+    lTarget.Detail:=lSource.Detail;
+    lTarget.StartPos:=lSource.StartPos;
+    lTarget.EndPos:=lSource.EndPos;
+    lTarget.SelectionPos:=lSource.SelectionPos;
+    if lSource.HasChildren then
+      CopySymbols(lSource.Children,lTarget.Children);
+    end;
+end;
+
+
+function TLSPIDEController.GetSymbols(aEditor: TSourceEditorInterface; aSymbols: TSourceSymbolList): TSourceEditorProviderResult;
+
+begin
+  FSymbolsWanted:=True;
+  if FSymbolsValid and Assigned(aEditor) and (CompareFilenames(FSymbolsFile,aEditor.FileName)=0) then
+    begin
+    CopySymbols(FSymbols,aSymbols);
+    exit(sprHandled);
+    end;
+  CheckSymbols;
+  Result:=sprPending;
 end;
 
 
