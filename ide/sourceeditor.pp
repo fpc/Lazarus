@@ -62,7 +62,9 @@ uses
   SynEditKeyCmds, SynCompletion, SynEditMarkupHighAll, SynEditMarks, SynBeautifier,
   SynPluginMultiCaret, SynPluginSyncronizedEditBase, SourceSynEditor, SynExportHTML,
   SynHighlighterPas, SynEditMarkup, SynEditMarkupIfDef, SynBeautifierPascal,
-  SynEditMarkupSpecialLine,
+  SynEditMarkupSpecialLine, SynEditMarkupGutterMark,
+  // BuildIntf
+  IDEExternToolIntf,
   // LazEdit
   LazEditTextAttributes, LazEditHighlighter,
   // IdeIntf
@@ -1584,6 +1586,13 @@ implementation
 
 var
   AWordCompletion: TWordCompletion = nil;
+
+type
+  // Source editor mark of a source markling
+  TSourceMarklingMark = class(TSynEditMarkupMark)
+  public
+    Msg: string;
+  end;
 
 var
   SRCED_LOCK, SRCED_OPEN, SRCED_CLOSE, SRCED_PAGES: PLazLoggerLogGroup;
@@ -12096,6 +12105,40 @@ begin
   Result:=false;
 end;
 
+// Add a gutter and underline mark for aMarkling to aSynEdit
+procedure AddMarklingMark(aSynEdit: TSynEdit; aMarkling: TSourceMarkling);
+
+const
+  cUrgency: array[TSourceMarklingType] of TMessageLineUrgency = (mluHint, mluNote, mluWarning, mluError);
+
+var
+  lMark: TSourceMarklingMark;
+  lRanges: TSynEditMarkColRangeArray;
+  lStyle: TETMarkStyle;
+
+begin
+  if (aMarkling.Line<1) or (aMarkling.Line>aSynEdit.Lines.Count) or (aMarkling.Column<1) then
+    exit;
+  lMark:=TSourceMarklingMark.Create(aSynEdit);
+  lMark.Line:=aMarkling.Line;
+  lMark.Column:=aMarkling.Column;
+  if aMarkling.EndColumn>aMarkling.Column then begin
+    SetLength(lRanges,1);
+    lRanges[0].StartCol:=aMarkling.Column;
+    lRanges[0].EndCol:=aMarkling.EndColumn;
+    lMark.ColRanges:=lRanges;
+  end;
+  lMark.Msg:=aMarkling.Msg;
+  lMark.Visible:=true;
+  lMark.Priority:=100;
+  lStyle:=SourceEditorMarks.ExtToolsMarks.MarkStyles[cUrgency[aMarkling.TheType]];
+  lMark.ImageList:=SourceEditorMarks.ExtToolsMarks.ImageList;
+  lMark.ImageIndex:=lStyle.ImageIndex;
+  lMark.SourceMarkup:=lStyle.SourceMarkup;
+  aSynEdit.Marks.Add(lMark);
+end;
+
+
 procedure TSourceEditorManager.OnIdle(Sender: TObject; var Done: Boolean);
 var
   SrcEdit: TSourceEditor;
@@ -12104,6 +12147,7 @@ var
   FreeList, FreeMarklings: boolean;
   Marklings: TFPList;
   Markling: TSourceMarkling;
+  lSynEdit: TSynEdit;
 begin
   SrcEdit:=ActiveEditor;
   if (SrcEdit<>nil)
@@ -12111,17 +12155,19 @@ begin
   begin
     //debugln(['TSourceEditorManager.OnIdle ',MarklingProducerCount]);
     aFilename:=SrcEdit.FileName;
-    SrcEdit.EditorComponent.BeginUpdate(False);
+    lSynEdit:=SrcEdit.EditorComponent;
+    lSynEdit.BeginUpdate(False);
+    for j:=lSynEdit.Marks.Count-1 downto 0 do
+      if lSynEdit.Marks[j] is TSourceMarklingMark then
+        lSynEdit.Marks[j].Free;
     for i:=0 to MarklingProducerCount-1 do
     begin
       Marklings:=MarklingProducers[i].GetMarklings(aFilename,FreeList,FreeMarklings);
       for j:=0 to Marklings.Count-1 do
       begin
         Markling:=TSourceMarkling(Marklings[j]);
-        if Markling=nil then ;
-        // ToDo: add mark to synedit
-        //debugln(['TSourceEditorManager.OnIdle ',Markling.Id,' ',Markling.Line,',',Markling.Column]);
-
+        if Markling<>nil then
+          AddMarklingMark(lSynEdit,Markling);
       end;
       if FreeMarklings then
         for j:=0 to Marklings.Count-1 do
