@@ -15,15 +15,15 @@ uses
   FieldsList, FileFilterPropEditor, FormEditingIntf, frmSelectProps, 
   GraphicPropEdit, GraphPropEdits, HeaderControlPropEdit, HelpFPDoc, 
   IDECommands, IdeDebuggerConsolePlugInIntf, IdeDebuggerValueFormatterIntf, 
-  IdeDebuggerWatchValueIntf, 
-  IDEDialogs, IDEHelpIntf, IDEImagesIntf, IdeIntfStrConsts, IDEIntfUtils, 
-  IDEMsgIntf, IDEOptEditorIntf, IDETextConverter, IDEUtils, IDEWindowIntf, 
-  ImageListEditor, KeyValPropEditDlg, LazIDEIntf, LazStringGridEdit, 
-  ListViewPropEdit, MaskPropEdit, MenuIntf, NewField, ObjectInspector, 
-  ObjInspStrConsts, OIFavoriteProperties, PropEditConfig, PropEdits, 
-  PropEditUtils, selectdatasetdlg, SelEdits, SrcEditorIntf, StatusBarPropEdit, 
-  StringsPropEditDlg, ToolBarIntf, TreeViewPropEdit, UnitResources, 
-  IdeDebuggerPlugInIntf, LazarusPackageIntf;
+  IdeDebuggerWatchValueIntf, IDEDialogs, IDEHelpIntf, IDEImagesIntf, 
+  IdeIntfStrConsts, IDEIntfUtils, IDEMsgIntf, IDEOptEditorIntf, 
+  IDETextConverter, IDEUtils, IDEWindowIntf, ImageListEditor, 
+  KeyValPropEditDlg, LazIDEIntf, LazStringGridEdit, ListViewPropEdit, 
+  MaskPropEdit, MenuIntf, NewField, ObjectInspector, ObjInspStrConsts, 
+  OIFavoriteProperties, PropEditConfig, PropEdits, PropEditUtils, 
+  selectdatasetdlg, SearchResultsIntf, SelEdits, SrcEditorIntf, 
+  StatusBarPropEdit, StringsPropEditDlg, ToolBarIntf, TreeViewPropEdit, 
+  UnitResources, IdeDebuggerPlugInIntf, LazarusPackageIntf;
 
 implementation
 

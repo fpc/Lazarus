@@ -278,6 +278,77 @@ implementation
 
 {$R *.lfm}
 
+uses
+  LazIDEIntf, IDEWindowIntf, SearchResultsIntf;
+
+type
+
+  { TIDESearchResults }
+
+  // Search Results window access for packages
+  TIDESearchResults = class(TIDESearchResultsInterface)
+  public
+    // Add a results page without search options
+    function AddSearch(const aSearchText: string): integer; override;
+    // Start adding matches to a page
+    procedure BeginUpdate(aPageIndex: integer); override;
+    // Add a match to a page
+    procedure AddMatch(aPageIndex: integer; const aFilename: string; const aStartPos, aEndPos: TPoint;
+      const aLineText: string; aMatchStart, aMatchLen: integer); override;
+    // Finish adding matches to a page
+    procedure EndUpdate(aPageIndex: integer; const aCaption: string = ''); override;
+    // Show the Search Results window
+    procedure Show; override;
+  end;
+
+function TIDESearchResults.AddSearch(const aSearchText: string): integer;
+
+var
+  lPage: TTabSheet;
+
+begin
+  Result:=-1;
+  LazarusIDE.DoShowSearchResultsView(iwgfShow);
+  if SearchResultsView=nil then exit;
+  lPage:=SearchResultsView.AddSearch(aSearchText,'','','',[]);
+  if lPage<>nil then
+    Result:=lPage.PageIndex;
+end;
+
+
+procedure TIDESearchResults.BeginUpdate(aPageIndex: integer);
+
+begin
+  if (SearchResultsView<>nil) and (aPageIndex>=0) then
+    SearchResultsView.BeginUpdate(aPageIndex);
+end;
+
+
+procedure TIDESearchResults.AddMatch(aPageIndex: integer; const aFilename: string; const aStartPos,
+  aEndPos: TPoint; const aLineText: string; aMatchStart, aMatchLen: integer);
+
+begin
+  if (SearchResultsView<>nil) and (aPageIndex>=0) then
+    SearchResultsView.AddMatch(aPageIndex,aFilename,aStartPos,aEndPos,aLineText,aMatchStart,aMatchLen);
+end;
+
+
+procedure TIDESearchResults.EndUpdate(aPageIndex: integer; const aCaption: string);
+
+begin
+  if (SearchResultsView<>nil) and (aPageIndex>=0) then
+    SearchResultsView.EndUpdate(aPageIndex,aCaption);
+end;
+
+
+procedure TIDESearchResults.Show;
+
+begin
+  if SearchResultsView<>nil then
+    IDEWindowCreators.ShowForm(SearchResultsView,true);
+end;
+
+
 function CompareTVNodeTextAsFilename(Node1, Node2: Pointer): integer;
 var
   TVNode1: TTreeNode absolute Node1;
@@ -1871,6 +1942,12 @@ begin
   FreeThenNil(FNextInThisLine);
   inherited Destroy;
 end;
+
+initialization
+  IDESearchResults:=TIDESearchResults.Create;
+
+finalization
+  FreeAndNil(IDESearchResults);
 
 end.
 
