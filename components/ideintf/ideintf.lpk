@@ -305,6 +305,10 @@
         <UnitName Value="selectdatasetdlg"/>
       </Item>
       <Item>
+        <Filename Value="searchresultsintf.pas"/>
+        <UnitName Value="SearchResultsIntf"/>
+      </Item>
+      <Item>
         <Filename Value="seledits.pas"/>
         <UnitName Value="SelEdits"/>
       </Item>
