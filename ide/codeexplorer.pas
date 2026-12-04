@@ -183,6 +183,9 @@ type
     FOnGetDirectivesTree: TOnGetDirectivesTree;
     FOnJumpToCode: TOnJumpToCode;
     FOnShowOptions: TNotifyEvent;
+    FProviderFile: string;      // file whose provider symbols are shown, empty for a codetools tree
+    FProviderStamp: integer;    // increased when the provider symbols are invalidated
+    FProviderBuiltStamp: integer;
     fSortCodeTool: TCodeTool;
     fLastCodeTool: TCodeTool;
     fCodeSortedForStartPos: TAvlTree;// tree of TTreeNode sorted for TViewNodeData(Node.Data).StartPos, secondary EndPos
@@ -214,6 +217,10 @@ type
     ImgIDHint: Integer;
     ImgIDLabel: Integer;
     procedure AssignAllImages;
+    function GetSymbolImage(aKind: TSourceSymbolKind): integer;
+    procedure RefreshProviderCode(aSrcEdit: TSourceEditorInterface; aProvider: TSourceEditorLanguageProvider);
+    procedure CreateSymbolNodes(aSymbols: TSourceSymbolList; aParent: TTreeNode);
+    function SelectProviderPosition(const aXY: TPoint): boolean;
     procedure ClearCodeTreeView;
     procedure ClearDirectivesTreeView;
     function GetCodeFilter: string;
@@ -257,6 +264,8 @@ type
     procedure BeginUpdate;
     procedure EndUpdate;
     procedure CheckOnIdle;
+    // The language provider symbols of aSrcEdit changed
+    procedure ProviderSymbolsInvalidated(aSrcEdit: TSourceEditorInterface);
     procedure KeyDown(var Key: Word; Shift: TShiftState); override;
     procedure Refresh(OnlyVisible: boolean);
     procedure RefreshCode(OnlyVisible: boolean);
@@ -323,7 +332,11 @@ type
     Params: string;
     ImplementationNode: TViewNodeData;
     SortChildren: boolean; // sort for TVNode text (optional) and StartPos, EndPos
+    IsProvider: boolean;   // node of a language provider symbol, positions below are valid
+    ProviderStart, ProviderEnd, ProviderJump: TPoint; // byte,line, 1-based
     constructor Create(CodeNode: TCodeTreeNode; SortTheChildren: boolean = true);
+    // Node data for a language provider symbol
+    constructor CreateProvider(aSymbol: TSourceSymbol);
     destructor Destroy; override;
     procedure CreateParams(ACodeTool: TCodeTool);
   end;
@@ -444,6 +457,19 @@ begin
   StartPos:=CodeNode.StartPos;
   EndPos:=CodeNode.EndPos;
   SortChildren:=SortTheChildren;
+end;
+
+
+constructor TViewNodeData.CreateProvider(aSymbol: TSourceSymbol);
+
+begin
+  IsProvider:=true;
+  ProviderStart:=aSymbol.StartPos;
+  ProviderEnd:=aSymbol.EndPos;
+  ProviderJump:=aSymbol.SelectionPos;
+  if ProviderJump.Y<1 then
+    ProviderJump:=ProviderStart;
+  Params:=aSymbol.Detail;
 end;
 
 destructor TViewNodeData.Destroy;
@@ -2079,6 +2105,148 @@ begin
   Include(FFlags,cevCheckOnIdle);
 end;
 
+procedure TCodeExplorerView.ProviderSymbolsInvalidated(aSrcEdit: TSourceEditorInterface);
+
+begin
+  if (aSrcEdit<>nil) and (aSrcEdit<>SourceEditorManagerIntf.ActiveEditor) then exit;
+  Inc(FProviderStamp);
+  CheckOnIdle;
+end;
+
+
+function TCodeExplorerView.GetSymbolImage(aKind: TSourceSymbolKind): integer;
+
+begin
+  case aKind of
+    sskFile, sskModule, sskPackage: Result:=ImgIDUnit;
+    sskNamespace: Result:=ImgIDSection;
+    sskClass, sskObject: Result:=ImgIDClass;
+    sskInterface: Result:=ImgIDClassInterface;
+    sskStruct: Result:=ImgIDRecord;
+    sskEnum, sskEnumMember: Result:=ImgIDEnum;
+    sskMethod, sskFunction, sskEvent: Result:=ImgIDFunction;
+    sskConstructor: Result:=ImgIDConstructor;
+    sskOperator: Result:=ImgIDOperator;
+    sskProperty: Result:=ImgIDProperty;
+    sskField, sskVariable, sskKey: Result:=ImgIDVariable;
+    sskConstant, sskString, sskNumber, sskBoolean, sskNull: Result:=ImgIDConst;
+    sskTypeParameter, sskArray: Result:=ImgIDType;
+  else
+    Result:=ImgIDDefault;
+  end;
+end;
+
+
+procedure TCodeExplorerView.CreateSymbolNodes(aSymbols: TSourceSymbolList; aParent: TTreeNode);
+
+var
+  i: integer;
+  lSymbol: TSourceSymbol;
+  lNode: TTreeNode;
+  lCaption: string;
+
+begin
+  for i:=0 to aSymbols.Count-1 do begin
+    lSymbol:=aSymbols[i];
+    lCaption:=lSymbol.Name;
+    if lSymbol.Detail<>'' then
+      lCaption:=lCaption+' '+lSymbol.Detail;
+    lNode:=CodeTreeview.Items.AddChildObject(aParent,lCaption,TViewNodeData.CreateProvider(lSymbol));
+    lNode.ImageIndex:=GetSymbolImage(lSymbol.Kind);
+    lNode.SelectedIndex:=lNode.ImageIndex;
+    if lSymbol.HasChildren then
+      CreateSymbolNodes(lSymbol.Children,lNode);
+  end;
+end;
+
+
+procedure TCodeExplorerView.RefreshProviderCode(aSrcEdit: TSourceEditorInterface;
+  aProvider: TSourceEditorLanguageProvider);
+
+var
+  lSymbols: TSourceSymbolList;
+  lOldExpanded: TTreeNodeExpandedState;
+  lSameFile: boolean;
+  lFilter: string;
+
+begin
+  lSameFile:=FProviderFile=aSrcEdit.FileName;
+  lFilter:=GetCodeFilter;
+  if lSameFile and (FProviderBuiltStamp=FProviderStamp) and (CompareText(FLastCodeFilter,lFilter)=0) then begin
+    if CodeExplorerOptions.FollowCursor and (ComparePoints(aSrcEdit.CursorTextXY,FLastCodeXY)<>0) then begin
+      FLastCodeXY:=aSrcEdit.CursorTextXY;
+      SelectProviderPosition(FLastCodeXY);
+    end;
+    exit;
+  end;
+  lSymbols:=TSourceSymbolList.Create;
+  try
+    case aProvider.GetSymbols(aSrcEdit,lSymbols) of
+      sprNotHandled, sprPending:
+        begin
+          if not lSameFile then begin
+            ClearCodeTreeView;
+            FProviderFile:=aSrcEdit.FileName;
+            FCodeFilename:=FProviderFile;
+            FProviderBuiltStamp:=FProviderStamp-1;
+            FLastCodeValid:=false;
+            UpdateCaption;
+          end;
+          exit;
+        end;
+    end;
+    FProviderBuiltStamp:=FProviderStamp;
+    FProviderFile:=aSrcEdit.FileName;
+    FCodeFilename:=FProviderFile;
+    FLastCodeValid:=false;
+    FLastCodeFilter:=lFilter;
+    FLastCodeXY:=aSrcEdit.CursorTextXY;
+    CodeTreeview.BeginUpdate;
+    lOldExpanded:=nil;
+    try
+      if lSameFile then
+        lOldExpanded:=TTreeNodeExpandedState.Create(CodeTreeView,@OnExpandedStateGetNodeText);
+      ClearCodeTreeView;
+      CreateSymbolNodes(lSymbols,nil);
+      ApplyCodeFilter;
+      if lOldExpanded<>nil then
+        lOldExpanded.Apply(CodeTreeView,false);
+      if CodeExplorerOptions.FollowCursor then
+        SelectProviderPosition(FLastCodeXY);
+    finally
+      lOldExpanded.Free;
+      CodeTreeview.EndUpdate;
+    end;
+    UpdateCaption;
+  finally
+    lSymbols.Free;
+  end;
+end;
+
+
+function TCodeExplorerView.SelectProviderPosition(const aXY: TPoint): boolean;
+
+var
+  lNode, lBest: TTreeNode;
+  lData: TViewNodeData;
+
+begin
+  Result:=false;
+  lBest:=nil;
+  lNode:=CodeTreeview.Items.GetFirstNode;
+  while lNode<>nil do begin
+    lData:=TViewNodeData(lNode.Data);
+    if (lData<>nil) and lData.IsProvider
+    and (ComparePoints(lData.ProviderStart,aXY)<=0) and (ComparePoints(aXY,lData.ProviderEnd)<=0) then
+      lBest:=lNode; // nodes are visited parent first, the last hit is the deepest
+    lNode:=lNode.GetNext;
+  end;
+  if lBest=nil then exit;
+  CodeTreeview.Options:=CodeTreeview.Options-[tvoAllowMultiselect];
+  CodeTreeview.Selected:=lBest;
+  Result:=true;
+end;
+
 procedure TCodeExplorerView.Refresh(OnlyVisible: boolean);
 begin
   Exclude(FFlags,cevCheckOnIdle);
@@ -2172,6 +2340,7 @@ var
   CurFollowNode: Boolean;
   TVNode: TTreeNode;
   TheFilter: String;
+  lProvider: TSourceEditorLanguageProvider;
 begin
   if (FUpdateCount>0)
   or (OnlyVisible and ((CurrentPage<>cepCode) or (not IsVisible))) then begin
@@ -2188,6 +2357,15 @@ begin
     if not LazarusIDE.BeginCodeTools then exit;
     SrcEdit:=SourceEditorManagerIntf.ActiveEditor;
     if SrcEdit=nil then exit;
+    lProvider:=SourceEditorManagerIntf.LanguageProviderFor(SrcEdit);
+    if lProvider<>nil then begin
+      RefreshProviderCode(SrcEdit,lProvider);
+      exit;
+    end;
+    if FProviderFile<>'' then begin
+      FProviderFile:='';
+      FLastCodeValid:=false;
+    end;
     // get the codetool for the current editor
     Filename:=SrcEdit.FileName;
     Code:=CodeToolBoss.FindFile(Filename);
@@ -2428,6 +2606,16 @@ begin
     CurItem:=CurTreeView.Selected;
   if CurItem=nil then exit;
   CurNode:=TViewNodeData(CurItem.Data);
+  if CurNode.IsProvider then begin
+    if ToImplementation or (CurrentPage<>cepCode) or (FProviderFile='') then exit;
+    NewTopLine:=CurNode.ProviderJump.Y-(CodeToolBoss.VisibleEditorLines div 2);
+    if NewTopLine<1 then NewTopLine:=1;
+    if Assigned(OnJumpToCode) then
+      OnJumpToCode(Self,FProviderFile,CurNode.ProviderJump,NewTopLine);
+    SrcEdit:=SourceEditorManagerIntf.ActiveEditor;
+    Result:=(SrcEdit<>nil) and (ComparePoints(SrcEdit.CursorTextXY,CurNode.ProviderJump)=0);
+    exit;
+  end;
   if ToImplementation then begin
     CurNode:=CurNode.ImplementationNode;
     if CurNode=nil then exit;
@@ -2502,6 +2690,8 @@ var
   TVNode: TTreeNode;
 begin
   Result:=false;
+  if (CurrentPage=cepCode) and (FProviderFile<>'') then
+    exit(SelectProviderPosition(Point(X,Y)));
   if CurrentPage=cepCode then begin
     if FLastCodeValid and (fLastCodeTool<>nil) then begin
       CodePos:=CodeXYPosition(X,Y,CodeBuf);

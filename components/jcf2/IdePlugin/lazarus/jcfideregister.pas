@@ -68,7 +68,7 @@ procedure ReloadJCFOptionsDialogs;
 implementation
 
 uses
-  JcfSettings, JcfUiTools, JcfUiToolsGui;
+  SrcEditorIntf, JcfSettings, JcfUiTools, JcfUiToolsGui;
 
 {$R jcfsettings.res}
 
@@ -92,6 +92,32 @@ const
 var
   lcJCFIDE: TJcfIdeMain;
   JCFOptsFile: String;
+
+type
+  // Formats Pascal files with JCF for the IDE Format Source command
+  TJcfSourceFormatter = class(TSourceEditorFormatter)
+  public
+    function HandlesEditor(aSrcEdit: TSourceEditorInterface): boolean; override;
+    procedure FormatSource(aSrcEdit: TSourceEditorInterface; aSelectionOnly: boolean); override;
+  end;
+
+function TJcfSourceFormatter.HandlesEditor(aSrcEdit: TSourceEditorInterface): boolean;
+
+var
+  lExt: string;
+
+begin
+  lExt:=LowerCase(ExtractFileExt(aSrcEdit.FileName));
+  Result:=(lExt='.pas') or (lExt='.pp') or (lExt='.p') or (lExt='.lpr') or (lExt='.inc') or (lExt='.dpr');
+end;
+
+
+procedure TJcfSourceFormatter.FormatSource(aSrcEdit: TSourceEditorInterface; aSelectionOnly: boolean);
+
+begin
+  lcJCFIDE.DoFormatCurrentIDEWindow(nil);
+end;
+
 
 function IDEGetDefaultSettingsFileName: String;
 begin
@@ -135,10 +161,12 @@ begin
 
   fcMainMenu := RegisterIDESubMenu(itmSourceTools, FORMAT_MENU_NAME, FORMAT_MENU);
 
-  // Ctrl + D
-  Key := IDEShortCut(VK_D, [SSctrl]);
+  // Ctrl + D is the IDE Format Source command, which calls the formatter below for Pascal files
+  Key := IDEShortCut(VK_UNKNOWN, []);
   Cmd := RegisterIDECommand(Cat, FORMAT_CURRENT_NAME, FORMAT_CURRENT_IDECMD,
     Key, lcJCFIDE.DoFormatCurrentIDEWindow);
+  if SourceEditorManagerIntf<>nil then
+    SourceEditorManagerIntf.RegisterFormatter(TJcfSourceFormatter.Create(SourceEditorManagerIntf));
   RegisterIDEMenuCommand(fcMainMenu, FORMAT_CURRENT_NAME, FORMAT_CURRENT_MENU,
     lcJCFIDE.DoFormatCurrentIDEWindow, nil, Cmd);
 
