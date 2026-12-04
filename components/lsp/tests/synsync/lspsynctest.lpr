@@ -22,7 +22,7 @@ Type
     FPlugin : TLSPSyncPlugin;
     FShadow : TLSPTextShadow;
     FServerText : String;
-    FChanges, FFailures, FMismatches, FSteps, FInvalid : Integer;
+    FChanges, FFailures, FMismatches, FSteps, FInvalid, FUndoSpaces : Integer;
     FLastCommand : String;
     FEvents : TStringList;
     FBefore : String;
@@ -150,7 +150,14 @@ begin
     Resync;
     exit;
     end;
-  if (FServerText<>StringReplace(FShadow.Lines.Text,LineEnding,#10,[rfReplaceAll])) or not FShadow.SameAs(FPlugin.Lines,True) then
+  if (FServerText=StringReplace(FShadow.Lines.Text,LineEnding,#10,[rfReplaceAll]))
+     and not FShadow.SameAs(FPlugin.Lines,False) and FShadow.SameAs(FPlugin.Lines,True)
+     and ((FLastCommand='undo') or (FLastCommand='redo')) then
+    begin
+    Inc(FUndoSpaces);
+    Resync;
+    end
+  else if (FServerText<>StringReplace(FShadow.Lines.Text,LineEnding,#10,[rfReplaceAll])) or not FShadow.SameAs(FPlugin.Lines,False) then
     begin
     Inc(FMismatches);
     Writeln('  MISMATCH after ',FLastCommand);
@@ -246,8 +253,8 @@ begin
     RandomCommand;
     Check;
     end;
-  Writeln(Format('UTF8=%s steps=%d changes=%d fallbacks=%d mismatches=%d invalid-utf8=%d lines=%d',
-                 [BoolToStr(FShadow.UTF8,True),FSteps,FChanges,FFailures,FMismatches,FInvalid,FEdit.Lines.Count]));
+  Writeln(Format('UTF8=%s steps=%d changes=%d fallbacks=%d mismatches=%d undo-trailing-spaces=%d invalid-utf8=%d lines=%d',
+                 [BoolToStr(FShadow.UTF8,True),FSteps,FChanges,FFailures,FMismatches,FUndoSpaces,FInvalid,FEdit.Lines.Count]));
 end;
 
 

@@ -29,10 +29,6 @@
         <UnitName Value="lsp.ide.config"/>
       </Item>
       <Item>
-        <Filename Value="lsp.ide.markup.pas"/>
-        <UnitName Value="lsp.ide.markup"/>
-      </Item>
-      <Item>
         <Filename Value="lsp.ide.controller.pas"/>
         <UnitName Value="lsp.ide.controller"/>
       </Item>
@@ -53,8 +49,8 @@
         <UnitName Value="lsp.ide.quickfix"/>
       </Item>
       <Item>
-        <Filename Value="lsp.ide.outline.pas"/>
-        <UnitName Value="lsp.ide.outline"/>
+        <Filename Value="lsp.ide.provider.pas"/>
+        <UnitName Value="lsp.ide.provider"/>
       </Item>
     </Files>
     <RequiredPkgs>
