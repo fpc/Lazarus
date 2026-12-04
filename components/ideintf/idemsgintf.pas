@@ -113,6 +113,8 @@ type
     function AddCustomMessage(TheUrgency: TMessageLineUrgency; Msg: string;
       aSrcFilename: string = ''; LineNumber: integer = 0; Column: integer = 0;
       const ViewCaption: string = ''): TMessageLine; virtual; abstract;
+    // Delete the lines of the view ViewCaption, or only the lines for aSrcFilename if it is not empty
+    procedure ClearCustomMessages(const ViewCaption: string = ''; const aSrcFilename: string = ''); virtual; abstract;
     function GetSelectedLine: TMessageLine; virtual; abstract;
   end;
 

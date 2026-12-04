@@ -76,7 +76,7 @@ type
       WithSrcPos: boolean): boolean; override;
     function SelectNextUrgentMessage(aMinUrgency: TMessageLineUrgency;
       WithSrcPos, Downwards: boolean): boolean; override;
-    procedure ClearCustomMessages(const ViewCaption: string='');
+    procedure ClearCustomMessages(const ViewCaption: string=''; const aSrcFilename: string=''); override;
     function AddCustomMessage(TheUrgency: TMessageLineUrgency; Msg: string;
       aSrcFilename: string=''; LineNumber: integer=0; Column: integer=0;
       const ViewCaption: string=''): TMessageLine; override;
@@ -160,9 +160,9 @@ begin
   Result:=MessagesFrame1.Views[Index];
 end;
 
-procedure TMessagesView.ClearCustomMessages(const ViewCaption: string);
+procedure TMessagesView.ClearCustomMessages(const ViewCaption: string; const aSrcFilename: string);
 begin
-  MessagesFrame1.ClearCustomMessages(ViewCaption);
+  MessagesFrame1.ClearCustomMessages(ViewCaption,aSrcFilename);
 end;
 
 function TMessagesView.AddCustomMessage(TheUrgency: TMessageLineUrgency;

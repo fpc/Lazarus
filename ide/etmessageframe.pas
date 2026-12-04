@@ -268,6 +268,7 @@ type
     FViews: TFPList;               // list of TLMsgWndView
     FStates: TMsgCtrlStates;
     FPaintStamp: int64;
+    FCustomMarksPending: boolean;  // custom messages were added, create their source marks on idle
     function AllMessagesAsString(OnlyShown: boolean): String;
     procedure CopyAllToClipboard(OnlyShown: boolean);
     procedure CopySelectedToClipboard(OnlyFilename: boolean);
@@ -535,7 +536,7 @@ type
       WithSrcPos: boolean): boolean;
     function SelectNextUrgentMessage(aMinUrgency: TMessageLineUrgency;
       WithSrcPos, Downwards: boolean): boolean;
-    procedure ClearCustomMessages(const ViewCaption: string='');
+    procedure ClearCustomMessages(const ViewCaption: string=''; const aSrcFilename: string='');
     function AddCustomMessage(TheUrgency: TMessageLineUrgency; Msg: string;
       aFilename: string = ''; LineNumber: integer = 0; Column: integer = 0;
       const ViewCaption: string = CustomViewCaption): TMessageLine;
@@ -2012,6 +2013,13 @@ begin
   end;
   if FilterHasChanged then
     NotifyMsgCountsChanged;
+
+  if FCustomMarksPending then begin
+    FCustomMarksPending:=false;
+    if SourceMarks<>nil then
+      for i:=0 to ViewCount-1 do
+        CreateSourceMarks(Views[i],0);
+  end;
 
   if fLastLoSearchText<>UTF8LowerCase(fSearchText) then begin
     fLastLoSearchText:=UTF8LowerCase(FSearchText);
@@ -5537,13 +5545,31 @@ begin
   Result:=FMessagesCtrl.SelectNextUrgentMessage(aMinUrgency,WithSrcPos,Downwards);
 end;
 
-procedure TMessagesFrame.ClearCustomMessages(const ViewCaption: string);
+procedure TMessagesFrame.ClearCustomMessages(const ViewCaption: string; const aSrcFilename: string);
+
 var
   View: TLMsgWndView;
+  lLine: TMessageLine;
+  lDelete: TFPList;
+  i: integer;
+
 begin
   View:=GetView(ViewCaption,false);
   if (View=nil) or (View.Lines.Count=0) then exit;
-  View.Lines.Clear;
+  if aSrcFilename='' then
+    View.Lines.Clear
+  else begin
+    lDelete:=TFPList.Create;
+    try
+      for lLine in View.Lines.EnumerateFile(aSrcFilename,0,High(Integer)) do
+        lDelete.Add(lLine);
+      if lDelete.Count=0 then exit;
+      for i:=0 to lDelete.Count-1 do
+        View.Lines.Delete(TMessageLine(lDelete[i]));
+    finally
+      lDelete.Free;
+    end;
+  end;
   FMessagesCtrl.UpdateScrollBar(true);
   FMessagesCtrl.Invalidate;
 end;
@@ -5562,6 +5588,10 @@ begin
   Result.Urgency:=TheUrgency;
   Result.SetSourcePosition(aFilename,LineNumber,Column);
   View.Lines.Add(Result);
+  if (aFilename<>'') and (LineNumber>0) and (FMessagesCtrl.SourceMarks<>nil) then begin
+    FMessagesCtrl.FCustomMarksPending:=true;
+    FMessagesCtrl.IdleConnected:=true;
+  end;
   FMessagesCtrl.UpdateScrollBar(true);
   FMessagesCtrl.Invalidate;
 end;
