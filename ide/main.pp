@@ -4146,6 +4146,9 @@ begin
   begin
     CurWordAtCursor := ASrcEdit.GetWordAtCurrentCaret;
 
+    if SourceEditorManager.LanguageProviderFor(ASrcEdit)<>nil then
+      IdentFound := True
+    else
     if ASrcEdit.EditorComponent.Highlighter is TSynPasSyn then begin
       xy := ASrcEdit.EditorComponent.CaretXY;
       cont := False;
@@ -10765,7 +10768,12 @@ var
   NewTool: TCodeTool;
   NewOrigPos: TCodeXYPosition;
   ProcNode, ImplementationNode: TCodeTreeNode;
+  lProvider: TSourceEditorLanguageProvider;
 begin
+  ActiveSrcEdit:=SourceEditorManager.ActiveEditor;
+  lProvider:=SourceEditorManager.LanguageProviderFor(ActiveSrcEdit);
+  if (lProvider<>nil) and (lProvider.FindDeclaration(ActiveSrcEdit,LogCaretXY)<>sprNotHandled) then
+    exit;
   ActiveSrcEdit:=nil;
   if not BeginCodeTool(ActiveSrcEdit,ActiveUnitInfo,[]) then exit;
   {$IFDEF IDE_DEBUG}
@@ -10839,7 +10847,17 @@ begin
 end;
 
 function TMainIDE.DoFindRenameIdentifier(Rename: boolean): TModalResult;
+
+var
+  lSrcEdit: TSourceEditor;
+  lProvider: TSourceEditorLanguageProvider;
+
 begin
+  lSrcEdit:=SourceEditorManager.ActiveEditor;
+  lProvider:=SourceEditorManager.LanguageProviderFor(lSrcEdit);
+  if (lProvider<>nil)
+  and (lProvider.FindReferences(lSrcEdit,lSrcEdit.EditorComponent.LogicalCaretXY,Rename)<>sprNotHandled) then
+    exit(mrOk);
   Result:=FindRenameIdentExec.DoFindRenameIdentifier(true,Rename,nil);
 end;
 
@@ -11789,6 +11807,7 @@ var
   AtomStartPos, AtomEndPos, tid, st: integer;
   aWatch: TCurrentWatch;
   CStack: TIdeCallStack;
+  lProvider: TSourceEditorLanguageProvider;
 begin
   //DebugLn(['TMainIDE.SrcNotebookShowHintForSource START']);
   if (SrcEdit=nil) then exit;
@@ -11803,7 +11822,19 @@ begin
   debugln('[TMainIDE.SrcNotebookShowHintForSource] ************ ',ActiveUnitInfo.Source.Filename,' X=',CaretPos.X,' Y=',CaretPos.Y);
   {$ENDIF}
   HasHint:=false;
-  if EditorOpts.AutoToolTipSymbTools then
+  lProvider:=nil;
+  if (ToolStatus<>itDebugger) and (EditorOpts.AutoToolTipSymbTools or not AutoShown) then
+    lProvider:=SourceEditorManager.LanguageProviderFor(SrcEdit);
+  if lProvider<>nil then
+  begin
+    case lProvider.GetHint(SrcEdit,CaretPos,AutoShown,BaseURL,SmartHintStr) of
+      sprPending: exit;
+      sprHandled: HasHint:=SmartHintStr<>'';
+      sprNotHandled: lProvider:=nil;
+    end;
+    if (lProvider<>nil) and not HasHint then exit;
+  end;
+  if (lProvider=nil) and EditorOpts.AutoToolTipSymbTools then
   begin
     {$IFDEF IDE_MEM_CHECK}CheckHeapWrtMemCnt('TMainIDE.SrcNotebookShowHintForSource A');{$ENDIF}
     if TIDEHelpManager(HelpBoss).GetHintForSourcePosition(ActiveUnitInfo.Filename,
@@ -12506,12 +12537,18 @@ var
   NewX, NewY, NewTopLine, BlockTopLine, BlockBottomLine: integer;
   SrcEdit: TSourceEditor;
   FindFlags: TFindSmartFlags;
+  lProvider: TSourceEditorLanguageProvider;
 begin
   SrcEdit:=SourceEditorManager.SenderToEditor(Sender);
   if SrcEdit=nil then begin
     {$IFDEF VerboseFindDeclarationFail}
     debugln(['TMainIDE.SrcNoteBookMouseLink SrcEdit=nil']);
     {$ENDIF}
+    exit;
+  end;
+  lProvider:=SourceEditorManager.LanguageProviderFor(SrcEdit);
+  if lProvider<>nil then begin
+    AllowMouseLink:=lProvider.IsMouseLink(SrcEdit,Point(X,Y));
     exit;
   end;
   if not BeginCodeTool(SrcEdit,ActiveUnitInfo,[]) then begin
