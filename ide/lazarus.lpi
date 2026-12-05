@@ -1393,6 +1393,18 @@
         <IsPartOfProject Value="True"/>
         <UnitName Value="FindRenameIdentExec"/>
       </Unit>
+      <Unit>
+        <Filename Value="frames/envquestiondlgpresetsframe.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="EnvQuestionDlgPresetsConfFrame"/>
+        <ResourceBaseClass Value="Frame"/>
+        <UnitName Value="EnvQuestionDlgPresetsFrame"/>
+      </Unit>
+      <Unit>
+        <Filename Value="ideregisteredquestiondialogs.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="IdeRegisteredQuestionDialogs"/>
+      </Unit>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

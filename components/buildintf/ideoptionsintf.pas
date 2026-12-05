@@ -168,6 +168,7 @@ const
     EnvOptionsBackup        = 700;
     EnvOptionsNaming        = 800;
     EnvOptionsFileFilters   = 900;
+    EnvOptionsDlgPresets    =1000;
 
   GroupEditor       = 200;
     EdtOptionsGeneral     = 100;

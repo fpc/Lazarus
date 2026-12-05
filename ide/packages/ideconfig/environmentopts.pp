@@ -47,7 +47,7 @@ uses
   ProjectIntf, IDEOptionsIntf, IDEExternToolIntf,
   // IdeConfig
   IDEOptionDefs, RecentListProcs, DialogProcs, SearchPathProcs, LazConf, TransferMacros,
-  ModeMatrixOpts;
+  ModeMatrixOpts, QuestionDialogPresets;
 
 const
   EnvOptsVersion: integer = 112;
@@ -250,6 +250,7 @@ type
   private
     FFppkgCheck: boolean;
     FCheckDiskChangesWithLoading: boolean;
+    FPresetQuestionDlgChoices: TEnvQuestionDlgPresets;
     fRegisteredSubConfig: TObjectList;
     // config file
     FFilename: string;
@@ -561,6 +562,7 @@ type
     // file filters
     property FileDialogFilter: string read FFileDialogFilter write FFileDialogFilter;
 
+    property PresetQuestionDlgChoices: TEnvQuestionDlgPresets read FPresetQuestionDlgChoices;
   published
     property WheelSelectTab: boolean read FWheelSelectTab write FWheelSelectTab;
   end;
@@ -721,6 +723,7 @@ var
   o: TEnvOptParseType;
 begin
   inherited Create;
+  FPresetQuestionDlgChoices := TEnvQuestionDlgPresets.Create;
   fRegisteredSubConfig := TObjectList.Create(False);
   for o:=low(FParseValues) to high(FParseValues) do
     FParseValues[o].ParseStamp:=CTInvalidChangeStamp;
@@ -845,6 +848,7 @@ begin
   FreeAndNil(FXMLCfg);
   FreeAndNil(FLastOpenPackages);
   FreeAndNil(FFppkgConfigFileHistory);
+  FreeAndNil(FPresetQuestionDlgChoices);
   inherited Destroy;
 end;
 
@@ -1066,6 +1070,7 @@ begin
     fLanguageID:=FXMLCfg.GetValue(Path+'Language/ID','');
 
     FXMLCfg.ReadObject(Path, Self);
+    FPresetQuestionDlgChoices.Load(FXMLCfg, Path+'UserDlgPresets/');
 
     FCheckDiskChangesWithLoading:=FXMLCfg.GetValue(Path+'CheckDiskChangesWithLoading/Value',false);
     OpenSymlinkPolicy:=StrToOpenSymlinkPolicy(FXMLCfg.GetValue(Path+'OpenSymlinkPolicy/Value',''));
@@ -1367,6 +1372,8 @@ begin
       SubCfg:=SubConfig[i];
       SubCfg.WriteToXml(OnlyDesktop);
     end;
+
+    FPresetQuestionDlgChoices.Save(FXMLCfg, Path+'UserDlgPresets/');
 
     FXMLCfg.WriteObject(Path, Self);
     FXMLCfg.Flush;

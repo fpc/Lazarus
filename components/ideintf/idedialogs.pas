@@ -107,8 +107,23 @@ type
     function Find(const Identifier: string): TIgnoreIDEQuestionItem; virtual; abstract;
   end;
 
+  TUserSetDlgChoiceChangedEvent = procedure(AnId: String; ChoiceIsPreset: Boolean; AValue: TModalResult);
+
+  {$Interfaces CORBA}
+  IUserSetDialogChoices = interface ['{3BACC7F0-3F28-41BA-A2AB-2084F70E38B6}']
+    procedure RegisterDialog(AnId: String; AName: PString);
+    procedure RegisterDialog(AnId: String; AName: PString;
+      const AnAvailableChoices: array of const; // TModalResult, String or PString, ...
+      AOnChangeCallback: TUserSetDlgChoiceChangedEvent = nil
+    );
+    procedure ApplyUserSetChoice(AnId: String; AValue: TModalResult);
+    procedure RemoveUserSetChoice(AnId: String);
+    function GetUserSetChoice(AnId: String; out AValue: TModalResult): boolean;
+  end;
+
 var
   IgnoreQuestions: TIgnoreIDEQuestionList = nil;
+  UserSetDialogChoices: IUserSetDialogChoices;
 
 implementation
 

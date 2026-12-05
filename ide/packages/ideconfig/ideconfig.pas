@@ -8,16 +8,14 @@ unit IdeConfig;
 interface
 
 uses
-  ApplicationBundle, BaseBuildManager, Compiler, CompilerOptions, 
-  CompOptsModes, CoolBarOptions, DialogProcs, EditDefineTree, 
-  EditorToolBarOptions, EnvironmentOpts, etFPCMsgFilePool, etFPCMsgParser, 
-  etMakeMsgParser, etPas2jsMsgParser, ExtTools, ExtToolsConsole, 
-  FindProjPackUnit, FppkgHelper, IdeBuilder, IDECmdLine, IdeConfigPckTest, 
-  IdeConfStrConsts, IDEGuiCmdLine, IDEOptionDefs, IDEProcs, IdeTransferMacros, 
-  IDETranslations, IdeXmlConfigProcs, InitialSetupProc, LazConf, MiscOptions, 
-  ModeMatrixOpts, ParsedCompilerOpts, ProjectBuildMode, ProjPackCommon, 
-  RecentListProcs, ResourceConvertProc, SearchPathProcs, ToolBarOptionsBase, 
-  TransferMacros, CompilerTargetInfo, LazarusPackageIntf;
+  ApplicationBundle, BaseBuildManager, Compiler, CompilerOptions, CompOptsModes, CoolBarOptions, 
+  DialogProcs, EditDefineTree, EditorToolBarOptions, EnvironmentOpts, etFPCMsgFilePool, 
+  etFPCMsgParser, etMakeMsgParser, etPas2jsMsgParser, ExtTools, ExtToolsConsole, 
+  FindProjPackUnit, FppkgHelper, IdeBuilder, IDECmdLine, IdeConfigPckTest, IdeConfStrConsts, 
+  IDEGuiCmdLine, IDEOptionDefs, IDEProcs, IdeTransferMacros, IDETranslations, IdeXmlConfigProcs, 
+  InitialSetupProc, LazConf, MiscOptions, ModeMatrixOpts, ParsedCompilerOpts, ProjectBuildMode, 
+  ProjPackCommon, RecentListProcs, ResourceConvertProc, SearchPathProcs, ToolBarOptionsBase, 
+  TransferMacros, CompilerTargetInfo, QuestionDialogPresets, LazarusPackageIntf;
 
 implementation
 

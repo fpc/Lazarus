@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CONFIG>
-  <Package Version="5">
+  <Package Version="6">
     <PathDelim Value="\"/>
     <Name Value="IdeConfig"/>
     <Type Value="RunAndDesignTime"/>
@@ -194,6 +194,10 @@ Files in this package are for the main configuration of the IDE."/>
       <Item>
         <Filename Value="compilertargetinfo.pas"/>
         <UnitName Value="CompilerTargetInfo"/>
+      </Item>
+      <Item>
+        <Filename Value="questiondialogpresets.pas"/>
+        <UnitName Value="QuestionDialogPresets"/>
       </Item>
     </Files>
     <i18n>

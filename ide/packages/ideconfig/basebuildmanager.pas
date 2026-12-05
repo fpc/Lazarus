@@ -40,7 +40,7 @@ uses
   ProjectIntf, CompOptsIntf, MacroIntf, MacroDefIntf, IDEOptionsIntf,
   // IdeConfig
   LazConf, TransferMacros, ParsedCompilerOpts, CompilerOptions, EnvironmentOpts,
-  IdeTransferMacros, IdeConfStrConsts;
+  IdeTransferMacros, IdeConfStrConsts, QuestionDialogPresets;
 
 type
 

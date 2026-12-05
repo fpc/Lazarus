@@ -1,0 +1,29 @@
+object EnvQuestionDlgPresetsConfFrame: TEnvQuestionDlgPresetsConfFrame
+  Left = 0
+  Height = 248
+  Top = 0
+  Width = 320
+  ClientHeight = 248
+  ClientWidth = 320
+  LCLVersion = '5.99.0.0'
+  TabOrder = 0
+  DesignLeft = 433
+  DesignTop = 116
+  object lbNone: TLabel
+    Left = 0
+    Height = 15
+    Top = 0
+    Width = 320
+    Align = alTop
+    Caption = '-'
+  end
+  object lbPresets: TCheckListBox
+    Left = 0
+    Height = 233
+    Top = 15
+    Width = 320
+    Align = alClient
+    ItemHeight = 17
+    TabOrder = 0
+  end
+end
