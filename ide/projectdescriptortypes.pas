@@ -409,7 +409,6 @@ var
   MainFile: TLazProjectFile;
   C, T : String;
   CC,CD,CU,CS, CO : Boolean;
-
 begin
   Result:=inherited InitProject(AProject);
   If Result<>mrOk then

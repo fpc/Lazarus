@@ -626,7 +626,6 @@ end;
 
 procedure TIDEInstances.CollectFiles(out
   outFilesWereSentToCollectingServer: Boolean);
-
 var
   xThisClientMessageId: Integer;
 

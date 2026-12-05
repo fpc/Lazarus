@@ -10856,11 +10856,9 @@ begin
 end;
 
 procedure TMainIDE.DoFormatSource;
-
 var
   lSrcEdit: TSourceEditor;
   lFormatter: TSourceEditorFormatter;
-
 begin
   lSrcEdit:=SourceEditorManager.ActiveEditor;
   lFormatter:=SourceEditorManager.FormatterFor(lSrcEdit);
@@ -10870,11 +10868,9 @@ end;
 
 
 function TMainIDE.DoFindRenameIdentifier(Rename: boolean): TModalResult;
-
 var
   lSrcEdit: TSourceEditor;
   lProvider: TSourceEditorLanguageProvider;
-
 begin
   lSrcEdit:=SourceEditorManager.ActiveEditor;
   lProvider:=SourceEditorManager.LanguageProviderFor(lSrcEdit);
@@ -14353,7 +14349,6 @@ begin
 end;
 
 procedure TMainIDE.mnuSourceFormatSourceClicked(Sender: TObject);
-
 begin
   DoFormatSource;
 end;

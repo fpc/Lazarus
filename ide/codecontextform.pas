@@ -162,7 +162,6 @@ end;
 
 procedure ShowCodeContextText(aSrcEdit: TSourceEditorInterface; aSignatures: TStrings;
   aActive, aHighlightStart, aHighlightLen: integer);
-
 begin
   if (aSrcEdit=nil) or (aSignatures=nil) or (aSignatures.Count=0) then begin
     if CodeContextFrm<>nil then
@@ -286,7 +285,6 @@ procedure TCodeContextFrm.SetPlainHints(aEditor: TSourceEditorInterface; aSignat
 
   // Escape the mark character of the hint painter
   function Escape(const aText: string): string;
-
   begin
     Result:=StringReplace(aText,'\','\\',[rfReplaceAll]);
   end;
@@ -295,7 +293,6 @@ var
   i: integer;
   lItem: TCodeContextItem;
   lText: string;
-
 begin
   FillChar(FProcNameCodeXYPos,SizeOf(FProcNameCodeXYPos),0);
   FillChar(FParamListBracketOpenCodeXYPos,SizeOf(FParamListBracketOpenCodeXYPos),0);

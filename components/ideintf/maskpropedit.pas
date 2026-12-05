@@ -199,7 +199,6 @@ begin
 end;
 
 procedure TMaskEditorForm.SaveLiteralCheckBoxClick(Sender: TObject);
-
 begin
   ReconstructEditMask;
 end;
@@ -228,12 +227,10 @@ end;
 
 
 Function TMaskEditorForm.ConstructEditmask : String;
-
 Var
   S : String;
   B : Char;
   L : Boolean;
-
 begin
   SplitEditMask(InputMaskEdit.Text,S,L,B);
   If (CharactersForBlanksEdit.Text<>'') then
@@ -245,7 +242,6 @@ begin
 end;
 
 procedure TMaskEditorForm.ReConstructEditmask;
-
 begin
   InputMaskEdit.Text:=ConstructEditMask;
   UpdateTestEditor;
@@ -435,12 +431,10 @@ end;
 
 
 procedure TMaskEditorForm.SetEditMask(AValue: string);
-
 Var
   M : String;
   B : Char;
   S : Boolean;
-
 begin
   SplitEditMask(AValue,M,S,B);
   InputMaskEdit.Text := AValue;

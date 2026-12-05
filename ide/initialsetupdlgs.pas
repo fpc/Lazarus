@@ -678,7 +678,6 @@ var
   lChanged: boolean=False;
   Dlg: TIDEOpenDialog;
   Filter: String;
-
 begin
   Dlg := IDEOpenDialogClass.Create(nil);
   try

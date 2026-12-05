@@ -35,7 +35,6 @@ implementation
 {$R *.lfm}
 
 Function SelectDataset(aList : TStrings; aTitle : String = '') : String;
-
 begin
   Result:='';
   With TSelectOtherDatasetForCopyForm.Create(Application) do
@@ -54,13 +53,11 @@ end;
 { TSelectOtherDatasetForCopyForm }
 
 function TSelectOtherDatasetForCopyForm.GetDatasets: TStrings;
-
 begin
   Result:=lbDatasets.Items;
 end;
 
 function TSelectOtherDatasetForCopyForm.GetSelected: String;
-
 begin
   With LbDatasets do
     if ItemIndex=-1 then
@@ -70,7 +67,6 @@ begin
 end;
 
 procedure TSelectOtherDatasetForCopyForm.SetDatasets(AValue: TStrings);
-
 begin
   lbDatasets.Items:=aValue;
 end;

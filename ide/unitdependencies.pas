@@ -2230,7 +2230,6 @@ var
   c: String;
   nd: PVirtualNode;
   m: TUnitNodeMap;
-
 begin
   Exclude(FFlags,udwNeedUpdateUnitsLvlGraph);
   NewGroups:=TStringToPointerTree.Create(false);

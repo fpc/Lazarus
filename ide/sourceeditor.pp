@@ -5639,7 +5639,6 @@ var
   LogCaret: TPoint;
   CodeAttribute: String;
   lProvider: TSourceEditorLanguageProvider;
-
 begin
 
   Result := False;
@@ -6836,12 +6835,10 @@ begin
 end;
 
 procedure TSourceEditor.ShowHintAt(const aLogXY: TPoint; const aBaseURL, aHint: string; aAutoShown: boolean);
-
 var
   lStart, lEnd: integer;
   lMouse: TPoint;
   lRect: TRect;
-
 begin
   if (aHint='') or (aLogXY.Y<1) or (aLogXY.Y>FEditor.Lines.Count) then exit;
   FEditor.GetWordBoundsAtRowCol(aLogXY, lStart, lEnd);
@@ -8931,11 +8928,9 @@ end;
 
 procedure TSourceNotebook.AddControlToEditor(
   aSourceEditor: TSourceEditorInterface; aControl: TControl; aAlign: TAlign);
-
 var
   I,lPageIndex : Integer;
   TabSheet : TTabSheet;
-
 begin
   for i := 0 to EditorCount - 1 do
     if Editors[i]=aSourceEditor then
@@ -11065,7 +11060,6 @@ end;
 
 procedure TSourceEditorManagerBase.ShowCodeContextText(aSrcEdit: TSourceEditorInterface;
   aSignatures: TStrings; aActive, aHighlightStart, aHighlightLen: integer);
-
 begin
   if (aSrcEdit<>nil) and (aSrcEdit<>ActiveEditor) then exit;
   CodeContextForm.ShowCodeContextText(aSrcEdit,aSignatures,aActive,aHighlightStart,aHighlightLen);
@@ -11073,7 +11067,6 @@ end;
 
 
 procedure TSourceEditorManagerBase.InvalidateSymbols(aSrcEdit: TSourceEditorInterface);
-
 begin
   if Assigned(FOnSymbolsInvalidated) then
     FOnSymbolsInvalidated(aSrcEdit);
@@ -12106,15 +12099,12 @@ end;
 
 // Add a gutter and underline mark for aMarkling to aSynEdit
 procedure AddMarklingMark(aSynEdit: TSynEdit; aMarkling: TSourceMarkling);
-
 const
   cUrgency: array[TSourceMarklingType] of TMessageLineUrgency = (mluHint, mluNote, mluWarning, mluError);
-
 var
   lMark: TSourceMarklingMark;
   lRanges: TSynEditMarkColRangeArray;
   lStyle: TETMarkStyle;
-
 begin
   if (aMarkling.Line<1) or (aMarkling.Line>aSynEdit.Lines.Count) or (aMarkling.Column<1) then
     exit;

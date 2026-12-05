@@ -1109,7 +1109,6 @@ end;
 { TSourceSymbol }
 
 function TSourceSymbol.GetChildren: TSourceSymbolList;
-
 begin
   if FChildren=nil then
     FChildren:=TSourceSymbolList.Create;
@@ -1118,7 +1117,6 @@ end;
 
 
 destructor TSourceSymbol.Destroy;
-
 begin
   FChildren.Free;
   inherited Destroy;
@@ -1126,7 +1124,6 @@ end;
 
 
 function TSourceSymbol.HasChildren: boolean;
-
 begin
   Result:=Assigned(FChildren) and (FChildren.Count>0);
 end;
@@ -1135,14 +1132,12 @@ end;
 { TSourceSymbolList }
 
 constructor TSourceSymbolList.Create;
-
 begin
   FItems:=TFPList.Create;
 end;
 
 
 destructor TSourceSymbolList.Destroy;
-
 begin
   Clear;
   FItems.Free;
@@ -1151,17 +1146,14 @@ end;
 
 
 function TSourceSymbolList.GetItems(aIndex: integer): TSourceSymbol;
-
 begin
   Result:=TSourceSymbol(FItems[aIndex]);
 end;
 
 
 procedure TSourceSymbolList.Clear;
-
 var
   i: integer;
-
 begin
   for i:=0 to FItems.Count-1 do
     TSourceSymbol(FItems[i]).Free;
@@ -1170,7 +1162,6 @@ end;
 
 
 function TSourceSymbolList.Add(const aName: string; aKind: TSourceSymbolKind): TSourceSymbol;
-
 begin
   Result:=TSourceSymbol.Create;
   Result.Name:=aName;
@@ -1180,7 +1171,6 @@ end;
 
 
 function TSourceSymbolList.Count: integer;
-
 begin
   Result:=FItems.Count;
 end;
@@ -1190,7 +1180,6 @@ end;
 
 function TSourceEditorLanguageProvider.IsCompletionTrigger(aSrcEdit: TSourceEditorInterface;
   const aLine: string; aLogX: integer; const aChar: TUTF8Char): boolean;
-
 begin
   Result:=aChar='.';
 end;
@@ -1198,7 +1187,6 @@ end;
 
 function TSourceEditorLanguageProvider.IsIdentChar(aSrcEdit: TSourceEditorInterface;
   const aChar: TUTF8Char): boolean;
-
 begin
   Result:=(aChar<>'') and ((aChar[1] in ['a'..'z','A'..'Z','0'..'9','_']) or (aChar[1]>=#128));
 end;
@@ -1206,7 +1194,6 @@ end;
 
 function TSourceEditorLanguageProvider.GetHint(aSrcEdit: TSourceEditorInterface;
   const aLogXY: TPoint; aAutoShown: boolean; out aBaseURL, aHint: string): TSourceEditorProviderResult;
-
 begin
   aBaseURL:='';
   aHint:='';
@@ -1216,7 +1203,6 @@ end;
 
 function TSourceEditorLanguageProvider.FindDeclaration(aSrcEdit: TSourceEditorInterface;
   const aLogXY: TPoint): TSourceEditorProviderResult;
-
 begin
   Result:=sprNotHandled;
 end;
@@ -1224,7 +1210,6 @@ end;
 
 function TSourceEditorLanguageProvider.FindReferences(aSrcEdit: TSourceEditorInterface;
   const aLogXY: TPoint; aRename: boolean): TSourceEditorProviderResult;
-
 begin
   Result:=sprNotHandled;
 end;
@@ -1232,7 +1217,6 @@ end;
 
 function TSourceEditorLanguageProvider.IsMouseLink(aSrcEdit: TSourceEditorInterface;
   const aLogXY: TPoint): boolean;
-
 begin
   Result:=false;
 end;
@@ -1240,7 +1224,6 @@ end;
 
 function TSourceEditorLanguageProvider.IsCodeContextTrigger(aSrcEdit: TSourceEditorInterface;
   const aChar: TUTF8Char): boolean;
-
 begin
   Result:=(aChar='(') or (aChar=',');
 end;
@@ -1248,7 +1231,6 @@ end;
 
 function TSourceEditorLanguageProvider.ShowCodeContext(aSrcEdit: TSourceEditorInterface;
   aManual: boolean): TSourceEditorProviderResult;
-
 begin
   Result:=sprNotHandled;
 end;
@@ -1256,7 +1238,6 @@ end;
 
 function TSourceEditorLanguageProvider.GetSymbols(aSrcEdit: TSourceEditorInterface;
   aSymbols: TSourceSymbolList): TSourceEditorProviderResult;
-
 begin
   Result:=sprNotHandled;
 end;
@@ -1265,14 +1246,12 @@ end;
 { TSourceEditorManagerInterface }
 
 function TSourceEditorManagerInterface.GetLanguageProviders(aIndex: integer): TSourceEditorLanguageProvider;
-
 begin
   Result:=TSourceEditorLanguageProvider(FLanguageProviders[aIndex]);
 end;
 
 
 destructor TSourceEditorManagerInterface.Destroy;
-
 begin
   FLanguageProviders.Free;
   FLanguageProviders:=nil;
@@ -1283,7 +1262,6 @@ end;
 
 
 procedure TSourceEditorManagerInterface.RegisterLanguageProvider(aProvider: TSourceEditorLanguageProvider);
-
 begin
   if FLanguageProviders=nil then
     FLanguageProviders:=TFPList.Create;
@@ -1293,7 +1271,6 @@ end;
 
 
 procedure TSourceEditorManagerInterface.UnregisterLanguageProvider(aProvider: TSourceEditorLanguageProvider);
-
 begin
   if Assigned(FLanguageProviders) then
     FLanguageProviders.Remove(aProvider);
@@ -1301,7 +1278,6 @@ end;
 
 
 function TSourceEditorManagerInterface.LanguageProviderCount: integer;
-
 begin
   if FLanguageProviders=nil then
     Result:=0
@@ -1311,10 +1287,8 @@ end;
 
 
 function TSourceEditorManagerInterface.LanguageProviderFor(aSrcEdit: TSourceEditorInterface): TSourceEditorLanguageProvider;
-
 var
   i: integer;
-
 begin
   Result:=nil;
   if aSrcEdit=nil then
@@ -1326,7 +1300,6 @@ end;
 
 
 procedure TSourceEditorManagerInterface.RegisterFormatter(aFormatter: TSourceEditorFormatter);
-
 begin
   if FFormatters=nil then
     FFormatters:=TFPList.Create;
@@ -1336,7 +1309,6 @@ end;
 
 
 procedure TSourceEditorManagerInterface.UnregisterFormatter(aFormatter: TSourceEditorFormatter);
-
 begin
   if Assigned(FFormatters) then
     FFormatters.Remove(aFormatter);
@@ -1344,10 +1316,8 @@ end;
 
 
 function TSourceEditorManagerInterface.FormatterFor(aSrcEdit: TSourceEditorInterface): TSourceEditorFormatter;
-
 var
   i: integer;
-
 begin
   Result:=nil;
   if (aSrcEdit=nil) or (FFormatters=nil) then
@@ -1390,7 +1360,6 @@ end;
 
 constructor TSourceMarkling.Create(aProducer: TSourceMarklingProducer; TheID,
   aLine, aColumn, aEndColumn: integer; aType: TSourceMarklingType; const aMsg: string);
-
 begin
   Create(aProducer,TheID,aLine,aColumn,aType);
   FEndColumn:=aEndColumn;

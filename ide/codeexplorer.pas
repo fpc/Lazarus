@@ -461,7 +461,6 @@ end;
 
 
 constructor TViewNodeData.CreateProvider(aSymbol: TSourceSymbol);
-
 begin
   IsProvider:=true;
   ProviderStart:=aSymbol.StartPos;
@@ -2106,7 +2105,6 @@ begin
 end;
 
 procedure TCodeExplorerView.ProviderSymbolsInvalidated(aSrcEdit: TSourceEditorInterface);
-
 begin
   if (aSrcEdit<>nil) and (aSrcEdit<>SourceEditorManagerIntf.ActiveEditor) then exit;
   Inc(FProviderStamp);
@@ -2115,7 +2113,6 @@ end;
 
 
 function TCodeExplorerView.GetSymbolImage(aKind: TSourceSymbolKind): integer;
-
 begin
   case aKind of
     sskFile, sskModule, sskPackage: Result:=ImgIDUnit;
@@ -2138,13 +2135,11 @@ end;
 
 
 procedure TCodeExplorerView.CreateSymbolNodes(aSymbols: TSourceSymbolList; aParent: TTreeNode);
-
 var
   i: integer;
   lSymbol: TSourceSymbol;
   lNode: TTreeNode;
   lCaption: string;
-
 begin
   for i:=0 to aSymbols.Count-1 do begin
     lSymbol:=aSymbols[i];
@@ -2162,13 +2157,11 @@ end;
 
 procedure TCodeExplorerView.RefreshProviderCode(aSrcEdit: TSourceEditorInterface;
   aProvider: TSourceEditorLanguageProvider);
-
 var
   lSymbols: TSourceSymbolList;
   lOldExpanded: TTreeNodeExpandedState;
   lSameFile: boolean;
   lFilter: string;
-
 begin
   lSameFile:=FProviderFile=aSrcEdit.FileName;
   lFilter:=GetCodeFilter;
@@ -2225,11 +2218,9 @@ end;
 
 
 function TCodeExplorerView.SelectProviderPosition(const aXY: TPoint): boolean;
-
 var
   lNode, lBest: TTreeNode;
   lData: TViewNodeData;
-
 begin
   Result:=false;
   lBest:=nil;

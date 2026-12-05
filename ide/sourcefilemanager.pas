@@ -6508,7 +6508,6 @@ const
 
   ShowCommands: array[TWindowState] of Integer =
     (SW_SHOWNORMAL, SW_MINIMIZE, SW_SHOWMAXIMIZED, SW_SHOWFULLSCREEN);
-
 var
   TxtLFMStream, BinStream: TExtMemoryStream;
   NewComponent: TComponent;

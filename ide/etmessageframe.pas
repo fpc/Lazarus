@@ -5546,13 +5546,11 @@ begin
 end;
 
 procedure TMessagesFrame.ClearCustomMessages(const ViewCaption: string; const aSrcFilename: string);
-
 var
   View: TLMsgWndView;
   lLine: TMessageLine;
   lDelete: TFPList;
   i: integer;
-
 begin
   View:=GetView(ViewCaption,false);
   if (View=nil) or (View.Lines.Count=0) then exit;

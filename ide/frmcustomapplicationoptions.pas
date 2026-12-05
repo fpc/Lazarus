@@ -78,13 +78,11 @@ end;
 
 procedure TCustomApplicationOptionsForm.EClassNameKeyPress(Sender: TObject;
   var Key: char);
-
 Const
   Alpha = ['a'..'z','A'..'Z'];
   Num   = ['0'..'9'];
   Oth   = ['_',#8,#9,#27]; // allow Backspace, tab, escape
   AllowedKeys = Alpha+Num+Oth;
-  
 begin
   If Not (Key in AllowedKeys) then
     Key:=#0;

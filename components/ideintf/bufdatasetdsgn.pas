@@ -53,7 +53,6 @@ begin
 end;
 
 function TBufDatasetDesignEditor.GetProjectDir: String;
-
 begin
   If Assigned(LazarusIDE) and Assigned(LazarusIDE.ActiveProject) then
     Result:= LazarusIDE.ActiveProject.Directory
@@ -62,10 +61,8 @@ begin
 end;
 
 procedure TBufDatasetDesignEditor.LoadDataFromFile(aBufDS: TCustomBufDataset);
-
 Var
   Dlg : TOpenDialog;
-
 begin
   Dlg:=TOpenDialog.Create(Application);
   try
@@ -86,7 +83,6 @@ end;
 procedure TBufDatasetDesignEditor.SaveDataToFile(aBufDS: TCustomBufDataset);
 Var
   Dlg : TOpenDialog;
-
 begin
   Dlg:=TSaveDialog.Create(Application);
   try
@@ -103,12 +99,10 @@ begin
 end;
 
 procedure TBufDatasetDesignEditor.CopyFromDataset(aBufDS : TCustomBufDataset);
-
 Var
   Idx : Integer;
   aDatasetName : string;
   aSrc : TDataset;
-
 begin
   if not Assigned(Designer.PropertyEditorHook) then
     exit;
@@ -165,10 +159,8 @@ begin
 end;
 
 procedure TBufDatasetDesignEditor.ExecuteVerb(Index: Integer);
-
 Var
   BufDS : TCustomBufDataset;
-
 begin
   if Index<FOffset then
     Inherited ExecuteVerb(Index)

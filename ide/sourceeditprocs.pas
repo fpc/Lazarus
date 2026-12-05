@@ -152,7 +152,6 @@ function PaintCompletionItem(const AKey: string; ACanvas: TCanvas; X, Y, MaxX: i
   ItemSelected: boolean; Index: integer; aCompletion: TSynCompletion;
   CurrentCompletionType: TCompletionType; Highlighter: TSrcIDEHighlighter;
   Colors: TSynMarkupIdentComplWindow; MeasureOnly: Boolean): TPoint;
-
 const
   HintModifierImage: array[TPascalHintModifier] of String = (
  { phmDeprecated    } 'ce_deprecated',
@@ -161,7 +160,6 @@ const
  { phmUnimplemented } 'ce_unimplemented',
  { phmExperimental  } 'ce_experimental'
   );
-
 var
   BGRed: Integer;
   BGGreen: Integer;
