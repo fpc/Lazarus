@@ -8119,6 +8119,8 @@ begin
     ExCommand.Execute(self);
 end;
 
+const
+  DLG_PRESET_BEFORE_BUILD_IDE = 'Laz_SaveUnitsBeforeBuildIDE';
 function TMainIDE.DoBuildLazarusSub(Flags: TBuildLazarusFlags): TModalResult;
 var
   IDEBuildFlags: TBuildLazarusFlags;
@@ -8149,13 +8151,18 @@ begin
   SourceEditorManager.ClearErrorLines;
 
   if SourceEditorManager.SomethingModified then begin
-    Result:=IDEMessageDialog(lisSaveChanges, lisSaveAllModified,
-      mtconfirmation, [mbYes, mbNo, mbCancel]);
-    if Result in [mrAbort, mrCancel] then begin
-      DebugLn('Error: (lazarus) TMainIDE.DoBuildLazarus: failed because saving failed');
-      exit;
+    if not UserSetDialogChoices.GetUserSetChoice(DLG_PRESET_BEFORE_BUILD_IDE, Result) then begin
+      Result := IDEQuestionDialog(lisSaveChanges, optEdCompleteSaveAllModifiedSourceFile,
+        mtconfirmation, [mrYes, mrNo, mrCancel, mrYesToAll, optEdCompleteAlwaysSave, mrNoToAll, optEdCompleteNeverSave]);
+      if Result in [mrAbort, mrCancel] then begin
+        DebugLn('Error: (lazarus) TMainIDE.DoBuildLazarus: failed because saving failed');
+        exit;
+      end
+      else
+      if Result in [mrYesToAll, mrNoToAll] then
+        UserSetDialogChoices.ApplyUserSetChoice(DLG_PRESET_BEFORE_BUILD_IDE, Result);
     end;
-    if Result = mrYes then
+    if Result in [mrYes, mrYesToAll] then
       DoSaveAll([sfCheckAmbiguousFiles,sfSaveNonProjectFiles]);
   end;
 
@@ -14495,6 +14502,13 @@ initialization
   {$IFDEF IDE_MEM_CHECK}CheckHeapWrtMemCnt('main.pp: initialization');{$ENDIF}
   DebugLogger.ParamForEnabledLogGroups := '--debug-enable=';
   EnvironmentOpts.GroupEnvironmentI18NCaption := @dlgGroupEnvironment;
+
+  UserSetDialogChoices.RegisterDialog(
+    DLG_PRESET_BEFORE_BUILD_IDE,
+    @optEdCompleteSaveAllModifiedFilesBefor,
+    [mrYesToAll, @optEdCompleteAlwaysSave, mrNoToAll, @optEdCompleteNeverSave]
+  );
+
 
 end.
 
