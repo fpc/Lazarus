@@ -1732,7 +1732,10 @@ begin
   DoTest('setMoveBlock - BlockEnd Line+',   1,1, 2,2,   2,2,   1,1, 2,2,   [setMoveBlock], scamAdjust);  // full line, and start of next
   DoTest('setMoveBlock - Empty',      2,1, 2,1,   2,1,   -1,1,-1,1,   [setMoveBlock], scamAdjust);
 
-  DoTest('setExtendBlock - BlockBegin',       2,1, 4,1,   2,1,   2,1, 3,2,   [setExtendBlock], scamAdjust);
+  if eoTrimTrailingSpaces in SynEdit.Options then // the trimmer removed the space at start of line 1
+    DoTest('setExtendBlock - BlockBegin',       2,1, 4,1,   2,1,   1,1, 3,2,   [setExtendBlock], scamAdjust)
+  else
+    DoTest('setExtendBlock - BlockBegin',       2,1, 4,1,   2,1,   2,1, 3,2,   [setExtendBlock], scamAdjust);
   DoTest('setExtendBlock - BlockBegin 1-EOL', 1,1, 9,1,   1,1,   1,1, 9,2,   [setExtendBlock], scamAdjust); // start to end of line
   DoTest('setExtendBlock - BlockBegin Line',  1,1, 1,2,   1,1,   1,1, 1,3,   [setExtendBlock], scamAdjust);  // full line with eol
   DoTest('setExtendBlock - BlockBegin Line+', 1,1, 2,2,   1,1,   1,1, 2,3,   [setExtendBlock], scamAdjust);  // full line, and start of next
