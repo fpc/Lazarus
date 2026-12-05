@@ -68,7 +68,6 @@ type
     property Column: integer read FColumn;
     // Byte column behind the underlined range; 0 underlines the word at Column
     property EndColumn: integer read FEndColumn;
-    // Message text of the markling
     property Msg: string read FMsg;
     property TheType: TSourceMarklingType read fType;
   end;
@@ -244,7 +243,7 @@ type
                          {%H-}ItemSelected: boolean; {%H-}Index: integer): TPoint; virtual;
   end;
 
-  // Kinds of source symbols, in the order of the LSP SymbolKind values 1..26
+  // in the order of the LSP SymbolKind values 1..26
   TSourceSymbolKind = (
     sskUnknown, sskFile, sskModule, sskNamespace, sskPackage, sskClass, sskMethod,
     sskProperty, sskField, sskConstructor, sskEnum, sskInterface, sskFunction,
@@ -285,31 +284,25 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    // Free all symbols
     procedure Clear;
-    // Add a new symbol and return it
     function Add(const aName: string; aKind: TSourceSymbolKind): TSourceSymbol;
-    // Number of symbols
     function Count: integer;
-    // Symbols, in source order
+    // in source order
     property Items[aIndex: integer]: TSourceSymbol read GetItems; default;
   end;
 
   // Result of a language provider call
   TSourceEditorProviderResult = (
-    sprNotHandled, // the IDE does its own processing
-    sprHandled,    // done, the IDE does nothing more
-    sprPending     // the provider delivers the result later
+    sprNotHandled,
+    sprHandled,
+    sprPending
     );
 
   { TSourceEditorLanguageProvider }
 
-  // Language support for source editors whose file a package handles, e.g. through a language server.
-  // The first registered provider whose HandlesEditor returns true is asked; every other method
-  // returns a "not handled" default.
   TSourceEditorLanguageProvider = class(TComponent)
   public
-    // True if this provider handles the file of aSrcEdit; must be cheap and without side effects
+    // True if this provider handles the file; must be cheap and without side effects
     function HandlesEditor(aSrcEdit: TSourceEditorInterface): boolean; virtual; abstract;
     // True if typing aChar at aLogX (byte position of aChar in aLine, 1-based) starts identifier completion
     function IsCompletionTrigger(aSrcEdit: TSourceEditorInterface; const aLine: string;
@@ -324,7 +317,7 @@ type
     // Find the references of the identifier at aLogXY, or rename it
     function FindReferences(aSrcEdit: TSourceEditorInterface; const aLogXY: TPoint;
       aRename: boolean): TSourceEditorProviderResult; virtual;
-    // True if the identifier at aLogXY is shown as a link when the mouse link modifier is held
+    // True if the identifier at aLogXY is shown as a link when the mouse link modifier (Ctrl) is held
     function IsMouseLink(aSrcEdit: TSourceEditorInterface; const aLogXY: TPoint): boolean; virtual;
     // True if typing aChar shows the code context (parameter hints)
     function IsCodeContextTrigger(aSrcEdit: TSourceEditorInterface; const aChar: TUTF8Char): boolean; virtual;
@@ -572,29 +565,20 @@ type
     procedure InvalidateMarklings(aProducer: TSourceMarklingProducer; aFilename: string); virtual; abstract;
     property ShowTabs: Boolean read GetShowTabs write SetShowTabs;
   public
-    // language providers
     destructor Destroy; override;
-    // Add a language provider; providers registered first are asked first
     procedure RegisterLanguageProvider(aProvider: TSourceEditorLanguageProvider);
-    // Remove a language provider
     procedure UnregisterLanguageProvider(aProvider: TSourceEditorLanguageProvider);
-    // Number of registered language providers
     function LanguageProviderCount: integer;
-    // The first provider that handles the file of aSrcEdit, Nil if none
     function LanguageProviderFor(aSrcEdit: TSourceEditorInterface): TSourceEditorLanguageProvider;
     // Show aSignatures as code context at the caret of aSrcEdit, aActive is highlighted from aHighlightStart (1-based) for aHighlightLen bytes
     procedure ShowCodeContextText(aSrcEdit: TSourceEditorInterface; aSignatures: TStrings;
       aActive, aHighlightStart, aHighlightLen: integer); virtual; abstract;
     // The symbols of the file of aSrcEdit changed; the Code Explorer asks the provider again
     procedure InvalidateSymbols(aSrcEdit: TSourceEditorInterface); virtual; abstract;
-    // Registered language providers
     property LanguageProviders[aIndex: integer]: TSourceEditorLanguageProvider read GetLanguageProviders;
   public
-    // Add a formatter; formatters registered first are asked first
     procedure RegisterFormatter(aFormatter: TSourceEditorFormatter);
-    // Remove a formatter
     procedure UnregisterFormatter(aFormatter: TSourceEditorFormatter);
-    // The first formatter that handles the file of aSrcEdit, Nil if none
     function FormatterFor(aSrcEdit: TSourceEditorInterface): TSourceEditorFormatter;
   end;
 

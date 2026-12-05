@@ -487,7 +487,6 @@ type
     procedure SrcNoteBookClickLink(Sender: TObject;
       {%H-}Button: TMouseButton; {%H-}Shift: TShiftstate; X, Y: Integer);
     procedure SrcNoteBookMouseLink(Sender: TObject; X, Y: Integer; var AllowMouseLink: Boolean);
-    // Passes a language provider symbol change to the Code Explorer
     procedure SrcNotebookSymbolsInvalidated(Sender: TObject);
     procedure SrcNotebookDeleteLastJumPoint(Sender: TObject);
     procedure SrcNotebookEditorActived(Sender: TObject);
@@ -966,7 +965,6 @@ type
     procedure DoFindDeclarationAtCursor;
     procedure DoFindDeclarationAtCaret(const LogCaretXY: TPoint);
     function DoFindRenameIdentifier(Rename: boolean): TModalResult;
-    // Format the active source editor, or its selection, with the formatter for its file
     procedure DoFormatSource;
     function DoFindUsedUnitReferences: boolean;
     function DoShowAbstractMethods: TModalResult;
@@ -12555,7 +12553,7 @@ begin
 end;
 
 procedure TMainIDE.SrcNotebookSymbolsInvalidated(Sender: TObject);
-
+// Passes a language provider symbol change to the Code Explorer
 begin
   if CodeExplorerView<>nil then
     CodeExplorerView.ProviderSymbolsInvalidated(TSourceEditorInterface(Sender));

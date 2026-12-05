@@ -285,19 +285,13 @@ type
 
   { TIDESearchResults }
 
-  // Search Results window access for packages
   TIDESearchResults = class(TIDESearchResultsInterface)
   public
-    // Add a results page without search options
     function AddSearch(const aSearchText: string): integer; override;
-    // Start adding matches to a page
     procedure BeginUpdate(aPageIndex: integer); override;
-    // Add a match to a page
     procedure AddMatch(aPageIndex: integer; const aFilename: string; const aStartPos, aEndPos: TPoint;
       const aLineText: string; aMatchStart, aMatchLen: integer); override;
-    // Finish adding matches to a page
     procedure EndUpdate(aPageIndex: integer; const aCaption: string = ''); override;
-    // Show the Search Results window
     procedure Show; override;
   end;
 

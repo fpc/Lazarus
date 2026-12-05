@@ -550,7 +550,6 @@ type
     procedure LineInfoNotificationChange(const {%H-}ASender: TObject; const ASource: String);
     function  SourceToDebugLine(aLinePos: Integer): Integer;
     function  DebugToSourceLine(aLinePos: Integer): Integer; override;
-    // Show a hint for the identifier at aLogXY, below the identifier
     procedure ShowHintAt(const aLogXY: TPoint; const aBaseURL, aHint: string; aAutoShown: boolean); override;
 
     property OnIfdefNodeStateRequest: TSynMarkupIfdefStateRequest read FOnIfdefNodeStateRequest write FOnIfdefNodeStateRequest;
