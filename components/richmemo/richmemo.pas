@@ -463,13 +463,13 @@ end;
 
 procedure InitParaMetric(out m: TParaMetric);
 begin
-  FillChar(m, sizeof(m), 0);
+  m := Default(TParaMetric);
   m.LineSpacing:=DefLineSpacing;
 end;
 
 procedure InitParaNumbering(out n: TParaNumbering);
 begin
-  FillChar(n, sizeof(n), 0);
+  n := Default(TParaNumbering);
 end;
 
 procedure InitParaNumber(out n: TParaNumbering; ASepChar: WideChar; StartNum: Integer);
@@ -488,7 +488,7 @@ end;
 
 procedure InitTabStopList(out tabs: TTabStopList);
 begin
-  FillChar(tabs, sizeof(tabs), 0);
+  tabs := Default(TTabStopList);
 end;
 
 procedure InitTabStopList(out tabs: TTabStopList; const TabStopsPt: array of double);
@@ -505,12 +505,12 @@ end;
 
 procedure InitPrintParams(out prm: TPrintParams);
 begin
-  FillChar(prm, sizeof(prm), 0);
+  prm := Default(TPrintParams);
 end;
 
 procedure InitTextUIParams(var prm: TTextUIParam);
 begin
-  FillChar(prm, sizeof(prm), 0);
+  prm := Default(TTextUIParam);
 end;
 
 { TRichMemoInline }
