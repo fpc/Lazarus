@@ -8135,6 +8135,9 @@ var
   CheckingView: TExtToolView;
 begin
   Result:=mrCancel;
+  CheckingView := MessagesView.GetView(optEdCompleteBuildAborted, False);
+  if CheckingView <> nil then MessagesView.DeleteView(CheckingView);
+
   if ToolStatus<>itNone then begin
     IDEMessageDialog(lisNotNow,lisYouCanNotBuildLazarusWhileDebuggingOrCompiling,
                      mtError,[mbCancel]);
@@ -8162,8 +8165,14 @@ begin
       if Result in [mrYesToAll, mrNoToAll] then
         UserSetDialogChoices.ApplyUserSetChoice(DLG_PRESET_BEFORE_BUILD_IDE, Result);
     end;
-    if Result in [mrYes, mrYesToAll] then
-      DoSaveAll([sfCheckAmbiguousFiles,sfSaveNonProjectFiles]);
+    if Result in [mrYes, mrYesToAll] then begin
+      Result := DoSaveAll([sfCheckAmbiguousFiles,sfSaveNonProjectFiles]);
+      if Result <> mrOK then begin
+        MessagesView.GetView(optEdCompleteBuildAborted, true);
+        MessagesView.MessagesFrame1.MessagesCtrl.Invalidate;
+        exit;
+      end;
+    end;
   end;
 
   Result:=DoCallModalFunctionHandler(lihtLazarusBuilding);

@@ -6296,6 +6296,7 @@ resourcestring
   optEdCompleteSaveAllModifiedFilesBefor = 'Save all modified files before IDE rebuild';
   optEdCompleteAlwaysSave = 'Always save';
   optEdCompleteNeverSave = 'Never save';
+  optEdCompleteBuildAborted = 'Build aborted';
 
 implementation
 
