@@ -1003,6 +1003,7 @@ var
   l, r, m: Integer;
   cmp, BrPos: Integer;
   NodeName: string;
+  Children: TDomNodeArray;
 begin
   Result := nil;
   BrPos := Pos('[', aName);
@@ -1028,23 +1029,34 @@ begin
 
     // binary search
     l:=0;
-    r:=length(fPathNodeCache[PathIndex].Children)-1;
+    Children := fPathNodeCache[PathIndex].Children;
+    r:=length(Children)-1;
     while l<=r do begin
       m:=(l+r) shr 1;
-      cmp:=CompareStr(aName,fPathNodeCache[PathIndex].Children[m].NodeName);
+      cmp:=CompareStr(aName,Children[m].NodeName);
       if cmp<0 then
         r:=m-1
       else if cmp>0 then
         l:=m+1
       else
-        exit(fPathNodeCache[PathIndex].Children[m]);
+        exit(Children[m]);
     end;
     if CreateNodes then
     begin
       // create missing node
       Result:=Doc.CreateElement(aName);
       fPathNodeCache[PathIndex].Node.AppendChild(Result);
-      fPathNodeCache[PathIndex].ChildrenValid:=false;
+      // We already know the insert pos, keep the cache valid, insert the new node
+      r := Length(Children);
+      SetLength(fPathNodeCache[PathIndex].Children, r+1);
+      {$PUSH}{$R-}
+      move(fPathNodeCache[PathIndex].Children[l],
+           fPathNodeCache[PathIndex].Children[l+1],
+           (r-l) * SizeOf(fPathNodeCache[PathIndex].Children[0])
+          );
+      {$POP}
+      fPathNodeCache[PathIndex].Children[l] := Result;
+
       InvalidateCacheTilEnd(PathIndex+1);
     end else
       Result:=nil;
