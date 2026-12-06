@@ -801,7 +801,7 @@ begin
     Result := false;
     Exit;
   end;
-  Params := Default(TIntFontParams);
+  //Params will be initialized in CharFormatToFontParams()
 
   RichEditManager.GetScroll(AWinControl.Handle, pt);
   eventmask := RichEditManager.SetEventMask(AWinControl.Handle, 0);
