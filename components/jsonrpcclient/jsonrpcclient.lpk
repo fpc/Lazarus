@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <Package Version="5">
+    <Name Value="jsonrpcclient"/>
+    <Type Value="RunAndDesignTime"/>
+    <CompilerOptions>
+      <Version Value="11"/>
+      <SearchPaths>
+        <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
+      </SearchPaths>
+    </CompilerOptions>
+    <Description Value="JSON-RPC 2.0 client: request/response matching, notifications, timeouts and process/stdio transports."/>
+    <Files>
+      <Item>
+        <Filename Value="rpc.types.pas"/>
+        <UnitName Value="rpc.types"/>
+      </Item>
+      <Item>
+        <Filename Value="rpc.clienttool.pp"/>
+        <UnitName Value="rpc.clienttool"/>
+      </Item>
+      <Item>
+        <Filename Value="rpc.client.process.pas"/>
+        <UnitName Value="rpc.client.process"/>
+      </Item>
+      <Item>
+        <Filename Value="rpc.client.stdio.pas"/>
+        <UnitName Value="rpc.client.stdio"/>
+      </Item>
+    </Files>
+    <RequiredPkgs>
+      <Item>
+        <PackageName Value="FCL"/>
+      </Item>
+    </RequiredPkgs>
+    <UsageOptions>
+      <UnitPath Value="$(PkgOutDir)"/>
+    </UsageOptions>
+    <PublishOptions>
+      <Version Value="2"/>
+      <UseFileFilters Value="True"/>
+    </PublishOptions>
+  </Package>
+</CONFIG>
