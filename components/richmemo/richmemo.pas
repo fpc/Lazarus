@@ -344,7 +344,7 @@ type
     property ZoomFactor;
   end;
 
-procedure InitFontParams(out p: TFontParams);
+procedure InitFontParams(out p: TFontParams);  deprecated 'Use Default() intrinsic to initialize a TFontParams variable';
 function GetFontParams(styles: TFontStyles): TFontParams; overload;
 function GetFontParams(color: TColor; styles: TFontStyles): TFontParams; overload;
 function GetFontParams(const Name: String; color: TColor; styles: TFontStyles): TFontParams; overload;
@@ -372,7 +372,7 @@ uses
 
 procedure InitFontParams(out p: TFontParams);
 begin
-  FillChar(p, SizeOf(p), 0);
+  p := Default(TFontParams);
 end;
 
 function GetFontParams(styles: TFontStyles): TFontParams; overload;
@@ -392,7 +392,7 @@ end;
 
 function GetFontParams(const Name: String; Size: Integer; color: TColor; styles: TFontStyles): TFontParams; overload;
 begin
-  InitFontParams(Result);
+  Result := Default(TFontParams);
   Result.Name := Name;
   Result.Size := Size;
   Result.Color := color;
@@ -435,7 +435,7 @@ var
   data   : TFontData;
   wstest : Boolean;
 begin
-  InitFontParams(Result);
+  Result := Default(TFontParams);
   if not Assigned(AFont) then Exit;
 
   if AFont.Reference.Handle <> 0 then begin
@@ -868,7 +868,7 @@ procedure TCustomRichMemo.SetRangeParams(TextStart, TextLength: Integer; ModifyM
 var
   fnt : TFontParams;
 begin
-  InitFontParams(fnt);
+  fnt:=Default(TFontParams);
   fnt.Name:=FontName;
   fnt.Size:=FontSize;
   fnt.Color:=FontColor;

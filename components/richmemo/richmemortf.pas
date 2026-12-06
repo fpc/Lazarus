@@ -269,7 +269,7 @@ begin
     pa:=prev.pa;
     fnum:=prev.fnum;
   end else begin
-    InitFontParams(fnt);
+    fnt:=Default(TFontParams);
     InitParaMetric(pm)
   end;
 end;

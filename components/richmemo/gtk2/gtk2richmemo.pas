@@ -213,7 +213,7 @@ const
   ScreenDPI = 96; // todo: might change, should be received dynamically
   PageDPI   = 72; // not expected to be changed
 begin
-  InitFontParams(FontParams);
+  FontParams := Default(TIntFontParams);
 
   pf := textAttr.font;
   Result := Assigned(pf);
@@ -976,7 +976,7 @@ var
   b    : PGtkTextBuffer;
   tag  : PGtkTextTag;
 begin
-  InitFontParams(fp);
+  fp := Default(TFontParams);
   GetWidgetBuffer(AWinControl, PGtkWidget(v), b);
 
   gtk_text_buffer_get_iter_at_offset(b, @iter, TextStart);

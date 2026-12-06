@@ -111,7 +111,7 @@ var
   ws : WideString;
   clr: TQColor;
 begin
-  InitFontParams(Params);
+  Params := Default(TIntFontParams);
   if not WSCheckHandleAllocated(AWinControl, 'GetTextAttributes') then begin
     Result:=false;
     Exit;

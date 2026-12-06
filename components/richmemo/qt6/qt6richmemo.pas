@@ -917,7 +917,7 @@ var
   sz: Double;
   c: TColor;
 begin
-  InitFontParams(Params);
+  Params := Default(TIntFontParams);
   Result := GetEdit(AWinControl, 'GetTextAttributes', te, w);
   if not Result then
     exit;

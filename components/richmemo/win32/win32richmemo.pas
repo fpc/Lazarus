@@ -801,7 +801,7 @@ begin
     Result := false;
     Exit;
   end;
-  InitFontParams(Params);
+  Params := Default(TIntFontParams);
 
   RichEditManager.GetScroll(AWinControl.Handle, pt);
   eventmask := RichEditManager.SetEventMask(AWinControl.Handle, 0);

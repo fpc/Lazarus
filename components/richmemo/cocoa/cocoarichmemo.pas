@@ -247,7 +247,7 @@ var
   prm   : TNSFontParams;
   trt   : NSFontSymbolicTraits;
 begin
-  InitFontParams(Params);
+  Params := Default(TIntFontParams);
   view:=MemoTextView(AWinControl);
   Result:=false;
   if not Assigned(view) then Exit;

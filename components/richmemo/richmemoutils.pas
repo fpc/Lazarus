@@ -93,7 +93,7 @@ var
   p : TFontParams;
 begin
   if (rm = nil) then Exit;
-  InitFontParams(p);
+  p := Default(TFontParams);
   rm.SetRangeParams(ofs, len, [tmm_Styles], p, fs, []);
 end;
 
@@ -108,7 +108,7 @@ var
   p : TFontParams;
 begin
   if (rm = nil) then Exit;
-  InitFontParams(p);
+  p := Default(TFontParams);
   rm.SetRangeParams(ofs, len, [tmm_Styles], p, [], fs);
 end;
 
@@ -296,7 +296,7 @@ begin
   iend := SrcStart + SrcLen;
   copyParaParams := false;
   Result.TotalLen := 0;
-  InitFontParams(fnt);
+  fnt := Default(TFontParams);
   while i < iend do begin
     ASrc.GetStyleRange(i, ofs, ln);
     if ofs + ln > iend then ln := iend - ofs;

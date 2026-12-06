@@ -190,7 +190,7 @@ var
   pf: PPangoFontDescription;
   sz: double;
 begin
-  InitFontParams(FontParams);
+  FontParams := Deafult(TIntFontParams);
 
   pf := textAttr.font;
   Result := Assigned(pf);
@@ -843,7 +843,7 @@ var
   tag: PGtkTextTag;
 begin
   attr:=nil;
-  InitFontParams(fp);
+  fp:=Default(TFontParams);
   GetWidgetBuffer(AWinControl, v, b);
   if not Assigned(b) then
     exit;
