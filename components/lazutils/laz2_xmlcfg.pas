@@ -64,6 +64,7 @@ type
 
       public
         class procedure GrowArray(var aArray: TDomNodeArray; aCount: Integer); static;
+        procedure InvalidateChildInfo;
         procedure RefreshChildren;
         procedure RefreshChildrenIfNeeded;
         procedure RefreshNodeList(const ANodeName: string);
@@ -92,7 +93,10 @@ type
     procedure InvalidateCacheTilEnd(StartIndex: integer);
     function InternalFindNode(const APath: String; PathLen: integer;
                               CreateNodes: boolean = false): TDomNode;
-    procedure InternalCleanNode(Node: TDomNode);
+    function InternalFindNode(const APath: String; PathLen: integer;
+                              out ACacheIndex: integer;
+                              CreateNodes: boolean = false): TDomNode;
+    procedure InternalCleanNode(Node: TDomNode; ACacheIndex: integer = -1);
     function FindChildNode(PathIndex: integer; const aName: string;
       CreateNodes: boolean = false): TDomNode;
   public
@@ -202,6 +206,13 @@ begin
   Result:=CompareStr(Node1.NodeName,Node2.NodeName);
 end;
 
+function LengthOfPathWithoutValue(APath: String): Integer;
+begin
+  Result:=length(APath);
+  while (Result>0) and (APath[Result]<>'/') do dec(Result);
+  while (Result>0) and (APath[Result]='/') do dec(Result);
+end;
+
 { TXMLConfig.TNodeCache }
 
 function TXMLConfig.TNodeCache.AddNodeToList: TDOMNode;
@@ -227,6 +238,15 @@ begin
       cCount := aCount;
     SetLength(aArray,cCount);
   end;
+end;
+
+procedure TXMLConfig.TNodeCache.InvalidateChildInfo;
+begin
+  NodeListName := '';
+  NodeList := nil;
+  ChildrenValid := False;
+  if Length(Children) > 8 then
+    Children := nil;
 end;
 
 procedure TXMLConfig.TNodeCache.RefreshChildren;
@@ -672,23 +692,27 @@ procedure TXMLConfig.DeletePath(const APath: string);
 var
   Node: TDOMNode;
   ParentNode: TDOMNode;
+  PathIndex: integer;
 begin
-  Node:=InternalFindNode(APath,length(APath));
+  Node:=InternalFindNode(APath,length(APath),PathIndex);
   if (Node=nil) or (Node.ParentNode=nil) then exit;
   ParentNode:=Node.ParentNode;
   ParentNode.RemoveChild(Node);
   FModified:=true;
-  InvalidatePathCache;
-  InternalCleanNode(ParentNode);
+  if ParentNode = nil then
+    InvalidatePathCache
+  else
+    InternalCleanNode(ParentNode, PathIndex-1);
 end;
 
 procedure TXMLConfig.DeleteValue(const APath: string);
 var
   Node: TDomNode;
-  StartPos: integer;
+  StartPos, PathLen, PathIndex: integer;
   NodeName: string;
 begin
-  Node:=FindNode(APath,true);
+  PathLen:=LengthOfPathWithoutValue(APath);
+  Node:=InternalFindNode(APath,PathLen,PathIndex);
   if (Node=nil) then exit;
   StartPos:=length(APath);
   while (StartPos>0) and (APath[StartPos]<>'/') do dec(StartPos);
@@ -697,7 +721,7 @@ begin
     TDOMElement(Node).RemoveAttribute(NodeName);
     FModified := True;
   end;
-  InternalCleanNode(Node);
+  InternalCleanNode(Node,PathIndex);
 end;
 
 procedure TXMLConfig.Loaded;
@@ -711,11 +735,10 @@ function TXMLConfig.FindNode(const APath: String; PathHasValue: boolean): TDomNo
 var
   PathLen: Integer;
 begin
-  PathLen:=length(APath);
-  if PathHasValue then begin
-    while (PathLen>0) and (APath[PathLen]<>'/') do dec(PathLen);
-    while (PathLen>0) and (APath[PathLen]='/') do dec(PathLen);
-  end;
+  if PathHasValue then
+    PathLen:=LengthOfPathWithoutValue(APath)
+  else
+    PathLen:=length(APath);
   Result:=InternalFindNode(APath,PathLen);
 end;
 
@@ -942,8 +965,16 @@ begin
   end;
 end;
 
-function TXMLConfig.InternalFindNode(const APath: String; PathLen: integer;
-  CreateNodes: boolean): TDomNode;
+function TXMLConfig.InternalFindNode(const APath: String; PathLen: integer; CreateNodes: boolean
+  ): TDomNode;
+var
+  dummy: integer;
+begin
+  Result := InternalFindNode(APath, PathLen, dummy, CreateNodes);
+end;
+
+function TXMLConfig.InternalFindNode(const APath: String; PathLen: integer; out
+  ACacheIndex: integer; CreateNodes: boolean): TDomNode;
 var
   NodePath, NdName: String;
   StartPos, EndPos: integer;
@@ -952,10 +983,12 @@ var
 begin
   //debugln(['TXMLConfig.InternalFindNode APath="',copy(APath,1,PathLen),'" CreateNodes=',CreateNodes]);
   PathIndex:=0;
+  ACacheIndex := -1;
   Result:=GetCachedPathNode(PathIndex);
   if (Result=nil) and (doc<>nil) then begin
     Result:=TDOMElement(doc.FindNode('CONFIG'));
     SetPathNodeCache(PathIndex,Result);
+    ACacheIndex := PathIndex;
   end;
   if PathLen=0 then exit;
   StartPos:=1;
@@ -974,6 +1007,7 @@ begin
       if Result=nil then
         Exit;
       SetPathNodeCache(PathIndex,Result,NodePath);
+      ACacheIndex := PathIndex;
     end;
     StartPos:=EndPos+1;
     if StartPos>PathLen then exit;
@@ -981,20 +1015,30 @@ begin
   Result:=nil;
 end;
 
-procedure TXMLConfig.InternalCleanNode(Node: TDomNode);
+procedure TXMLConfig.InternalCleanNode(Node: TDomNode; ACacheIndex: integer);
 var
   ParentNode: TDOMNode;
 begin
   if (Node=nil) then exit;
+  ParentNode := nil;
   while (Node.FirstChild=nil) and (Node.ParentNode<>nil)
   and (Node.ParentNode.ParentNode<>nil) do begin
     if (Node is TDOMElement) and (not TDOMElement(Node).IsEmpty) then break;
     ParentNode:=Node.ParentNode;
     ParentNode.RemoveChild(Node);
-    InvalidatePathCache;
     Node:=ParentNode;
+    dec(ACacheIndex);
     FModified := True;
   end;
+  assert((ACacheIndex<0) or (Node = fPathNodeCache[ACacheIndex].Node), 'TXMLConfig.InternalCleanNode: (ACacheIndex<0) or (Node = fPathNodeCache[ACacheIndex].Node)');
+
+  if ACacheIndex >= 0 then begin
+    InvalidateCacheTilEnd(ACacheIndex+1);
+    fPathNodeCache[ACacheIndex].InvalidateChildInfo;
+  end
+  else
+  if ParentNode <> nil then
+    InvalidatePathCache;
 end;
 
 function TXMLConfig.FindChildNode(PathIndex: integer; const aName: string;
