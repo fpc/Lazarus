@@ -1,0 +1,2838 @@
+# Traditional Chinese translation for LazReport.
+# Adapted from the Simplified Chinese catalog by 鄭建平（robsean）.
+msgid ""
+msgstr ""
+"Project-Id-Version: LazReport\n"
+"POT-Creation-Date: \n"
+"PO-Revision-Date: 2026-12-07 00:00+0800\n"
+"Last-Translator: 郑建平@夏宗萍 aka  robsean <robsean@126.com>\n"
+"Language-Team: Traditional Chinese\n"
+"Language: zh_TW\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: lr_const.saboutformcapt
+msgid "About FastReport"
+msgstr "關於 LazReport"
+
+#: lr_const.saggregatecategory
+msgid "Aggregate"
+msgstr "彙總"
+
+#: lr_const.sallfiles
+msgid "All files"
+msgstr "所有檔案"
+
+#: lr_const.sargument1
+msgid "Argument 1"
+msgstr "引數1"
+
+#: lr_const.sargument2
+msgid "Argument 2"
+msgstr "引數2"
+
+#: lr_const.sargument3
+msgid "Argument 3"
+msgstr "引數3"
+
+#: lr_const.sarguments
+msgid "Arguments"
+msgstr "引數"
+
+#: lr_const.sautosize
+msgid "Auto size"
+msgstr "自動尺寸"
+
+#: lr_const.sband
+msgid "Band:"
+msgstr "區段："
+
+#: lr_const.sband1
+msgid "Report title"
+msgstr "報表標題"
+
+#: lr_const.sband10
+msgid "Detail footer"
+msgstr "明細頁尾"
+
+#: lr_const.sband11
+msgid "Subdetail header"
+msgstr "子明細標題"
+
+#: lr_const.sband12
+msgid "Subdetail data"
+msgstr "子明細資料"
+
+#: lr_const.sband13
+msgid "Subdetail footer"
+msgstr "子明細頁尾"
+
+#: lr_const.sband14
+msgid "Overlay"
+msgstr "覆疊"
+
+#: lr_const.sband15
+msgid "Column header"
+msgstr "欄首"
+
+#: lr_const.sband16
+msgid "Column footer"
+msgstr "欄尾"
+
+#: lr_const.sband17
+msgid "Group header"
+msgstr "群組標題"
+
+#: lr_const.sband18
+msgid "Group footer"
+msgstr "群組頁尾"
+
+#: lr_const.sband19
+msgid "Cross header"
+msgstr "交叉表標題"
+
+#: lr_const.sband2
+msgid "Report summary"
+msgstr "報表摘要"
+
+#: lr_const.sband20
+msgid "Cross data"
+msgstr "交叉表資料"
+
+#: lr_const.sband21
+msgid "Cross footer"
+msgstr "交叉表頁尾"
+
+#: lr_const.sband22
+msgctxt "lr_const.sband22"
+msgid "Child"
+msgstr "子區段"
+
+#: lr_const.sband23
+msgctxt "lr_const.sband23"
+msgid "None"
+msgstr "無"
+
+#: lr_const.sband3
+msgid "Page header"
+msgstr "頁首"
+
+#: lr_const.sband4
+msgid "Page footer"
+msgstr "頁尾"
+
+#: lr_const.sband5
+msgid "Master header"
+msgstr "主資料標題"
+
+#: lr_const.sband6
+msgid "Master data"
+msgstr "主資料"
+
+#: lr_const.sband7
+msgid "Master footer"
+msgstr "主資料頁尾"
+
+#: lr_const.sband8
+msgid "Detail header"
+msgstr "明細標題"
+
+#: lr_const.sband9
+msgid "Detail data"
+msgstr "明細資料"
+
+#: lr_const.sbandeditorformcapt
+msgid "Band data source"
+msgstr "區段資料來源"
+
+#: lr_const.sbandeditorformdatasrc
+msgctxt "lr_const.sbandeditorformdatasrc"
+msgid "Data source"
+msgstr "資料來源"
+
+#: lr_const.sbandeditorformreccount
+msgctxt "lr_const.sbandeditorformreccount"
+msgid "&Record count"
+msgstr "紀錄筆數(&R)"
+
+#: lr_const.sbandtypesformbtype
+msgid "Band type"
+msgstr "區段類型"
+
+#: lr_const.sbandtypesformcapt
+msgid "Insert new band"
+msgstr "插入區段"
+
+#: lr_const.sbarcodeerror
+msgid "Error in barcode"
+msgstr "條碼錯誤"
+
+#: lr_const.sbarcodeformchksum
+msgid "Check&sum"
+msgstr "檢查碼(&S)"
+
+#: lr_const.sbarcodeformcode
+msgid "&Code"
+msgstr "程式碼(&C)"
+
+#: lr_const.sbarcodeformdbfld
+msgctxt "lr_const.sbarcodeformdbfld"
+msgid "Insert DB field"
+msgstr "插入DB欄位"
+
+#: lr_const.sbarcodeformopts
+msgctxt "lr_const.sbarcodeformopts"
+msgid "Options"
+msgstr "選項"
+
+#: lr_const.sbarcodeformreadable
+msgid "&Human readable"
+msgstr "顯示條碼文字(&H)"
+
+#: lr_const.sbarcodeformrotate
+msgid "Rotation"
+msgstr "旋轉"
+
+#: lr_const.sbarcodeformtitle
+msgid "Barcode editor"
+msgstr "條形碼編輯器"
+
+#: lr_const.sbarcodeformtype
+msgid "&Type of barcode"
+msgstr "條碼類型(&T)"
+
+#: lr_const.sbarcodeformvar
+msgid "Insert variable"
+msgstr "插入變數"
+
+#: lr_const.sbarcodezoom
+msgid "Zoom"
+msgstr "放大"
+
+#: lr_const.sbmpfile
+msgid "Bitmap file"
+msgstr "點陣圖檔案"
+
+#: lr_const.sbreaked
+msgid "Breaked"
+msgstr "已中止"
+
+#: lr_const.scancel
+msgid "Cancel"
+msgstr "取消"
+
+#: lr_const.scateg1
+msgctxt "lr_const.scateg1"
+msgid "Text"
+msgstr "文字"
+
+#: lr_const.scateg2
+msgid "Number"
+msgstr "數字"
+
+#: lr_const.scateg3
+msgctxt "lr_const.scateg3"
+msgid "Date"
+msgstr "日期"
+
+#: lr_const.scateg4
+msgctxt "lr_const.scateg4"
+msgid "Time"
+msgstr "時間"
+
+#: lr_const.scateg5
+msgid "Boolean"
+msgstr "布林"
+
+#: lr_const.scharset
+msgid "0"
+msgstr "0"
+
+#: lr_const.sclassobjectnotfound
+#, object-pascal-format
+msgid "Class Object \"%s\" not found"
+msgstr "類物件\"%s\"未找到"
+
+#: lr_const.sconfirm
+msgid "Confirm"
+msgstr "確認"
+
+#: lr_const.scrosseditoraverage
+msgid "Average"
+msgstr "平均"
+
+#: lr_const.scrosseditorblue
+msgid "Blue"
+msgstr "藍色"
+
+#: lr_const.scrosseditorbluewhite
+msgid "Blue and White"
+msgstr "藍白色"
+
+#: lr_const.scrosseditorcaption
+msgid "Cross tab editor"
+msgstr "交叉表編輯器"
+
+#: lr_const.scrosseditorcount
+msgid "Count"
+msgstr "計數"
+
+#: lr_const.scrosseditorcyan
+msgid "Cyan"
+msgstr "藍綠色"
+
+#: lr_const.scrosseditorgray
+msgid "Gray"
+msgstr "灰色"
+
+#: lr_const.scrosseditorgreen
+msgid "Green"
+msgstr "綠色"
+
+#: lr_const.scrosseditorgreenorange
+msgid "Green and Orange"
+msgstr "綠橙色"
+
+#: lr_const.scrosseditormax
+msgid "Max"
+msgstr "最大"
+
+#: lr_const.scrosseditormin
+msgid "Min"
+msgstr "最大"
+
+#: lr_const.scrosseditornone
+msgctxt "lr_const.scrosseditornone"
+msgid "None"
+msgstr "無"
+
+#: lr_const.scrosseditororange
+msgid "Orange"
+msgstr "橙色"
+
+#: lr_const.scrosseditorshowcolheader
+msgid "Show column header"
+msgstr "顯示列header"
+
+#: lr_const.scrosseditorshowcoltotal
+msgid "Show column total"
+msgstr "顯示欄合計"
+
+#: lr_const.scrosseditorshowcorner1
+msgid "Show corner 1"
+msgstr "顯示角1"
+
+#: lr_const.scrosseditorshowcorner2
+msgid "Show corner 2"
+msgstr "顯示角2"
+
+#: lr_const.scrosseditorshowgrantotal
+msgid "Show grand total"
+msgstr "顯示總計"
+
+#: lr_const.scrosseditorshowrowheader
+msgid "Show row header"
+msgstr "顯示行header"
+
+#: lr_const.scrosseditorshowrowtotal
+msgid "Show row total"
+msgstr "顯示列合計"
+
+#: lr_const.scrosseditorshowtitle
+msgid "Show title"
+msgstr "顯示標題(title)"
+
+#: lr_const.scrosseditorsource
+msgid "Source data"
+msgstr "原始碼資料"
+
+#: lr_const.scrosseditorstructure
+msgid "Cross-tab structure"
+msgstr "交叉表結構"
+
+#: lr_const.scrosseditorstyle
+msgid "Select style"
+msgstr "選擇樣式"
+
+#: lr_const.scrosseditorsum
+msgid "Sum"
+msgstr "加總"
+
+#: lr_const.scrosseditorwhite
+msgid "White"
+msgstr "白色"
+
+#: lr_const.scrosstabcoltitle
+msgid "Col title"
+msgstr "欄標題"
+
+#: lr_const.scrosstabcoltotal
+msgid "Col total"
+msgstr "欄合計"
+
+#: lr_const.scrosstabdata
+msgid "Data"
+msgstr "資料"
+
+#: lr_const.scrosstabgrantotal
+msgid "Grand total"
+msgstr "總計"
+
+#: lr_const.scrosstabrowtitle
+msgid "Row title"
+msgstr "列標題"
+
+#: lr_const.scrosstabrowtotal
+msgid "Row total"
+msgstr "列合計"
+
+#: lr_const.scrosstabtotalchcell
+msgid "Total CH cell"
+msgstr "欄標題合計儲存格"
+
+#: lr_const.scrosstabtotalrhcell
+msgid "Total RH cell"
+msgstr "列標題合計儲存格"
+
+#: lr_const.scsvfile
+msgid "CSV File"
+msgstr "CSV檔案"
+
+#: lr_const.scurmemo
+msgid "Memo:"
+msgstr "文字內容："
+
+#: lr_const.sdatainspfields
+msgid "Fields"
+msgstr "欄位"
+
+#: lr_const.sdatainspvariables
+msgctxt "lr_const.sdatainspvariables"
+msgid "Variables"
+msgstr "變數"
+
+#: lr_const.sdateformat1
+msgid "mm.dd.yy"
+msgstr "mm.dd.yy"
+
+#: lr_const.sdateformat2
+msgid "mm.dd.yyyy"
+msgstr "mm.dd.yyyy"
+
+#: lr_const.sdateformat3
+msgid "d mmm yyyy"
+msgstr "d mmm yyyy"
+
+#: lr_const.sdateformat4
+msgid "d mmmm yyyy"
+msgstr "d mmmm yyyy"
+
+#: lr_const.sdatetimecategory
+msgid "Date and time"
+msgstr "日期和時間"
+
+#: lr_const.sdbfield
+msgid "DB field"
+msgstr "DB欄位"
+
+#: lr_const.sdefaultprinter
+msgid "Default printer"
+msgstr "預設印表機"
+
+#: lr_const.sdescriptionavg
+msgid "AVG(<Expression> [,BandName [,1]])/Calculates the average of <Expression> for [BandName] row given. If [1] parameter is used, calculates average for non-visible rows too."
+msgstr "AVG(<Expression> [,BandName [,1]])/計算指定區段中運算式的平均值。傳入 1 時也納入隱藏列。"
+
+#: lr_const.sdescriptioncopy
+msgid "COPY(<String>, <Position>, <Length>)/Returns <Length> characters from <String> starting at <Position>."
+msgstr "COPY(<String>, <Position>, <Length>)/從指定位置擷取指定長度的文字。"
+
+#: lr_const.sdescriptioncount
+msgid "COUNT(<BandName>)/Returns count of data rows given in the <BandName>. "
+msgstr "COUNT(<BandName>)/傳回指定區段的資料列數。"
+
+#: lr_const.sdescriptioncrlf
+msgid "CRLF/Returns lineending character sequence."
+msgstr "CRLF/傳回換行字元序列。"
+
+#: lr_const.sdescriptiondayof
+msgid "DAYOF(<Date>)/Returns day number (1..31) of given <Date>."
+msgstr "DAYOF(<Date>)/傳回指定日期是該月的第幾天（1 至 31）。"
+
+#: lr_const.sdescriptiondec
+msgid "DEC(<Value>)/Decrement <Value>."
+msgstr "DEC(<Value>)/將指定值減一。"
+
+#: lr_const.sdescriptionformatdatetime
+msgid "FORMATDATETIME(<Fmt>, <DateTime>)/Converts a <DateTime> value to a string using mask in <Fmt>."
+msgstr "FORMATDATETIME(<Fmt>, <DateTime>)/以指定格式將日期時間轉換為字串。"
+
+#: lr_const.sdescriptionformatfloat
+msgid "FORMATFLOAT(<Fmt>, <Numeric>)/Converts a <Numeric> value to a string using mask in <Fmt>."
+msgstr "FORMATFLOAT(<Fmt>, <Numeric>)/以指定格式將數值轉換為字串。"
+
+#: lr_const.sdescriptionformattext
+msgid "FORMATTEXT(<Mask>, <String>)/Applies <Mask> to given <String> and returns formatted string."
+msgstr "FORMATTEXT(<Mask>, <String>)/依指定的遮罩設定字串格式，並傳回結果。"
+
+#: lr_const.sdescriptionfrac
+msgid "FRAC(<Value>)/Returns the fractional part of floating point <Value>."
+msgstr "FRAC(<Value>)/傳回浮點數的小數部分。"
+
+#: lr_const.sdescriptionif
+msgid "IF(<expression>, <Value1>, <Value2>)/Returns <Value1>, if <expression> is true; otherwise returns <Value2>."
+msgstr "IF(<expression>, <Value1>, <Value2>)/條件成立時傳回第一個值，否則傳回第二個值。"
+
+#: lr_const.sdescriptioninc
+msgid "INC(<Value>)/Increment <Value>."
+msgstr "INC(<Value>)/將指定值加一。"
+
+#: lr_const.sdescriptioninput
+msgid "INPUT(<Caption> [,Default])/Shows dialog window with title <Caption> and edit box. If [Default] parameter is set, puts this string in edit box. After user clicks OK, returns input string."
+msgstr "INPUT(<Caption> [,Default])/開啟可輸入文字的對話框。可指定標題及預設文字。按下「確定」後傳回輸入的文字。"
+
+#: lr_const.sdescriptionint
+msgid "INT(<Value>)/Returns the integer part of floating point <Value>."
+msgstr "INT(<Value>)/傳回浮點數的整數部分。"
+
+#: lr_const.sdescriptionlength
+msgid "LENGTH(<String>)/Returns length of <String>."
+msgstr "LENGTH(<String>)/傳回字串長度。"
+
+#: lr_const.sdescriptionlowercase
+msgid "LOWERCASE(<String>)/Converts <String> symbols to lower case."
+msgstr "LOWERCASE(<String>)/轉換 <String> 符號為小寫字母."
+
+#: lr_const.sdescriptionmax
+msgid "MAX(<Expression> [,BandName [,1]])/Calculates the maximum of <Expression> for [BandName] row given. If [1] parameter is used, calculates maximum for non-visible rows too."
+msgstr "MAX(<Expression> [,BandName [,1]])/計算指定區段中運算式的最大值。傳入 1 時也納入隱藏列。"
+
+#: lr_const.sdescriptionmaxnum
+msgid "MAXNUM(<Value1>, <Value2>)/Returns max of given values."
+msgstr "MAXNUM(<Value1>, <Value2>)/傳回兩個值中較大者。"
+
+#: lr_const.sdescriptionmessagebox
+msgid "MESSAGEBOX(<Text>, <Title>, <Buttons>)/Shows standard dialog window with title, text and buttons."
+msgstr "MESSAGEBOX(<Text>, <Title>, <Buttons>)/顯示含指定文字、標題及按鈕的標準對話框。"
+
+#: lr_const.sdescriptionmin
+msgid "MIN(<Expression> [,BandName [,1]])/Calculates the minimum of <Expression> for [BandName] row given. If [1] parameter is used, calculates minimum for non-visible rows too."
+msgstr "MIN(<Expression> [,BandName [,1]])/計算指定區段中運算式的最小值。傳入 1 時也納入隱藏列。"
+
+#: lr_const.sdescriptionminnum
+msgid "MINNUM(<Value1>, <Value2>)/Returns min of given values."
+msgstr "MINNUM(<Value1>, <Value2>)/傳回兩個值中較小者。"
+
+#: lr_const.sdescriptionmonthof
+msgid "MONTHOF(<Date>)/Returns month number (1..12) of given <Date>."
+msgstr "MONTHOF(<Date>)/傳回指定日期的月份（1 至 12）。"
+
+#: lr_const.sdescriptionnamecase
+msgid "NAMECASE(<String>)/Converts <String> symbols to lower case, and first symbol is in upper case."
+msgstr "NAMECASE(<String>)/將字串的第一個字元轉為大寫，其餘字元轉為小寫。"
+
+#: lr_const.sdescriptionnewcolumn
+msgid "NEWCOLUMN/Create new column on page for current report."
+msgstr "NEWCOLUMN/在目前報表頁面建立新欄。"
+
+#: lr_const.sdescriptionnewpage
+msgid "NEWPAGE/Create new page for current report."
+msgstr "NEWPAGE/在目前報表建立新頁。"
+
+#: lr_const.sdescriptionpos
+msgid "POS(<SubString>, <String>)/Returns position of substring in given string."
+msgstr "POS(<SubString>, <String>)/返回在所給字串中的子字串的位置."
+
+#: lr_const.sdescriptionround
+msgid "ROUND(<Value>)/Rounds the floating point <Value> to nearest integer number."
+msgstr "ROUND(<Value>)/將浮點數四捨五入為最接近的整數。"
+
+#: lr_const.sdescriptionshowband
+msgid "SHOWBAND(<BandName>)/Show <BandName> in report."
+msgstr "SHOWBAND(<BandName>)/在報表中顯示指定區段。"
+
+#: lr_const.sdescriptionstopreport
+msgid "STOPREPORT/Terminate report creation."
+msgstr "STOPREPORT/結束報表建立."
+
+#: lr_const.sdescriptionstr
+msgid "STR(<Value>)/Converts the given (numeric) <Value> in string."
+msgstr "STR(<Value>)/將數值轉換為字串。"
+
+#: lr_const.sdescriptionstrtodate
+msgid "STRTODATE(<String>)/Converts <String> to date."
+msgstr "STRTODATE(<String>)/轉換<String>為日期."
+
+#: lr_const.sdescriptionstrtotime
+msgid "STRTOTIME(<String>)/Converts <String> to time."
+msgstr "STRTOTIME(<String>)/轉換<String>為時間."
+
+#: lr_const.sdescriptionsum
+msgid "SUM(<Expression> [,BandName [,1]])/Calculates the sum of <Expression> for [BandName] row given. If [1] parameter is used, calculates sum for non-visible rows too."
+msgstr "SUM(<Expression> [,BandName [,1]])/計算指定區段中運算式的總和。傳入 1 時也納入隱藏列。"
+
+#: lr_const.sdescriptiontrim
+msgid "TRIM(<String>)/Trims all heading and trailing spaces in <String> and returns resulting string."
+msgstr "TRIM(<String>)/移除字串前後的空白並傳回結果。"
+
+#: lr_const.sdescriptionuppercase
+msgid "UPPERCASE(<String>)/Converts <String> symbols to upper case."
+msgstr "UPPERCASE(<String>)/轉換 <String>符號為大寫字母."
+
+#: lr_const.sdescriptionyearof
+msgid "YEAROF(<Date>)/Returns year of given <Date>."
+msgstr "YEAROF(<Date>)/傳回指定日期的年份。"
+
+#: lr_const.sdesignreport
+msgid "Design report"
+msgstr "設計報表"
+
+#: lr_const.sdesoptionsform18pix
+msgid "&18 pixels (5mm)"
+msgstr "18畫素(5mm)(&1)"
+
+#: lr_const.sdesoptionsform4pix
+msgid "&4 pixels"
+msgstr "4畫素(&4)"
+
+#: lr_const.sdesoptionsform8pix
+msgid "&8 pixels"
+msgstr "8畫素(&8)"
+
+#: lr_const.sdesoptionsformaligngrd
+msgid "Align to &grid"
+msgstr "對齊到網格"
+
+#: lr_const.sdesoptionsformcoloredbutton
+msgid "Colored &buttons"
+msgstr "有色的按鈕(&b)"
+
+#: lr_const.sdesoptionsformcontents
+msgid "&Contents"
+msgstr "目錄(&C)"
+
+#: lr_const.sdesoptionsformdes
+msgctxt "lr_const.sdesoptionsformdes"
+msgid "Designer"
+msgstr "設計器"
+
+#: lr_const.sdesoptionsformediting
+msgid "&Editing after insert"
+msgstr "插入後編輯(&E)"
+
+#: lr_const.sdesoptionsformgrdsize
+msgid "Grid size"
+msgstr "網格大小"
+
+#: lr_const.sdesoptionsformgrid
+msgctxt "lr_const.sdesoptionsformgrid"
+msgid "Grid"
+msgstr "網格"
+
+#: lr_const.sdesoptionsforminch
+msgid "&Inches"
+msgstr "英寸(&I)"
+
+#: lr_const.sdesoptionsforminplace
+msgid "Use inplace editor"
+msgstr "使用內建(inplace)編輯器"
+
+#: lr_const.sdesoptionsformmm
+msgid "&MM"
+msgstr "毫米(&M)"
+
+#: lr_const.sdesoptionsformobj
+msgid "Object moving"
+msgstr "物件移動"
+
+#: lr_const.sdesoptionsformopt
+msgctxt "lr_const.sdesoptionsformopt"
+msgid "Options"
+msgstr "選項"
+
+#: lr_const.sdesoptionsformother
+msgctxt "lr_const.sdesoptionsformother"
+msgid "Other"
+msgstr "其他"
+
+#: lr_const.sdesoptionsformpix
+msgid "&Pixels"
+msgstr "畫素(&P)"
+
+#: lr_const.sdesoptionsformshape
+msgid "S&hape"
+msgstr "形狀(&h)"
+
+#: lr_const.sdesoptionsformshowband
+msgid "Show band &titles"
+msgstr "顯示區段標題(&T)"
+
+#: lr_const.sdesoptionsformshowgrd
+msgid "&Show grid"
+msgstr "顯示網格(&S)"
+
+#: lr_const.sdesoptionsformunits
+msgid "Report units"
+msgstr "報表單元"
+
+#: lr_const.sdoc
+msgid "Report:"
+msgstr "報表:"
+
+#: lr_const.sdocautor
+msgid "Author"
+msgstr "作者"
+
+#: lr_const.sdocbuild
+msgid "Build"
+msgstr "構建"
+
+#: lr_const.sdocmajor
+msgid "Major"
+msgstr "主版本號"
+
+#: lr_const.sdocminor
+msgid "Minor"
+msgstr "副版本號"
+
+#: lr_const.sdocoptform2pass
+msgid "&Two-pass report"
+msgstr "報表處理兩次(&T)"
+
+#: lr_const.sdocoptformcomments
+msgid "Comments"
+msgstr "註釋"
+
+#: lr_const.sdocoptformkeywords
+msgid "Keywords"
+msgstr "關鍵字"
+
+#: lr_const.sdocoptformopt
+msgid "Report options"
+msgstr "報表選項"
+
+#: lr_const.sdocoptformother
+msgctxt "lr_const.sdocoptformother"
+msgid "Other"
+msgstr "其他"
+
+#: lr_const.sdocoptformprinter
+msgctxt "lr_const.sdocoptformprinter"
+msgid "Printer"
+msgstr "印表機"
+
+#: lr_const.sdocoptformselect
+msgid "&Select when report loaded"
+msgstr "載入報表時選取(&S)"
+
+#: lr_const.sdocoptformsubject
+msgid "Subject"
+msgstr "主題(Subject)"
+
+#: lr_const.sdocoptformtitle
+msgid "Title"
+msgstr "標題(Title)"
+
+#: lr_const.sdocrelease
+msgid "Release"
+msgstr "釋出"
+
+#: lr_const.sdocversion
+msgid "Version"
+msgstr "版本"
+
+#: lr_const.sduplicatedobjectname
+#, object-pascal-format
+msgid "An object named \"%s\" already exists"
+msgstr "一個物件名稱\"%s\"已經存在"
+
+#: lr_const.seditor
+msgid "Editor"
+msgstr "編輯器"
+
+#: lr_const.seditorformbig
+msgid "&Big font"
+msgstr "放大字型(&B)"
+
+#: lr_const.seditorformcapt
+msgid "Text editor"
+msgstr "文字編輯器"
+
+#: lr_const.seditorformfield
+msgid "&DB field"
+msgstr "DB欄位(&D)"
+
+#: lr_const.seditorformformat
+msgctxt "lr_const.seditorformformat"
+msgid "&Format"
+msgstr "格式(&F)"
+
+#: lr_const.seditorformfunction
+msgid "Function"
+msgstr "函式"
+
+#: lr_const.seditorformmemo
+msgctxt "lr_const.seditorformmemo"
+msgid "&Memo"
+msgstr "文字內容(&M)"
+
+#: lr_const.seditorformscr
+msgid "S&cript"
+msgstr "指令碼(&C)"
+
+#: lr_const.seditorformscript
+msgid "&Script"
+msgstr "Script(指令碼)(&S)"
+
+#: lr_const.seditorformvar
+msgctxt "lr_const.seditorformvar"
+msgid "&Variable"
+msgstr "變數(&V)"
+
+#: lr_const.seditorformword
+msgid "&Word wrap"
+msgstr "自動換行(&W)"
+
+#: lr_const.serrexpectedassign
+msgid "Expected \":=\""
+msgstr "要求\":=\""
+
+#: lr_const.serrexpectedclosingbracket1
+msgid "Expected \")\""
+msgstr "要求\")\""
+
+#: lr_const.serrexpectedclosingbracket2
+msgid "Expected \"]\""
+msgstr "要求\"]\""
+
+#: lr_const.serrexpectedcomma
+msgid "Expected \",\" or \")\""
+msgstr "要求\",\"或\")\""
+
+#: lr_const.serrexpecteddo
+msgid "Expected \"do\""
+msgstr "要求\"do\""
+
+#: lr_const.serrexpectedend
+msgid "Expected \";\" or \"end\""
+msgstr "要求\";\"或\"end\""
+
+#: lr_const.serrexpectedthen
+msgid "Expected \"then\""
+msgstr "要求\"then\""
+
+#: lr_const.serrexpecteduntil
+msgid "Expected \";\" or \"until\""
+msgstr "要求\";\"或\"until\""
+
+#: lr_const.serrlabelgoto
+msgid "Label in goto must be a number"
+msgstr "goto 的標籤必須是數字"
+
+#: lr_const.serrline
+msgid "Line"
+msgstr "行"
+
+#: lr_const.serrneeddo
+msgid "Need \"do\" here"
+msgstr "需要\"do\"在這裡"
+
+#: lr_const.serrneedto
+msgid "Need \"to\" here"
+msgstr "需要\"to\"在這裡"
+
+#: lr_const.serror
+msgid "Error"
+msgstr "錯誤"
+
+#: lr_const.serroroccurred
+msgid "An error occurred during calculation"
+msgstr "計算時發生錯誤"
+
+#: lr_const.sevformcapt
+msgid "Variables editor"
+msgstr "變數編輯器"
+
+#: lr_const.sevformcopy
+msgid "Copy variables"
+msgstr "複製變數"
+
+#: lr_const.sevformexp
+msgid "&Expression"
+msgstr "表示式(&E)"
+
+#: lr_const.sevformpaste
+msgid "Paste variables"
+msgstr "貼上變數"
+
+#: lr_const.sevformvalue
+msgid "Va&lue"
+msgstr "值(&l)"
+
+#: lr_const.sevformvar
+msgctxt "lr_const.sevformvar"
+msgid "&Variable"
+msgstr "變數(&V)"
+
+#: lr_const.sevformvars
+msgid "Va&riables ..."
+msgstr "變數...(&r)"
+
+#: lr_const.sexportfilterindexerror
+msgid "Export filter index out of range"
+msgstr "匯出篩選索引超出範圍"
+
+#: lr_const.sfieldsformaviabledb
+msgid "&Available DB's"
+msgstr "可用的資料庫(&A)"
+
+#: lr_const.sfieldsforminsert
+msgctxt "lr_const.sfieldsforminsert"
+msgid "Insert DB field"
+msgstr "插入DB欄位"
+
+#: lr_const.sfilenotfound
+msgid "File not found"
+msgstr "檔案未找到"
+
+#: lr_const.sfilter
+msgid "Filter properties"
+msgstr "過濾器屬性"
+
+#: lr_const.sfilterparam
+msgid "Average font height:"
+msgstr "平均字型高度"
+
+#: lr_const.sfindtextcaption
+msgctxt "lr_const.sfindtextcaption"
+msgid "Find text"
+msgstr "查詢文字"
+
+#: lr_const.sfindtextcase
+msgid "&Case sensitive"
+msgstr "區分大小寫(&C)"
+
+#: lr_const.sfindtextcurrentpg
+msgctxt "lr_const.sfindtextcurrentpg"
+msgid "Current &page"
+msgstr "目前頁面(&p)"
+
+#: lr_const.sfindtextfirstpg
+msgid "&1st page"
+msgstr "第1頁(&1)"
+
+#: lr_const.sfindtextnotfound
+msgid "Search text not found."
+msgstr "搜尋文字未找到."
+
+#: lr_const.sfindtextoptions
+msgctxt "lr_const.sfindtextoptions"
+msgid "Options"
+msgstr "選項"
+
+#: lr_const.sfindtextorg
+msgid "Origin"
+msgstr "搜尋起點"
+
+#: lr_const.sfindtexttext
+msgid "Text to &find"
+msgstr "搜尋文字(&F)"
+
+#: lr_const.sfirstpass
+msgid "Performing 1st pass:"
+msgstr "正在進行第一次處理："
+
+#: lr_const.sfmtformdecid
+msgid "&Decimal digits"
+msgstr "小數位數(&D)"
+
+#: lr_const.sfmtformfrac
+msgid "Fraction &symbol"
+msgstr "小數符號(&S)"
+
+#: lr_const.sfmtformfrmt
+msgctxt "lr_const.sfmtformfrmt"
+msgid "&Format"
+msgstr "格式(&F)"
+
+#: lr_const.sfmtformfrmtvar
+msgid "Variable formatting"
+msgstr "變數格式化"
+
+#: lr_const.sfmtformvarfmt
+msgid "Variable format"
+msgstr "變數格式"
+
+#: lr_const.sfont
+msgid "Font ..."
+msgstr "字型..."
+
+#: lr_const.sformat11
+msgctxt "lr_const.sformat11"
+msgid "[None]"
+msgstr "[無]"
+
+#: lr_const.sformat21
+msgid "1234,5"
+msgstr "1234,5"
+
+#: lr_const.sformat22
+msgid "1234,50"
+msgstr "1234,50"
+
+#: lr_const.sformat23
+msgid "1 234,5"
+msgstr "1 234,5"
+
+#: lr_const.sformat24
+msgid "1 234,50"
+msgstr "1 234,50"
+
+#: lr_const.sformat25
+msgctxt "lr_const.sformat25"
+msgid "Custom"
+msgstr "自定義"
+
+#: lr_const.sformat31
+msgid "11.15.98"
+msgstr "11.15.98(98年11月15日)"
+
+#: lr_const.sformat32
+msgid "11.15.1998"
+msgstr "11.15.1998(1998年11月15日)"
+
+#: lr_const.sformat33
+msgid "15 nov 1998"
+msgstr "15 nov (11月) 1998"
+
+#: lr_const.sformat34
+msgid "15 november 1998"
+msgstr "15 november (11月) 1998"
+
+#: lr_const.sformat35
+msgctxt "lr_const.sformat35"
+msgid "Custom"
+msgstr "自定義"
+
+#: lr_const.sformat41
+msgid "02:43:35"
+msgstr "02:43:35"
+
+#: lr_const.sformat42
+msgid "2:43:35"
+msgstr "2:43:35"
+
+#: lr_const.sformat43
+msgid "02:43"
+msgstr "02:43"
+
+#: lr_const.sformat44
+msgid "2:43"
+msgstr "2:43"
+
+#: lr_const.sformat45
+msgctxt "lr_const.sformat45"
+msgid "Custom"
+msgstr "自定義"
+
+#: lr_const.sformat51
+msgid "0;1"
+msgstr "0;1"
+
+#: lr_const.sformat52
+msgid "No;Yes"
+msgstr "否;是"
+
+#: lr_const.sformat53
+msgid "_;x"
+msgstr "_;x"
+
+#: lr_const.sformat54
+msgid "False;True"
+msgstr "假;真"
+
+#: lr_const.sformat55
+msgctxt "lr_const.sformat55"
+msgid "Custom"
+msgstr "自定義"
+
+#: lr_const.sformfile
+msgid "FastReport form"
+msgstr "FastReport窗體"
+
+#: lr_const.sformnewpage
+msgid "Force new page"
+msgstr "強制換頁"
+
+#: lr_const.sfrdesignerdatainsp
+msgid "Data inspector"
+msgstr "資料檢視器"
+
+#: lr_const.sfrdesignerexists
+msgid "You already have one TfrDesigner component"
+msgstr "你已經有一個TfrDesigner元件"
+
+#: lr_const.sfrdesignerformaddpg
+msgctxt "lr_const.sfrdesignerformaddpg"
+msgid "Add page"
+msgstr "新增頁面"
+
+#: lr_const.sfrdesignerformalign
+msgid "Alignment"
+msgstr "對齊"
+
+#: lr_const.sfrdesignerformalignbottoms
+msgid "Align bottoms"
+msgstr "對齊底部"
+
+#: lr_const.sfrdesignerformalignetop
+msgid "Align tops"
+msgstr "頂部對齊"
+
+#: lr_const.sfrdesignerformalignhorzcenter
+msgid "Align horizontal centers"
+msgstr "水平居中對齊"
+
+#: lr_const.sfrdesignerformalignleftedge
+msgid "Align left edges"
+msgstr "對齊左邊緣"
+
+#: lr_const.sfrdesignerformalignrightedge
+msgid "Align right edges"
+msgstr "對齊右邊緣"
+
+#: lr_const.sfrdesignerformalignvertcenter
+msgid "Align vertical centers"
+msgstr "垂直居中對齊"
+
+#: lr_const.sfrdesignerformallframe
+msgid "All frame lines"
+msgstr "所有框線"
+
+#: lr_const.sfrdesignerformback
+msgid "Send to back"
+msgstr "移到最下層"
+
+#: lr_const.sfrdesignerformbackcolor
+msgid "Background color"
+msgstr "背景顏色"
+
+#: lr_const.sfrdesignerformbold
+msgid "Bold"
+msgstr "粗體"
+
+#: lr_const.sfrdesignerformbottomalign
+msgid "Bottom align"
+msgstr "底部對齊"
+
+#: lr_const.sfrdesignerformbottomframe
+msgid "Bottom frame line"
+msgstr "下框線"
+
+#: lr_const.sfrdesignerformbring
+msgid "Bring to front"
+msgstr "移到最上層"
+
+#: lr_const.sfrdesignerformcapt
+msgctxt "lr_const.sfrdesignerformcapt"
+msgid "Designer"
+msgstr "報表設計器"
+
+#: lr_const.sfrdesignerformceneralign
+msgid "Center align"
+msgstr "中心對齊"
+
+#: lr_const.sfrdesignerformcenterhwind
+msgid "Center horizontally in window"
+msgstr "在窗體中水平居中"
+
+#: lr_const.sfrdesignerformcentervertwing
+msgid "Center vertically in window"
+msgstr "在窗體中垂直居中"
+
+#: lr_const.sfrdesignerformclose
+msgid "Close"
+msgstr "關閉"
+
+#: lr_const.sfrdesignerformclosedesigner
+msgid "Close designer"
+msgstr "關閉設計器"
+
+#: lr_const.sfrdesignerformcopy
+msgid "Copy"
+msgstr "複製"
+
+#: lr_const.sfrdesignerformcut
+msgid "Cut"
+msgstr "剪下"
+
+#: lr_const.sfrdesignerformdrawline
+msgid "Draw lines"
+msgstr "畫線"
+
+#: lr_const.sfrdesignerformfitgrid
+msgid "Fit to grid"
+msgstr "貼齊格線"
+
+#: lr_const.sfrdesignerformfont
+msgid "Font color"
+msgstr "字型顏色"
+
+#: lr_const.sfrdesignerformfontname
+msgid "Font name"
+msgstr "字型名稱"
+
+#: lr_const.sfrdesignerformfontsize
+msgid "Font size"
+msgstr "字型大小"
+
+#: lr_const.sfrdesignerformframecolor
+msgid "Frame color"
+msgstr "Frame顏色"
+
+#: lr_const.sfrdesignerformframewidth
+msgid "Frame width"
+msgstr "Frame寬度"
+
+#: lr_const.sfrdesignerformgrid
+msgctxt "lr_const.sfrdesignerformgrid"
+msgid "Grid"
+msgstr "網格"
+
+#: lr_const.sfrdesignerformgridalign
+msgid "Grid align"
+msgstr "網格對齊"
+
+#: lr_const.sfrdesignerformhightlight
+msgctxt "lr_const.sfrdesignerformhightlight"
+msgid "Highlight attributes"
+msgstr "高亮屬性(attributes)"
+
+#: lr_const.sfrdesignerforminsband
+msgid "Insert band"
+msgstr "插入band"
+
+#: lr_const.sfrdesignerforminspict
+msgid "Insert picture"
+msgstr "插入圖片"
+
+#: lr_const.sfrdesignerforminsrect
+msgid "Insert rectangle object"
+msgstr "插入矩形(rectangle)物件"
+
+#: lr_const.sfrdesignerforminssub
+msgid "Insert subreport"
+msgstr "插入子報表"
+
+#: lr_const.sfrdesignerformitalic
+msgid "Italic"
+msgstr "斜體"
+
+#: lr_const.sfrdesignerformleftalign
+msgid "Left align"
+msgstr "左對齊"
+
+#: lr_const.sfrdesignerformleftframe
+msgid "Left frame line"
+msgstr "左框線"
+
+#: lr_const.sfrdesignerformnewrp
+msgctxt "lr_const.sfrdesignerformnewrp"
+msgid "New report"
+msgstr "新增報表"
+
+#: lr_const.sfrdesignerformnoframe
+msgid "No frame"
+msgstr "沒有框架(frame)"
+
+#: lr_const.sfrdesignerformnormaltext
+msgid "Normal text / 90 degrees"
+msgstr "一般文字／旋轉 90 度"
+
+#: lr_const.sfrdesignerformobj
+msgid "Objects"
+msgstr "物件"
+
+#: lr_const.sfrdesignerformopenrp
+msgctxt "lr_const.sfrdesignerformopenrp"
+msgid "Open report"
+msgstr "開啟報表"
+
+#: lr_const.sfrdesignerformpast
+msgid "Paste"
+msgstr "貼上"
+
+#: lr_const.sfrdesignerformpgoption
+msgctxt "lr_const.sfrdesignerformpgoption"
+msgid "Page options"
+msgstr "頁面選項"
+
+#: lr_const.sfrdesignerformpreview
+msgid "Preview report"
+msgstr "預覽報表"
+
+#: lr_const.sfrdesignerformrect
+msgctxt "lr_const.sfrdesignerformrect"
+msgid "Rectangle"
+msgstr "矩形"
+
+#: lr_const.sfrdesignerformredo
+msgid "Redo cancelled action"
+msgstr "重做已復原的操作"
+
+#: lr_const.sfrdesignerformremovepg
+msgid "Remove page"
+msgstr "移除頁面"
+
+#: lr_const.sfrdesignerformrightalign
+msgid "Right align"
+msgstr "右對齊"
+
+#: lr_const.sfrdesignerformrightframe
+msgid "Right frame line"
+msgstr "右框線"
+
+#: lr_const.sfrdesignerformsaverp
+msgctxt "lr_const.sfrdesignerformsaverp"
+msgid "Save report"
+msgstr "儲存報表"
+
+#: lr_const.sfrdesignerformselectall
+msgid "Select all"
+msgstr "選擇所有"
+
+#: lr_const.sfrdesignerformselectsameclass
+msgid "Select same class objects"
+msgstr "選取相同類型的物件"
+
+#: lr_const.sfrdesignerformselobj
+msgid "Select object"
+msgstr "選擇物件"
+
+#: lr_const.sfrdesignerformspace
+msgid "Space equally, horizontally"
+msgstr "水平等距分布"
+
+#: lr_const.sfrdesignerformspaceeqvert
+msgid "Space equally, vertically"
+msgstr "垂直等距分布"
+
+#: lr_const.sfrdesignerformstd
+msgid "Standard"
+msgstr "標準"
+
+#: lr_const.sfrdesignerformtext
+msgctxt "lr_const.sfrdesignerformtext"
+msgid "Text"
+msgstr "文字"
+
+#: lr_const.sfrdesignerformtools
+msgid "Tools"
+msgstr "工具"
+
+#: lr_const.sfrdesignerformtopalign
+msgid "Top align"
+msgstr "頂端對齊"
+
+#: lr_const.sfrdesignerformtopframe
+msgid "Top frame line"
+msgstr "上框線"
+
+#: lr_const.sfrdesignerformunabletocreatetemplatedir
+msgid "Unable to create template directory"
+msgstr "不能建立模板目錄"
+
+#: lr_const.sfrdesignerformunderline
+msgid "Underline"
+msgstr "下劃線"
+
+#: lr_const.sfrdesignerformundo
+msgid "Undo last action"
+msgstr "復原上次動作"
+
+#: lr_const.sfrdesignerformvertcenter
+msgid "Vertical center"
+msgstr "豎直居中"
+
+#: lr_const.sfrdesignerformwidthalign
+msgid "Width align"
+msgstr "寬度對齊"
+
+#: lr_const.sfrdesignerform_about
+msgid "&About ..."
+msgstr "關於...(&A)"
+
+#: lr_const.sfrdesignerform_addpg
+msgid "&Add page"
+msgstr "新增頁面(&A)"
+
+#: lr_const.sfrdesignerform_alignpalette
+msgid "&Alignment palette"
+msgstr "對齊面板(&A)"
+
+#: lr_const.sfrdesignerform_back
+msgid "Send to &back"
+msgstr "移到最下層(&B)"
+
+#: lr_const.sfrdesignerform_beforeprintscript
+msgid "&Before print script ..."
+msgstr "列印前指令碼(&B)…"
+
+#: lr_const.sfrdesignerform_bring
+msgid "Bring to &front"
+msgstr "移到最上層(&F)"
+
+#: lr_const.sfrdesignerform_copy
+msgid "&Copy"
+msgstr "複製(&C)"
+
+#: lr_const.sfrdesignerform_cut
+msgid "C&ut"
+msgstr "剪下(&u)"
+
+#: lr_const.sfrdesignerform_datainsp
+msgid "&Data inspector"
+msgstr "資料檢視器(&D)"
+
+#: lr_const.sfrdesignerform_delete
+msgid "&Delete"
+msgstr "刪除(&D)"
+
+#: lr_const.sfrdesignerform_edit
+msgctxt "lr_const.sfrdesignerform_edit"
+msgid "&Edit ..."
+msgstr "編輯(&E)..."
+
+#: lr_const.sfrdesignerform_edit2
+msgid "&Edit"
+msgstr "編輯(&E)"
+
+#: lr_const.sfrdesignerform_editp
+msgctxt "lr_const.sfrdesignerform_editp"
+msgid "&Edit ..."
+msgstr "編輯(&E)..."
+
+#: lr_const.sfrdesignerform_exit
+msgid "E&xit"
+msgstr "結束(&X)"
+
+#: lr_const.sfrdesignerform_file
+msgid "&File"
+msgstr "檔案(&F)"
+
+#: lr_const.sfrdesignerform_help1
+msgid "&Help contents"
+msgstr "說明目錄(&H)"
+
+#: lr_const.sfrdesignerform_help2
+msgid "Help &tool"
+msgstr "說明工具(&t)"
+
+#: lr_const.sfrdesignerform_insp
+msgid "Object &Inspector"
+msgstr "物件檢視器(&I)"
+
+#: lr_const.sfrdesignerform_line
+msgid "Line style"
+msgstr "線條樣式"
+
+#: lr_const.sfrdesignerform_modified
+msgid "Modified"
+msgstr "已修改"
+
+#: lr_const.sfrdesignerform_new
+msgid "&New ..."
+msgstr "新增...(&N)"
+
+#: lr_const.sfrdesignerform_obj
+msgid "&Objects"
+msgstr "物件(&O)"
+
+#: lr_const.sfrdesignerform_open
+msgid "&Open ..."
+msgstr "開啟(&O)…"
+
+#: lr_const.sfrdesignerform_opts
+msgid "&Options ..."
+msgstr "選項...(&P)"
+
+#: lr_const.sfrdesignerform_paste
+msgid "&Paste"
+msgstr "貼上(&P)"
+
+#: lr_const.sfrdesignerform_pgopt
+msgid "&Page options ..."
+msgstr "頁選項...(&P)"
+
+#: lr_const.sfrdesignerform_preview
+msgid "Pre&view"
+msgstr "預覽(&v)"
+
+#: lr_const.sfrdesignerform_rect
+msgid "&Rectangle"
+msgstr "矩形(&R)"
+
+#: lr_const.sfrdesignerform_redo
+msgid "&Redo"
+msgstr "重做(&R)"
+
+#: lr_const.sfrdesignerform_removepg
+msgid "&Remove page"
+msgstr "移除頁面(&R)"
+
+#: lr_const.sfrdesignerform_rptopt
+msgid "&Report options ..."
+msgstr "報表選項...(&R)"
+
+#: lr_const.sfrdesignerform_save
+msgid "&Save"
+msgstr "儲存(&S)"
+
+#: lr_const.sfrdesignerform_saveas
+msgid "Save &as ..."
+msgstr "另存新檔(&A)…"
+
+#: lr_const.sfrdesignerform_selectall
+msgid "Select &all"
+msgstr "選擇所有(&a)"
+
+#: lr_const.sfrdesignerform_std
+msgid "&Standard"
+msgstr "標準(&S)"
+
+#: lr_const.sfrdesignerform_text
+msgid "&Text"
+msgstr "文字(&T)"
+
+#: lr_const.sfrdesignerform_toolbars
+msgid "&Toolbars"
+msgstr "工具列(&T)"
+
+#: lr_const.sfrdesignerform_tools
+msgid "&Tools"
+msgstr "工具(&T)"
+
+#: lr_const.sfrdesignerform_tools2
+msgctxt "lr_const.sfrdesignerform_tools2"
+msgid "Too&ls"
+msgstr "工具(&l)"
+
+#: lr_const.sfrdesignerform_tools3
+msgctxt "lr_const.sfrdesignerform_tools3"
+msgid "Too&ls"
+msgstr "工具(&l)"
+
+#: lr_const.sfrdesignerform_undo
+msgid "&Undo"
+msgstr "復原(&U)"
+
+#: lr_const.sfrdesignerform_var
+msgid "Variables &list ..."
+msgstr "變數清單(&L)…"
+
+#: lr_const.sfrom
+msgid "from"
+msgstr "從"
+
+#: lr_const.sfrvariables
+msgid "FR variables"
+msgstr "報表變數"
+
+#: lr_const.sfunctioneditor
+msgid "Function editor"
+msgstr "函式編輯器"
+
+#: lr_const.sfunctions
+msgid "Functions"
+msgstr "函式"
+
+#: lr_const.sgeditorformcapt
+msgid "Picture"
+msgstr "圖片"
+
+#: lr_const.sgeditorformclear
+msgid "&Clear"
+msgstr "清理(&C)"
+
+#: lr_const.sgeditorformload
+msgid "&Load ..."
+msgstr "載入...(&L)"
+
+#: lr_const.sgeditorformmemo
+msgctxt "lr_const.sgeditorformmemo"
+msgid "&Memo"
+msgstr "文字內容(&M)"
+
+#: lr_const.sgeditorformstretch
+msgid "&Stretch"
+msgstr "伸展(&S)"
+
+#: lr_const.sgroupeditorformadddbfield
+msgctxt "lr_const.sgroupeditorformadddbfield"
+msgid "Insert DB field"
+msgstr "插入DB欄位"
+
+#: lr_const.sgroupeditorformcapt
+msgid "Group"
+msgstr "組"
+
+#: lr_const.sgroupeditorformcond
+msgctxt "lr_const.sgroupeditorformcond"
+msgid "Condition"
+msgstr "狀態"
+
+#: lr_const.shidezerovalues
+msgid "Hide zero values"
+msgstr "隱藏0值"
+
+#: lr_const.shilightformback
+msgid "Background"
+msgstr "背景顏色"
+
+#: lr_const.shilightformbold
+msgid "&Bold"
+msgstr "粗體(&B)"
+
+#: lr_const.shilightformcolor
+msgid "C&olor ..."
+msgstr "顏色...(&o)"
+
+#: lr_const.shilightformcolor2
+msgid "Co&lor ..."
+msgstr "顏色...(&l)"
+
+#: lr_const.shilightformcond
+msgctxt "lr_const.shilightformcond"
+msgid "Condition"
+msgstr "狀態"
+
+#: lr_const.shilightformfont
+msgid "Font"
+msgstr "字型"
+
+#: lr_const.shilightformhilitattr
+msgctxt "lr_const.shilightformhilitattr"
+msgid "Highlight attributes"
+msgstr "高亮屬性(attributes)"
+
+#: lr_const.shilightformitalic
+msgid "&Italic"
+msgstr "斜體(&I)"
+
+#: lr_const.shilightformother
+msgid "Ot&her"
+msgstr "其他(&h)"
+
+#: lr_const.shilightformtransp
+msgid "&Transparent"
+msgstr "透明(&T)"
+
+#: lr_const.shilightformunder
+msgid "&Underline"
+msgstr "下劃線(&U)"
+
+#: lr_const.shtmfile
+msgid "HTML file"
+msgstr "HTML檔案"
+
+#: lr_const.sinches
+msgid "Inches"
+msgstr "英寸"
+
+#: lr_const.sinsbarcode
+msgid "Insert Barcode object"
+msgstr "插入Barcode物件"
+
+#: lr_const.sinschart
+msgid "Insert Chart object"
+msgstr "插入Chart物件"
+
+#: lr_const.sinscheckbox
+msgid "Insert CheckBox object"
+msgstr "插入CheckBox控制"
+
+#: lr_const.sinscrosstab
+msgid "Insert Cross-tab object"
+msgstr "插入Cross-tab物件"
+
+#: lr_const.sinsert
+msgid "Insert"
+msgstr "插入"
+
+#: lr_const.sinsertexpression
+msgid "Insert Expression"
+msgstr "插入表示式"
+
+#: lr_const.sinsertfields
+msgid "Insert DB fields"
+msgstr "插入DB欄位"
+
+#: lr_const.sinsertfieldsdbnofields
+msgid "Database without fields"
+msgstr "資料庫沒有欄位"
+
+#: lr_const.sinsertfieldsformaviabledset
+msgid "&Available datasets"
+msgstr "可用的資料集(&A)"
+
+#: lr_const.sinsertfieldsformband
+msgid "Include &bands"
+msgstr "包含區段(&B)"
+
+#: lr_const.sinsertfieldsformcapt
+msgid "Insert fields"
+msgstr "插入欄位"
+
+#: lr_const.sinsertfieldsformheader
+msgid "&Include headers"
+msgstr "包含標題(&I)"
+
+#: lr_const.sinsertfieldsformhorz
+msgid "&Horizontal"
+msgstr "水平(&H)"
+
+#: lr_const.sinsertfieldsformplace
+msgid "Placement"
+msgstr "安置(Placement)"
+
+#: lr_const.sinsertfieldsformvert
+msgid "&Vertical"
+msgstr "垂直(&v)"
+
+#: lr_const.sinsroundrect
+msgid "Insert a RoundRect with shadow area"
+msgstr "插入帶陰影的圓角矩形"
+
+#: lr_const.sinsshape
+msgid "Insert Shape object"
+msgstr "插入Shape物件"
+
+#: lr_const.sinterpretator
+msgid "Interpretator"
+msgstr "直譯器"
+
+#: lr_const.sinvalidfrfreport
+msgid "Invalid binary report"
+msgstr "無效的二進位制報表"
+
+#: lr_const.sinvalidfrfversion
+msgid "Invalid report version"
+msgstr "無效報表版本"
+
+#: lr_const.sinvalidlrfreport
+msgid "Invalid report format"
+msgstr "無效報表格式"
+
+#: lr_const.sinvalidvariablename
+#, object-pascal-format
+msgid "\"%s\" is not a valid variable name."
+msgstr "\"%s\"不是一個有效的變數名稱."
+
+#: lr_const.skeepaspectratio
+msgid "Keep aspect ratio"
+msgstr "維持長寬比"
+
+#: lr_const.skeepchild
+msgid "Keep child together with parent"
+msgstr "將子區段與上層區段一起列印"
+
+#: lr_const.slazformfile
+msgid "LazReport form"
+msgstr "LazReport窗體"
+
+#: lr_const.slaztemplatefile
+msgid "LazReport template"
+msgstr "LazReport模板"
+
+#: lr_const.smathcategory
+msgid "Math"
+msgstr "數學"
+
+#: lr_const.smemoeditor
+msgid "Memo editor"
+msgstr "Memo編輯器"
+
+#: lr_const.smm
+msgid "MM"
+msgstr "MM"
+
+#: lr_const.snewtemplate
+msgid "New template"
+msgstr "新增模板"
+
+#: lr_const.snotassigned
+msgctxt "lr_const.snotassigned"
+msgid "[None]"
+msgstr "[未指定]"
+
+#: lr_const.snovalidexportfilenamewassupplied
+msgid "No valid export filename was supplied"
+msgstr "沒有有效的匯入檔名稱被支援"
+
+#: lr_const.snovalidfilterclasswassupplied
+msgid "No valid filterclass was supplied"
+msgstr "沒有有效的過濾器類被支援"
+
+#: lr_const.sobjectinspector
+msgid "Object inspector"
+msgstr "物件檢視器"
+
+#: lr_const.sobjectnotfound
+#, object-pascal-format
+msgid "Object \"%s\" not found"
+msgstr "物件\"%s\"未找到"
+
+#: lr_const.sok
+msgid "Ok"
+msgstr "確定"
+
+#: lr_const.sonfirstpage
+msgid "On first page"
+msgstr "在第一頁"
+
+#: lr_const.sonlastpage
+msgid "On last page"
+msgstr "在最後一頁"
+
+#: lr_const.sother
+msgid "Other ..."
+msgstr "其他..."
+
+#: lr_const.sothercategory
+msgctxt "lr_const.sothercategory"
+msgid "Other"
+msgstr "其他"
+
+#: lr_const.spagepreparing
+msgid "Processing page:"
+msgstr "處理頁:"
+
+#: lr_const.spageprinting
+msgid "Printing page:"
+msgstr "列印頁:"
+
+#: lr_const.spaper1
+msgid "Letter, 8 1/2 x 11\""
+msgstr "信紙, 8 1/2 x 11\""
+
+#: lr_const.spaper10
+msgid "A4 small sheet, 210 x 297 mm"
+msgstr "A4 small sheet(小紙), 210 x 297 mm"
+
+#: lr_const.spaper100
+msgid "DMPAPER_PENV_5 110X220"
+msgstr "中式 5 號信封，110 × 220 mm"
+
+#: lr_const.spaper101
+msgid "DMPAPER_PENV_6 120X230"
+msgstr "中式 6 號信封，120 × 230 mm"
+
+#: lr_const.spaper102
+msgid "DMPAPER_PENV_7 160X230"
+msgstr "中式 7 號信封，160 × 230 mm"
+
+#: lr_const.spaper103
+msgid "DMPAPER_PENV_8 120X309"
+msgstr "中式 8 號信封，120 × 309 mm"
+
+#: lr_const.spaper104
+msgid "DMPAPER_PENV_9 229X324"
+msgstr "中式 9 號信封，229 × 324 mm"
+
+#: lr_const.spaper105
+msgid "DMPAPER_PENV_10 324X458"
+msgstr "中式 10 號信封，324 × 458 mm"
+
+#: lr_const.spaper106
+msgid "DMPAPER_P16K_ROTATED 215X146"
+msgstr "橫式 16 開，215 × 146 mm"
+
+#: lr_const.spaper107
+msgid "DMPAPER_P32K_ROTATED 151X97"
+msgstr "橫式 32 開，151 × 97 mm"
+
+#: lr_const.spaper108
+msgid "DMPAPER_P32KBIG_ROTATED 151X97"
+msgstr "橫式 加大 32 開，151 × 97 mm"
+
+#: lr_const.spaper109
+msgid "DMPAPER_PENV_1_ROTATED 165X102"
+msgstr "橫式 中式 1 號信封，165 × 102 mm"
+
+#: lr_const.spaper11
+msgid "A5 148 x 210 mm"
+msgstr "A5 148 x 210 mm"
+
+#: lr_const.spaper110
+msgid "DMPAPER_PENV_2_ROTATED 176X102"
+msgstr "橫式 中式 2 號信封，176 × 102 mm"
+
+#: lr_const.spaper111
+msgid "DMPAPER_PENV_3_ROTATED 176X125"
+msgstr "橫式 中式 3 號信封，176 × 125 mm"
+
+#: lr_const.spaper112
+msgid "DMPAPER_PENV_4_ROTATED 208X110"
+msgstr "橫式 中式 4 號信封，208 × 110 mm"
+
+#: lr_const.spaper113
+msgid "DMPAPER_PENV_5_ROTATED 220X110"
+msgstr "橫式 中式 5 號信封，220 × 110 mm"
+
+#: lr_const.spaper114
+msgid "DMPAPER_PENV_6_ROTATED 230X120"
+msgstr "橫式 中式 6 號信封，230 × 120 mm"
+
+#: lr_const.spaper115
+msgid "DMPAPER_PENV_7_ROTATED 230X160"
+msgstr "橫式 中式 7 號信封，230 × 160 mm"
+
+#: lr_const.spaper116
+msgid "DMPAPER_PENV_8_ROTATED 309X120"
+msgstr "橫式 中式 8 號信封，309 × 120 mm"
+
+#: lr_const.spaper117
+msgid "DMPAPER_PENV_9_ROTATED 324X229"
+msgstr "橫式 中式 9 號信封，324 × 229 mm"
+
+#: lr_const.spaper118
+msgid "DMPAPER_PENV_10_ROTATED 458X324"
+msgstr "橫式 中式 10 號信封，458 × 324 mm"
+
+#: lr_const.spaper12
+msgid "B4 250 x 354 mm"
+msgstr "B4 250 x 354 mm"
+
+#: lr_const.spaper13
+msgid "B5 182 x 257 mm"
+msgstr "B5，182 × 257 mm"
+
+#: lr_const.spaper14
+msgid "Folio, 8 1/2 x 13\""
+msgstr "Folio，8 1/2 × 13 英吋"
+
+#: lr_const.spaper15
+msgid "Quarto Sheet, 215 x 275 mm"
+msgstr "Quarto，215 × 275 mm"
+
+#: lr_const.spaper16
+msgid "10 x 14\""
+msgstr "10 x 14\""
+
+#: lr_const.spaper17
+msgid "11 x 17\""
+msgstr "11 x 17\""
+
+#: lr_const.spaper18
+msgid "Note, 8 1/2 x 11\""
+msgstr "便箋，8 1/2 × 11 英吋"
+
+#: lr_const.spaper19
+msgid "9 Envelope, 3 7/8 x 8 7/8\""
+msgstr "9 Envelope(信封), 3 7/8 x 8 7/8\""
+
+#: lr_const.spaper2
+msgid "Letter small, 8 1/2 x 11\""
+msgstr "小型 US Letter，8 1/2 × 11 英吋"
+
+#: lr_const.spaper20
+msgid "#10 Envelope, 4 1/8  x 9 1/2\""
+msgstr "#10 Envelope(信封), 4 1/8  x 9 1/2\""
+
+#: lr_const.spaper21
+msgid "#11 Envelope, 4 1/2 x 10 3/8\""
+msgstr "#11 Envelope(信封), 4 1/2 x 10 3/8\""
+
+#: lr_const.spaper22
+msgid "#12 Envelope, 4 3/4 x 11\""
+msgstr "#12 Envelope(信封), 4 3/4 x 11\""
+
+#: lr_const.spaper23
+msgid "#14 Envelope, 5 x 11 1/2\""
+msgstr "#14 Envelope(信封), 5 x 11 1/2\""
+
+#: lr_const.spaper24
+msgid "C Sheet, 17 x 22\""
+msgstr "C 尺寸圖紙，17 × 22 英吋"
+
+#: lr_const.spaper25
+msgid "D Sheet, 22 x 34\""
+msgstr "D 尺寸圖紙，22 × 34 英吋"
+
+#: lr_const.spaper256
+msgctxt "lr_const.spaper256"
+msgid "Custom"
+msgstr "自定義"
+
+#: lr_const.spaper26
+msgid "E Sheet, 34 x 44\""
+msgstr "E 尺寸圖紙，34 × 44 英吋"
+
+#: lr_const.spaper27
+msgid "DL Envelope, 110 x 220 mm"
+msgstr "DL Envelope(信封), 110 x 220 mm"
+
+#: lr_const.spaper28
+msgid "C5 Envelope, 162 x 229 mm"
+msgstr "C5 Envelope(信封), 162 x 229 mm"
+
+#: lr_const.spaper29
+msgid "C3 Envelope,  324 x 458 mm"
+msgstr "C3 Envelope(信封),  324 x 458 mm"
+
+#: lr_const.spaper3
+msgid "Tabloid, 11 x 17\""
+msgstr "Tabloid(小型包), 11 x 17\""
+
+#: lr_const.spaper30
+msgid "C4 Envelope,  229 x 324 mm"
+msgstr "C4 Envelope(信封),  229 x 324 mm"
+
+#: lr_const.spaper31
+msgid "C6 Envelope,  114 x 162 mm"
+msgstr "C6 Envelope(信封),  114 x 162 mm"
+
+#: lr_const.spaper32
+msgid "C65 Envelope, 114 x 229 mm"
+msgstr "C65 Envelope(信封), 114 x 229 mm"
+
+#: lr_const.spaper33
+msgid "B4 Envelope,  250 x 353 mm"
+msgstr "B4 Envelope(信封),  250 x 353 mm"
+
+#: lr_const.spaper34
+msgid "B5 Envelope,  176 x 250 mm"
+msgstr "B5 信封，176 × 250 mm"
+
+#: lr_const.spaper35
+msgid "B6 Envelope,  176 x 125 mm"
+msgstr "B6 信封，176 × 125 mm"
+
+#: lr_const.spaper36
+msgid "Italy Envelope, 110 x 230 mm"
+msgstr "義大利 Envelope(信封), 110 x 230 mm"
+
+#: lr_const.spaper37
+msgid "Monarch Envelope, 3 7/8 x 7 1/2\""
+msgstr "Monarch 信封，3 7/8 × 7 1/2 英吋"
+
+#: lr_const.spaper38
+msgid "6 3/4 Envelope, 3 5/8 x 6 1/2\""
+msgstr "6 3/4 Envelope(信封), 3 5/8 x 6 1/2\""
+
+#: lr_const.spaper39
+msgid "US Std Fanfold, 14 7/8 x 11\""
+msgstr "美式標準連續紙，14 7/8 × 11 英吋"
+
+#: lr_const.spaper4
+msgid "Ledger, 17 x 11\""
+msgstr "Ledger，17 × 11 英吋"
+
+#: lr_const.spaper40
+msgid "German Std Fanfold, 8 1/2 x 12\""
+msgstr "德式標準連續紙，8 1/2 × 12 英吋"
+
+#: lr_const.spaper41
+msgid "German Legal Fanfold, 8 1/2 x 13\""
+msgstr "德式 Legal 連續紙，8 1/2 × 13 英吋"
+
+#: lr_const.spaper42
+msgid "B4 (ISO) 250 x 353 mm"
+msgstr "B4 (ISO) 250 x 353 mm"
+
+#: lr_const.spaper43
+msgid "Japanese Postcard 100 x 148 mm"
+msgstr "日本明信片100 x 148 mm"
+
+#: lr_const.spaper44
+msgid "9 x 11\""
+msgstr "9 x 11\""
+
+#: lr_const.spaper45
+msgid "10 x 11\""
+msgstr "10 x 11\""
+
+#: lr_const.spaper46
+msgid "15 x 11\""
+msgstr "15 x 11\""
+
+#: lr_const.spaper47
+msgid "Envelope Invite 220 x 220 mm"
+msgstr "邀請函信封，220 × 220 mm"
+
+#: lr_const.spaper5
+msgid "Legal, 8 1/2 x 14\""
+msgstr "US Legal，8 1/2 × 14 英吋"
+
+#: lr_const.spaper50
+msgid "Letter Extra 9/275 x 12\""
+msgstr "加大 Letter，9.275 × 12 英吋"
+
+#: lr_const.spaper51
+msgid "Legal Extra 9/275 x 15\""
+msgstr "加大 Legal，9.275 × 15 英吋"
+
+#: lr_const.spaper52
+msgid "Tabloid Extra 11.69 x 18\""
+msgstr "加大 Tabloid，11.69 × 18 英吋"
+
+#: lr_const.spaper53
+msgid "A4 Extra 9.27 x 12.69\""
+msgstr "A4 Extra(特大的) 9.27 x 12.69\""
+
+#: lr_const.spaper54
+msgid "Letter Transverse 8/275 x 11\""
+msgstr "信函 橫向 8/275 x 11\""
+
+#: lr_const.spaper55
+msgid "A4 Transverse 210 x 297 mm"
+msgstr "A4 橫向 210 x 297 mm"
+
+#: lr_const.spaper56
+msgid "Letter Extra Transverse 9/275 x 12\""
+msgstr "加大橫式 Letter，9.275 × 12 英吋"
+
+#: lr_const.spaper57
+msgid "SuperASuperAA4 227 x 356 mm"
+msgstr "Super A，227 × 356 mm"
+
+#: lr_const.spaper58
+msgid "SuperBSuperBA3 305 x 487 mm"
+msgstr "Super B，305 × 487 mm"
+
+#: lr_const.spaper59
+msgid "Letter Plus 8.5 x 12.69\""
+msgstr "Letter Plus，8.5 × 12.69 英吋"
+
+#: lr_const.spaper6
+msgid "Statement, 5 1/2 x 8 1/2\""
+msgstr "Statement(報表), 5 1/2 x 8 1/2\""
+
+#: lr_const.spaper60
+msgid "A4 Plus 210 x 330 mm"
+msgstr "A4 Plus(附加的) 210 x 330 mm"
+
+#: lr_const.spaper61
+msgid "A5 Transverse 148 x 210 mm"
+msgstr "A5 橫向 148 x 210 mm"
+
+#: lr_const.spaper62
+msgid "B5 (JIS) Transverse 182 x 257 mm"
+msgstr "橫式 B5（JIS），182 × 257 mm"
+
+#: lr_const.spaper63
+msgid "A3 Extra 322 x 445 mm"
+msgstr "A3 Extra(特大的) 322 x 445 mm"
+
+#: lr_const.spaper64
+msgid "A5 Extra 174 x 235 mm"
+msgstr "A5 Extra(特大的) 174 x 235 mm"
+
+#: lr_const.spaper65
+msgid "B5 (ISO) Extra 201 x 276 mm"
+msgstr "加大 B5（ISO），201 × 276 mm"
+
+#: lr_const.spaper66
+msgid "A2 420 x 594 mm"
+msgstr "A2 420 x 594 mm"
+
+#: lr_const.spaper67
+msgid "A3 Transverse 297 x 420 mm"
+msgstr "A3 橫向 297 x 420 mm"
+
+#: lr_const.spaper68
+msgid "A3 Extra Transverse 322 x 445 mm"
+msgstr "A3 Extra Transverse(特大的橫向) 322 x 445 mm"
+
+#: lr_const.spaper69
+msgid "Double Japanese Postcard 200 x 148 mm"
+msgstr "日式雙聯明信片，200 × 148 mm"
+
+#: lr_const.spaper7
+msgid "Executive, 7 1/4 x 10 1/2\""
+msgstr "Executive，7 1/4 × 10 1/2 英吋"
+
+#: lr_const.spaper70
+msgid "A6 105x148 mm"
+msgstr "A6 105x148 mm"
+
+#: lr_const.spaper71
+msgid "DMPAPER_JENV_KAKU2 240X132"
+msgstr "日式角形 2 號信封，240 × 132 mm"
+
+#: lr_const.spaper72
+msgid "DMPAPER_JENV_KAKU3 216X277"
+msgstr "日式角形 3 號信封，216 × 277 mm"
+
+#: lr_const.spaper73
+msgid "DMPAPER_JENV_CHOU3 120X235"
+msgstr "日式長形 3 號信封，120 × 235 mm"
+
+#: lr_const.spaper74
+msgid "DMPAPER_JENV_CHOU4 90X205"
+msgstr "日式長形 4 號信封，90 × 205 mm"
+
+#: lr_const.spaper75
+msgid "DMPAPER_LETTER_ROTATED 279.4x215.9"
+msgstr "橫式 US Letter，279.4 × 215.9 mm"
+
+#: lr_const.spaper76
+msgid "DMPAPER_A3_ROTATED 420x297"
+msgstr "橫式 A3，420 × 297 mm"
+
+#: lr_const.spaper77
+msgid "DMPAPER_A4_ROTATED 297X210"
+msgstr "橫式 A4，297 × 210 mm"
+
+#: lr_const.spaper78
+msgid "DMPAPER_A5_ROTATED 210X148"
+msgstr "橫式 A5，210 × 148 mm"
+
+#: lr_const.spaper79
+msgid "DMPAPER_B4_JIS_ROTATED 364X257"
+msgstr "橫式 B4（JIS），364 × 257 mm"
+
+#: lr_const.spaper8
+msgid "A3 297 x 420 mm"
+msgstr "A3 297 x 420 mm"
+
+#: lr_const.spaper80
+msgid "DMPAPER_B5_JIS_ROTATED 257X182"
+msgstr "橫式 B5（JIS），257 × 182 mm"
+
+#: lr_const.spaper81
+msgid "DMPAPER_JAPANESE_POSTCARD_ROTATED 148X100"
+msgstr "橫式 日式明信片，148 × 100 mm"
+
+#: lr_const.spaper82
+msgid "DMPAPER_DBL_JAPANESE_POSTCARD_ROTATED 148X200"
+msgstr "橫式 日式雙聯明信片，148 × 200 mm"
+
+#: lr_const.spaper83
+msgid "DMPAPER_A6_ROTATED 148X105"
+msgstr "橫式 A6，148 × 105 mm"
+
+#: lr_const.spaper84
+msgid "DMPAPER_JENV_KAKU2_ROTATED 332X240"
+msgstr "橫式 日式角形 2 號信封，332 × 240 mm"
+
+#: lr_const.spaper85
+msgid "DMPAPER_JENV_KAKU3_ROTATED 277X216"
+msgstr "橫式 日式角形 3 號信封，277 × 216 mm"
+
+#: lr_const.spaper86
+msgid "DMPAPER_JENV_CHOU3_ROTATED 235X120"
+msgstr "橫式 日式長形 3 號信封，235 × 120 mm"
+
+#: lr_const.spaper87
+msgid "DMPAPER_JENV_CHOU4_ROTATED 205X90"
+msgstr "橫式 日式長形 4 號信封，205 × 90 mm"
+
+#: lr_const.spaper88
+msgid "DMPAPER_B6_JIS 128X122"
+msgstr "B6（JIS），128 × 122 mm"
+
+#: lr_const.spaper89
+msgid "DMPAPER_B6_JIS_ROTATED 182X128"
+msgstr "橫式 B6（JIS），182 × 128 mm"
+
+#: lr_const.spaper9
+msgid "A4 210 x 297 mm"
+msgstr "A4 210 x 297 mm"
+
+#: lr_const.spaper90
+msgid "DMPAPER_12X11 304.8X279.4"
+msgstr "12 × 11 英吋，304.8 × 279.4 mm"
+
+#: lr_const.spaper91
+msgid "DMPAPER_JENV_YOU4 105X235"
+msgstr "日式洋形 4 號信封，105 × 235 mm"
+
+#: lr_const.spaper92
+msgid "DMPAPER_JENV_YOU4_ROTATED 235X105"
+msgstr "橫式 日式洋形 4 號信封，235 × 105 mm"
+
+#: lr_const.spaper93
+msgid "DMPAPER_P16K 146X215"
+msgstr "16 開，146 × 215 mm"
+
+#: lr_const.spaper94
+msgid "DMPAPER_P32K 97X151"
+msgstr "32 開，97 × 151 mm"
+
+#: lr_const.spaper95
+msgid "DMPAPER_P32KBIG 97X151"
+msgstr "加大 32 開，97 × 151 mm"
+
+#: lr_const.spaper96
+msgid "DMPAPER_PENV_1 102X165"
+msgstr "中式 1 號信封，102 × 165 mm"
+
+#: lr_const.spaper97
+msgid "DMPAPER_PENV_2 102X176"
+msgstr "中式 2 號信封，102 × 176 mm"
+
+#: lr_const.spaper98
+msgid "DMPAPER_PENV_3 125X176"
+msgstr "中式 3 號信封，125 × 176 mm"
+
+#: lr_const.spaper99
+msgid "DMPAPER_PENV_4 110X208"
+msgstr "中式 4 號信封，110 × 208 mm"
+
+#: lr_const.spg
+msgid "Page"
+msgstr "頁"
+
+#: lr_const.spgoptformbottom
+msgid "&Bottom, mm"
+msgstr "底,mm(&B)"
+
+#: lr_const.spgoptformbycolumns
+msgid "By Colum&ns"
+msgstr "依欄(&N)"
+
+#: lr_const.spgoptformbyrows
+msgid "By Row&s"
+msgstr "依列(&S)"
+
+#: lr_const.spgoptformcapt
+msgctxt "lr_const.spgoptformcapt"
+msgid "Page options"
+msgstr "頁面選項"
+
+#: lr_const.spgoptformcolgap
+msgid "&Column gap, mm"
+msgstr "欄距（mm）(&C)"
+
+#: lr_const.spgoptformcolumn
+msgid "Columns"
+msgstr "列"
+
+#: lr_const.spgoptformdontuse
+msgid "&Don't use"
+msgstr "不使用(&D)"
+
+#: lr_const.spgoptformheight
+msgid "&Height, mm"
+msgstr "高,mm(&H)"
+
+#: lr_const.spgoptforminvalidcustompapersize
+msgid "Invalid custom paper size."
+msgstr "自訂紙張尺寸無效。"
+
+#: lr_const.spgoptformland
+msgid "&Landscape"
+msgstr "橫向(&L)"
+
+#: lr_const.spgoptformlayoutorder
+msgid "Layout Order"
+msgstr "佈局次序"
+
+#: lr_const.spgoptformleft
+msgid "&Left, mm"
+msgstr "左,mm(&L)"
+
+#: lr_const.spgoptformmargins
+msgid "Margins"
+msgstr "邊距"
+
+#: lr_const.spgoptformnumber
+msgid "&Number"
+msgstr "數字(&N)"
+
+#: lr_const.spgoptformoptions
+msgctxt "lr_const.spgoptformoptions"
+msgid "Options"
+msgstr "選項"
+
+#: lr_const.spgoptformor
+msgid "Orientation"
+msgstr "方向"
+
+#: lr_const.spgoptformpaper
+msgid "Paper"
+msgstr "紙張"
+
+#: lr_const.spgoptformpgmargins
+msgid "Page margins"
+msgstr "頁邊距"
+
+#: lr_const.spgoptformport
+msgid "&Portrait"
+msgstr "直向(&P)"
+
+#: lr_const.spgoptformprint
+msgid "&Print to previous page"
+msgstr "列印到上一頁(&P)"
+
+#: lr_const.spgoptformright
+msgid "&Right, mm"
+msgstr "右,mm(&R)"
+
+#: lr_const.spgoptformsize
+msgid "Size"
+msgstr "大小"
+
+#: lr_const.spgoptformtop
+msgid "&Top, mm"
+msgstr "上,mm(&T)"
+
+#: lr_const.spgoptformwidth
+msgid "&Width, mm"
+msgstr "寬,mm(&W)"
+
+#: lr_const.spictfile
+msgid "Picture file"
+msgstr "圖片檔案"
+
+#: lr_const.spicture
+msgid "[Picture]"
+msgstr "[圖片]"
+
+#: lr_const.spicturecenter
+msgid "Center picture"
+msgstr "居中圖片"
+
+#: lr_const.spixels
+msgid "Pixels"
+msgstr "畫素"
+
+#: lr_const.spreview
+msgid "Preview"
+msgstr "預覽"
+
+#: lr_const.spreviewform2pg
+msgid "&Two pages"
+msgstr "雙頁(&T)"
+
+#: lr_const.spreviewformadd
+msgctxt "lr_const.spreviewformadd"
+msgid "Add page"
+msgstr "新增頁面"
+
+#: lr_const.spreviewformclose
+msgid "Close preview"
+msgstr "關閉預覽"
+
+#: lr_const.spreviewformdel
+msgid "Delete page"
+msgstr "刪除頁"
+
+#: lr_const.spreviewformedit
+msgid "Edit page"
+msgstr "編輯頁"
+
+#: lr_const.spreviewformfind
+msgctxt "lr_const.spreviewformfind"
+msgid "Find text"
+msgstr "查詢文字"
+
+#: lr_const.spreviewformhelp
+msgid "Show help"
+msgstr "顯示說明"
+
+#: lr_const.spreviewformopen
+msgctxt "lr_const.spreviewformopen"
+msgid "Open report"
+msgstr "開啟報表"
+
+#: lr_const.spreviewformprint
+msgid "Print report"
+msgstr "列印報表"
+
+#: lr_const.spreviewformpw
+msgid "&Page width"
+msgstr "頁寬(&P)"
+
+#: lr_const.spreviewformsave
+msgctxt "lr_const.spreviewformsave"
+msgid "Save report"
+msgstr "儲存報表"
+
+#: lr_const.spreviewformscale
+msgid "Scale"
+msgstr "縮放"
+
+#: lr_const.spreviewformwhole
+msgid "&Whole page"
+msgstr "整頁(&W)"
+
+#: lr_const.sprintchildifnotvisible
+msgid "Print child if not visible"
+msgstr "上層區段隱藏時仍列印子區段"
+
+#: lr_const.sprintererror
+msgid "Selected printer is not valid"
+msgstr "選擇的印表機是無效的"
+
+#: lr_const.sprintformall
+msgid "&All"
+msgstr "全部(&A)"
+
+#: lr_const.sprintformcollate
+msgid "Collate"
+msgstr "逐份列印"
+
+#: lr_const.sprintformcopy
+msgid "&Copies:"
+msgstr "份數(&C)："
+
+#: lr_const.sprintformcurpg
+msgctxt "lr_const.sprintformcurpg"
+msgid "Current &page"
+msgstr "目前頁面(&P)"
+
+#: lr_const.sprintforminfo
+msgid "Enter page numbers and/or page ranges, separated by commas. For example, 1,3,5-12"
+msgstr "輸入頁碼或頁碼範圍，以逗號分隔，例如 1,3,5-12"
+
+#: lr_const.sprintformnumber
+msgid "&Numbers:"
+msgstr "指定頁碼(&N)："
+
+#: lr_const.sprintformpgrange
+msgid "Page range"
+msgstr "列印範圍"
+
+#: lr_const.sprintformprint
+msgid "Print"
+msgstr "列印"
+
+#: lr_const.sprintformprinter
+msgctxt "lr_const.sprintformprinter"
+msgid "Printer"
+msgstr "印表機"
+
+#: lr_const.sprintformprop
+msgid "Properties"
+msgstr "內容"
+
+#: lr_const.sprintifsubsetempty
+msgid "Print if detail empty"
+msgstr "列印 假如細節是空的"
+
+#: lr_const.sremovepg
+msgid "Remove this page?"
+msgstr "移除該頁?"
+
+#: lr_const.srepeatheader
+msgid "Show on all pages"
+msgstr "顯示所有頁面"
+
+#: lr_const.srepfile
+msgid "Report file"
+msgstr "報表檔案"
+
+#: lr_const.sreportcorruptoldknowversion
+#, object-pascal-format
+msgid "This report is corrupt, it probably needs \"LRE_OLDV%d_FRF_READ\"=true"
+msgstr "無法讀取報表，可能需要將 \"LRE_OLDV%d_FRF_READ\" 設為 true"
+
+#: lr_const.sreportcorruptunknownversion
+#, object-pascal-format
+msgid "This report is corrupt, frVersion=%d"
+msgstr "無法讀取報表，frVersion=%d"
+
+#: lr_const.sreportcreatedate
+msgid "Report creation date"
+msgstr "報表建立日期"
+
+#: lr_const.sreportlastmodifydate
+msgid "Report last modification date"
+msgstr "報表上次修改日期"
+
+#: lr_const.sreportloadingerror
+msgid "Error while loading report"
+msgstr "載入報表錯誤"
+
+#: lr_const.sreportpreparing
+msgid "Preparing report"
+msgstr "準備報表"
+
+#: lr_const.sroundrectformbegincolor
+msgid "Begin color"
+msgstr "Begin顏色"
+
+#: lr_const.sroundrectformcaption
+msgid "Property editor"
+msgstr "屬性編輯器"
+
+#: lr_const.sroundrectformcolor
+msgid "Color"
+msgstr "顏色"
+
+#: lr_const.sroundrectformcurve
+msgid "Curve"
+msgstr "圓角"
+
+#: lr_const.sroundrectformdata
+msgid "Data .."
+msgstr "資料.."
+
+#: lr_const.sroundrectformendcolor
+msgid "End Color"
+msgstr "End顏色"
+
+#: lr_const.sroundrectformframed
+msgid "Framed zone"
+msgstr "框線區域"
+
+#: lr_const.sroundrectformgradient
+msgid "Gradient"
+msgstr "漸層"
+
+#: lr_const.sroundrectformhint
+msgid "Click here to define the shadow color or gradient colors"
+msgstr "按一下以設定陰影或漸層色彩"
+
+#: lr_const.sroundrectformsample
+msgid "Sample :"
+msgstr "樣例:"
+
+#: lr_const.sroundrectformshadow
+msgid "Shadow width"
+msgstr "陰影寬度 "
+
+#: lr_const.sroundrectformstyle
+msgid "Style"
+msgstr "樣式"
+
+#: lr_const.sroundrectformstyledif
+msgid "Vertical,Horizontal,Elliptic,Rectangle,Horiz._Center,Vert._Center"
+msgstr "垂直,水平,橢圓,矩形,水平置中,垂直置中"
+
+#: lr_const.sroundrectformvar
+msgid "Variables ..."
+msgstr "變數..."
+
+#: lr_const.sroundrectsqrcorners
+msgid "Squared corners"
+msgstr "直角"
+
+#: lr_const.srtffile
+msgid "Rich Text file"
+msgstr "富文字檔案"
+
+#: lr_const.ssavechanges
+msgid "Save changes"
+msgstr "儲存更改"
+
+#: lr_const.sscripteditor
+msgid "Script editor"
+msgstr "Script編輯器"
+
+#: lr_const.sshape1
+msgctxt "lr_const.sshape1"
+msgid "Rectangle"
+msgstr "矩形"
+
+#: lr_const.sshape2
+msgid "Rounded rectangle"
+msgstr "圓角矩形"
+
+#: lr_const.sshape3
+msgid "Ellipse"
+msgstr "橢圓"
+
+#: lr_const.sshape4
+msgid "Triangle"
+msgstr "三角形"
+
+#: lr_const.sshape5
+msgid "Diagonal1"
+msgstr "對角線(Diagonal)1"
+
+#: lr_const.sshape6
+msgid "Diagonal2"
+msgstr "對角線(Diagonal)2"
+
+#: lr_const.sshapeformcaption
+msgid "Shape"
+msgstr "形狀"
+
+#: lr_const.sshapeformkind
+msgid "Shape kind"
+msgstr "圖形類型"
+
+#: lr_const.sspecval
+msgctxt "lr_const.sspecval"
+msgid "Other"
+msgstr "其他"
+
+#: lr_const.sstretched
+msgid "Stretched"
+msgstr "拉伸"
+
+#: lr_const.sstringcategory
+msgid "String"
+msgstr "字串"
+
+#: lr_const.ssubreportonpage
+msgid "SubReport on page"
+msgstr "此頁的子報表"
+
+#: lr_const.stemplemptydesc
+msgid "New report based on empty template"
+msgstr "從空白版型建立報表"
+
+#: lr_const.stemplemtpyrp
+msgid "Empty template"
+msgstr "空模板"
+
+#: lr_const.stemplfile
+msgid "FastReport template"
+msgstr "FastReport模板"
+
+#: lr_const.stemplformdesc
+msgid "Description"
+msgstr "描述"
+
+#: lr_const.stemplformnewrp
+msgctxt "lr_const.stemplformnewrp"
+msgid "New report"
+msgstr "新增報表"
+
+#: lr_const.stextfile
+msgid "ASCII Text file"
+msgstr "ASCII文字檔案"
+
+#: lr_const.stimeformat1
+msgid "hh:nn:ss"
+msgstr "hh:nn:ss"
+
+#: lr_const.stimeformat2
+msgid "h:nn:ss"
+msgstr "h:nn:ss"
+
+#: lr_const.stimeformat3
+msgid "hh:nn"
+msgstr "hh:nn"
+
+#: lr_const.stimeformat4
+msgid "h:nn"
+msgstr "h:nn"
+
+#: lr_const.sto
+msgid "to"
+msgstr "到"
+
+#: lr_const.stransparent
+msgid "Transparent"
+msgstr "透明"
+
+#: lr_const.sunabletoreadversion
+msgid "Unable to read report version"
+msgstr "不能讀取報表版本"
+
+#: lr_const.suntitled
+msgid "Untitled"
+msgstr "無標題(Untitled)"
+
+#: lr_const.susefixedfontsettings
+msgid "Use fixed font settings"
+msgstr "使用固定的字型設定"
+
+#: lr_const.susememofontsettings
+msgid "Use Memo font settings"
+msgstr "使用文字物件的字型設定"
+
+#: lr_const.susesyntaxhighlight
+msgid "Use syntax highlight"
+msgstr "使用語法高亮"
+
+#: lr_const.svar1
+msgid "Page#"
+msgstr "頁#"
+
+#: lr_const.svar2
+msgid "Expression"
+msgstr "表示式"
+
+#: lr_const.svar3
+msgctxt "lr_const.svar3"
+msgid "Date"
+msgstr "日期"
+
+#: lr_const.svar4
+msgctxt "lr_const.svar4"
+msgid "Time"
+msgstr "時間"
+
+#: lr_const.svar5
+msgid "Line#"
+msgstr "行#"
+
+#: lr_const.svar6
+msgid "Line through#"
+msgstr "刪除線#"
+
+#: lr_const.svar7
+msgid "Column#"
+msgstr "列#"
+
+#: lr_const.svar8
+msgid "Current line#"
+msgstr "目前行#"
+
+#: lr_const.svar9
+msgid "TotalPages"
+msgstr "總頁數(TotalPages)"
+
+#: lr_const.svaredformcapt
+msgid "Variables list"
+msgstr "變數列表"
+
+#: lr_const.svaredformcat
+msgid "&Categories and variables"
+msgstr "分類和變數(&C)"
+
+#: lr_const.svarformat
+msgid "Variable format ..."
+msgstr "變數格式..."
+
+#: lr_const.svarformcapt
+msgctxt "lr_const.svarformcapt"
+msgid "Variables"
+msgstr "變數"
+
+#: lr_const.svarformcat
+msgid "&Category:"
+msgstr "分類(&C):"
+
+#: lr_const.svariable
+msgid "Variable"
+msgstr "變數"
+
+#: lr_const.svbandeditorformbnd
+msgid "Bands"
+msgstr "區段"
+
+#: lr_const.svbandeditorformcapt
+msgid "Band data sources"
+msgstr "區段資料來源"
+
+#: lr_const.svbandeditorformdatasource
+msgctxt "lr_const.svbandeditorformdatasource"
+msgid "Data source"
+msgstr "Data原始碼"
+
+#: lr_const.svbandeditorformrecordcount
+msgctxt "lr_const.svbandeditorformrecordcount"
+msgid "&Record count"
+msgstr "紀錄筆數(&R)"
+
+#: lr_const.svirtualdataset
+msgid "Virtual Dataset"
+msgstr "虛擬資料集"
+
+#: lr_const.swordbreak
+msgid "Word break"
+msgstr "文字斷行"
+
+#: lr_const.swordwrap
+msgid "Word wrap"
+msgstr "自動換行"
+
