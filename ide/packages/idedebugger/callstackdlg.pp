@@ -75,6 +75,7 @@ type
     popShowDisass: TMenuItem;
     popToggle: TMenuItem;
     Separator1: TMenuItem;
+    ToolButton1: TToolButton;
     ToolButtonUp: TToolButton;
     ToolButtonDown: TToolButton;
     ToolButtonPower: TToolButton;
@@ -935,6 +936,7 @@ begin
   ToolButtonUp.ImageIndex := IDEImages.LoadImage('NavArrow_U');
   ToolButtonDown.ImageIndex := IDEImages.LoadImage('NavArrow_D');
   ToolButtonBottom.ImageIndex := IDEImages.LoadImage('NavArrow_B');
+  txtGoto.Hint := lisGotoSelected;
   ToolButtonGoto.ImageIndex := IDEImages.LoadImage('callstack_goto');
   ToolButtonCopyAll.ImageIndex := IDEImages.LoadImage('laz_copy');
   ToolButtonCurrent.ImageIndex := IDEImages.LoadImage('debugger_current_line');
