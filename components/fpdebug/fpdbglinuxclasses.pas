@@ -1609,7 +1609,7 @@ begin
                 SigSendStatus := ssNone;
 
                 fpseterrno(0);
-                if fpkill(Process.ProcessID, SIGSTOP) <> 0 then begin
+                if fpkill(ThreadToPause.Id, SIGSTOP) <> 0 then begin
                   e := fpgeterrno;
                   debugln(['Failed to send SigStop: ', e]);
                   // fpKill returns ESysESRCH
