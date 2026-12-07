@@ -114,6 +114,8 @@ resourcestring
   // Debugger Dialogs
   lisDbgWinPower = 'On/Off';
   lisDbgWinPowerHint = 'Disable/Enable updates for the entire window';
+  lisDbgShowDataAddr = 'Data addresses';
+  lisDbgShowDataAddrHint = 'Show/hide data addresses';
 
   lisDbgItemEnable          = 'Enable';
   lisDbgItemEnableHint      = 'Enable';
