@@ -125,6 +125,11 @@ type
     fFilteredTreeview: TCustomTreeview; // A control showing the (filtered) data.
     fImageIndexDirectory: integer;  // Needed if directory structure is shown.
     FScrolledPos: TPoint;
+    fScrolledPosForced: Boolean;    // True if selected node was hidden -> restore FScrolledPos
+    fStoredFilter: string;          // Filter at StoreSelection
+    fStoredSelText: string;         // Text of selected node at StoreSelection
+    fStoredHasSelection: Boolean;   // True if a node was selected at StoreSelection
+    fSelectionStored: Boolean;      // True between StoreSelection and RestoreSelection
     fSelectionList: TStringList;    // Store/restore the old selections here.
     fShowChildrenOfMatch: Boolean;  // Used when the item is a category.
     fShowDirHierarchy: Boolean;     // Show directories / files as a tree structure.
@@ -873,17 +878,29 @@ var
 begin
   if fFilteredTreeview = nil then Exit;
   fFirstPassedNode:=Nil;
-  ANode:=fFilteredTreeview.Selected;
-  if (ANode=nil) then Exit;
-  if (not ANode.IsVisible) and (fFilteredTreeview is TTreeView) then
+  fSelectionStored:=true;
+  fStoredFilter:=Filter;
+  fScrolledPosForced:=false;
+  if fFilteredTreeview is TTreeView then
   begin
-    // selected node is not in scrolled view -> store scroll position
+    // store scroll position, restored if the view did not change
     FScrolledPos.X:=TTreeView(fFilteredTreeview).ScrolledLeft;
     FScrolledPos.Y:=TTreeView(fFilteredTreeview).ScrolledTop;
   end else begin
     FScrolledPos.X:=-1;
     FScrolledPos.Y:=-1;
   end;
+  ANode:=fFilteredTreeview.Selected;
+  fStoredHasSelection:=ANode<>nil;
+  if (ANode=nil) then
+  begin
+    fStoredSelText:='';
+    Exit;
+  end;
+  fStoredSelText:=ANode.Text;
+  if not ANode.IsVisible then
+    // selected node is hidden -> always restore scroll position
+    fScrolledPosForced:=true;
   if ANode=fFilteredTreeview.Items.GetFirstVisibleNode then Exit;
   fSelectionList.Clear;       // Clear old selection only if there is new one.
   fSelectionList.Add(ANode.Text);
@@ -893,6 +910,7 @@ procedure TTreeFilterEdit.RestoreSelection;
 var
   ANode, SelectNode: TTreeNode;
   CurText: string;
+  KeepView: Boolean;
 begin
   if fFilteredTreeview=nil then Exit;
 
@@ -919,13 +937,23 @@ begin
   else
     ANode:=fFilteredTreeview.Items.GetFirstVisibleNode; // Otherwise first node
   fFilteredTreeview.Selected:=ANode;
-  if fFilteredTreeview is TTreeView then
+  if fSelectionStored and (fFilteredTreeview is TTreeView) then
   begin
-    if FScrolledPos.Y>=0 then
-      TTreeView(fFilteredTreeview).ScrolledTop:=FScrolledPos.Y;
-    if FScrolledPos.X>=0 then
-      TTreeView(fFilteredTreeview).ScrolledLeft:=FScrolledPos.X;
+    // keep the view, if the filter and the selection did not change
+    KeepView:=(Filter=fStoredFilter);
+    if KeepView and fStoredHasSelection then
+      KeepView:=(ANode<>nil) and (ANode.Text=fStoredSelText);
+    if KeepView or fScrolledPosForced then
+    begin
+      if FScrolledPos.Y>=0 then
+        TTreeView(fFilteredTreeview).ScrolledTop:=FScrolledPos.Y;
+      if FScrolledPos.X>=0 then
+        TTreeView(fFilteredTreeview).ScrolledLeft:=FScrolledPos.X;
+      if KeepView and fStoredHasSelection then
+        ANode.MakeVisible;
+    end;
   end;
+  fSelectionStored:=false;
 end;
 
 function TTreeFilterEdit.GetExistingBranch(ARootNode: TTreeNode): TTreeFilterBranch;
