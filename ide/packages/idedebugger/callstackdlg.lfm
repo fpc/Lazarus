@@ -96,14 +96,14 @@ object CallStackDlg: TCallStackDlg
       Style = tbsDropDown
     end
     object ToolButtonGoto: TToolButton
-      Left = 294
+      Left = 302
       Top = 2
       Action = actViewGoto
       ImageIndex = 4
       ShowCaption = False
     end
     object ToolButtonCopyAll: TToolButton
-      Left = 325
+      Left = 333
       Top = 2
       Action = actCopyAll
       ImageIndex = 5
@@ -150,7 +150,7 @@ object CallStackDlg: TCallStackDlg
       ShowCaption = False
     end
     object Panel1: TPanel
-      Left = 244
+      Left = 252
       Height = 22
       Top = 2
       Width = 50
@@ -180,10 +180,17 @@ object CallStackDlg: TCallStackDlg
       OnClick = ToolButtonPowerClick
     end
     object ToolButton2: TToolButton
-      Left = 317
+      Left = 325
       Height = 22
       Top = 2
       Caption = 'ToolButton2'
+      Style = tbsSeparator
+    end
+    object ToolButton1: TToolButton
+      Left = 244
+      Height = 22
+      Top = 2
+      Caption = 'ToolButton1'
       Style = tbsSeparator
     end
   end
