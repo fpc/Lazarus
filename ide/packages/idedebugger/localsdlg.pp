@@ -391,14 +391,15 @@ begin
   actCopyAddr.Caption     := lisLocalsDlgCopyAddr;
   actCopyEntry.Caption    := lisLocalsDlgCopyEntry;
   actCopyAll.Caption      := lisLocalsDlgCopyAll;
-  btnShowDataAddr.ImageIndex := IDEImages.LoadImage('ce_implementation');
 
   FPowerImgIdx := IDEImages.LoadImage('debugger_power');
   FPowerImgIdxGrey := IDEImages.LoadImage('debugger_power_grey');
   ToolButtonPower.ImageIndex := FPowerImgIdx;
   ToolButtonPower.Caption := lisDbgWinPower;
   ToolButtonPower.Hint := lisDbgWinPowerHint;
-
+  btnShowDataAddr.ImageIndex := IDEImages.LoadImage('ce_implementation');
+  btnShowDataAddr.Caption := lisDbgShowDataAddr;
+  btnShowDataAddr.Hint := lisDbgShowDataAddrHint;
 
   for i := low(COL_WIDTHS) to high(COL_WIDTHS) do
     vtLocals.Header.Columns[i].Width := COL_WIDTHS[i];
