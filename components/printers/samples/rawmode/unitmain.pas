@@ -6,13 +6,14 @@ interface
 
 uses
   Classes, SysUtils, LResources, Forms, Controls, Graphics, Dialogs, StdCtrls,
-  Buttons, Printers;
+  Buttons, Printers, LConvEncoding;
 
 type
 
   { TForm1 }
 
   TForm1 = class(TForm)
+    btnESCPOS: TButton;
     Button1: TButton;
     btnZPL: TButton;
     Label1: TLabel;
@@ -20,6 +21,7 @@ type
     Label3: TLabel;
     ListBox1: TListBox;
     Memo1: TMemo;
+    procedure btnESCPOSClick(Sender: TObject);
     procedure btnZPLClick(Sender: TObject);
     procedure Button1Click(Sender: TObject);
     procedure FormCreate(Sender: TObject);
@@ -29,6 +31,7 @@ type
     procedure PrintStream(St:TStream);
     procedure PrintSample;
     procedure PrintZebraSample;
+    procedure PrintEscPosSample;
     function SetCurrentPrinter: boolean;
   public
     { public declarations }
@@ -43,6 +46,8 @@ implementation
 
 const
   CRLF = #13#10;
+  ESC = #$1B;
+  GS = #29;
 
 { TForm1 }
 
@@ -133,6 +138,45 @@ begin
   PrintString(s);
 end;
 
+procedure TForm1.PrintEscPosSample;
+var
+  s: string;
+begin
+
+  // these codes are for a Easy Time 80mm Series printer
+  // May also be known as SPRT 80mm Series
+  // Configured with WCP1252 encoding but using 58mm paper
+  // (therefore it's using at most 32 characters, so not
+  //  using 'centered' commands)
+
+  s :=
+    ESC + '@' +                                                   // reinitialize
+    ESC + 'p' + #0 + #25 + #250 +                                 // open cash drawer
+    ESC + 'd' + #3 +                                              // feed 3 lines
+    UTF8ToCP1252('Normal áéíóúñöüç ÁÉÍÓÚÑÖÜÇ') + CRLF +
+    ESC + 'E' + #1 +                                              // bold on
+    UTF8ToCP1252('Negritas áéíóúñöüç ÁÉÍÓÚÑÖÜÇ') + CRLF +
+    ESC + 'E' + #0 +                                              // bold off
+    GS + '!' + #1 +                                               // double height on
+    UTF8ToCP1252('Doble Alto áéíóúñöüç ÁÉÍÓÚÑÖÜÇ') + CRLF +
+    GS + '!' + #0 +                                               // double height off
+    ESC + '-' + #2 +                                              // underline on
+    UTF8ToCP1252('Subrayado áéíóúñöüç ÁÉÍÓÚÑÖÜÇ') + CRLF +
+    ESC + '-' + #0 +                                              // underline off
+    GS + 'B' + #1 +                                               // inverted on
+    UTF8ToCP1252('Invertido áéíóúñöüç ÁÉÍÓÚÑÖÜÇ') + CRLF +
+    GS + 'B' + #0 +                                               // inverted off
+    ESC + 'M' + #1 +                                              // condensed (font B) on
+    UTF8ToCP1252('Condensado áéíóúñöüç ÁÉÍÓÚÑÖÜÇ') + CRLF +
+    ESC + 'M' + #0 +                                              // condensed off
+    GS + 'k' + #2 + '7702018998807' + #0 +                        // EAN 13 barcode
+    '7702018998807' + CRLF +
+    //ESC + 'd' + #3 +                                              // feed 3 lines
+    GS + 'V' + #66 + #0;                                          // half-Cut paper
+
+  PrintString(s);
+end;
+
 function TForm1.SetCurrentPrinter: boolean;
 begin
   result := false;
@@ -170,6 +214,19 @@ begin
   Printer.BeginDoc;
   PrintZebraSample;
   Printer.EndDoc;
+end;
+
+procedure TForm1.btnESCPOSClick(Sender: TObject);
+begin
+  if not SetCurrentPrinter then
+    exit;
+
+  Printer.Title := 'ESC/POS test';
+  Printer.RawMode := True;
+  Printer.BeginDoc;
+  PrintEscPosSample;
+  Printer.EndDoc;
+
 end;
 
 end.

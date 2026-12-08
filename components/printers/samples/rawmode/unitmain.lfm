@@ -11,21 +11,22 @@ object Form1: TForm1
   ClientWidth = 478
   Constraints.MaxHeight = 400
   Constraints.MinHeight = 240
+  ShowHint = True
+  LCLVersion = '5.99.0.0'
   OnCreate = FormCreate
-  LCLVersion = '2.1.0.0'
   object Label1: TLabel
     Left = 12
-    Height = 16
+    Height = 17
     Top = 8
-    Width = 79
+    Width = 69
     Caption = 'Printers List:'
     ParentColor = False
   end
   object Label2: TLabel
     Left = 11
-    Height = 16
+    Height = 17
     Top = 144
-    Width = 84
+    Width = 69
     Caption = 'Text to print:'
     ParentColor = False
   end
@@ -48,6 +49,7 @@ object Form1: TForm1
     Anchors = [akTop, akLeft, akRight]
     ItemHeight = 0
     TabOrder = 0
+    TopIndex = -1
   end
   object Button1: TButton
     Left = 11
@@ -57,8 +59,8 @@ object Form1: TForm1
     Anchors = [akLeft, akBottom]
     BorderSpacing.InnerBorder = 4
     Caption = 'Print'
-    OnClick = Button1Click
     TabOrder = 1
+    OnClick = Button1Click
   end
   object Memo1: TMemo
     Left = 11
@@ -84,7 +86,17 @@ object Form1: TForm1
     Top = 341
     Width = 75
     Caption = 'Zebra Test'
-    OnClick = btnZPLClick
     TabOrder = 3
+    OnClick = btnZPLClick
+  end
+  object btnESCPOS: TButton
+    Left = 11
+    Height = 25
+    Hint = 'Select a ESC/POS printer from the list'#10'and press this button.'
+    Top = 368
+    Width = 109
+    Caption = 'ESC/POS Sample'
+    TabOrder = 4
+    OnClick = btnESCPOSClick
   end
 end
