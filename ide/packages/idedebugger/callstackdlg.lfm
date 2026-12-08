@@ -7,7 +7,7 @@ object CallStackDlg: TCallStackDlg
   Caption = 'CallStack'
   ClientHeight = 246
   ClientWidth = 562
-  LCLVersion = '4.99.0.0'
+  LCLVersion = '5.99.0.0'
   Visible = True
   OnCreate = FormCreate
   object lvCallStack: TListView

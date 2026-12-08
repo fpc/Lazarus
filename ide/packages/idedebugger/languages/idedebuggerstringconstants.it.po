@@ -1683,10 +1683,6 @@ msgctxt "lazarusidestrconsts.lisfunction"
 msgid "Function"
 msgstr "Funzione"
 
-#: idedebuggerstringconstants.lisgotoselected
-msgid "Goto selected"
-msgstr ""
-
 #: idedebuggerstringconstants.lisgroup
 msgctxt "idedebuggerstringconstants.lisgroup"
 msgid "Group"
@@ -2075,6 +2071,10 @@ msgstr "Breackpoint &sorgente"
 msgctxt "idedebuggerstringconstants.lissrcline"
 msgid "Line"
 msgstr "Riga"
+
+#: idedebuggerstringconstants.lisstackgotoframe
+msgid "Show page starting at frame ..."
+msgstr ""
 
 #: idedebuggerstringconstants.lisstop
 msgctxt "lazarusidestrconsts.lisstop"
