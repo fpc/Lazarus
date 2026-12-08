@@ -198,7 +198,7 @@ resourcestring
   lisViewSource = 'View Source';
   lisViewSourceDisass = 'View Assembler';
   lisMaxS = 'Max %d';
-  lisGotoSelected = 'Goto selected';
+  lisStackGotoFrame = 'Show page starting at frame ...';
   lisCopyLine = 'Copy Line';
   lisCopyAll = 'Copy All';
   lisIndex = 'Index';
