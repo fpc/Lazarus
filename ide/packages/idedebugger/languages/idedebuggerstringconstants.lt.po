@@ -1466,6 +1466,14 @@ msgctxt "lazarusidestrconsts.lisdbgitemenablehint"
 msgid "Enable"
 msgstr "Įgalinti"
 
+#: idedebuggerstringconstants.lisdbgshowdataaddr
+msgid "Data addresses"
+msgstr ""
+
+#: idedebuggerstringconstants.lisdbgshowdataaddrhint
+msgid "Show/hide data addresses"
+msgstr ""
+
 #: idedebuggerstringconstants.lisdbgterminal
 msgid "Console In/Output"
 msgstr ""
