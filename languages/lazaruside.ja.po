@@ -13268,6 +13268,10 @@ msgstr "前を検索(&P)"
 msgid "Find References Of Used Unit"
 msgstr "使われているユニットの参照を検索"
 
+#: lazarusidestrconsts.lismenuformatsource
+msgid "Format Source"
+msgstr ""
+
 #: lazarusidestrconsts.lismenugeneraloptions
 msgid "Options ..."
 msgstr "オプション ..."
@@ -19844,8 +19848,16 @@ msgstr ""
 msgid "Use current line number color (gutter: number)"
 msgstr ""
 
+#: lazarusidestrconsts.optedcompletealwayssave
+msgid "Always save"
+msgstr ""
+
 #: lazarusidestrconsts.optedcompletebackspacebehaviour
 msgid "Backspace behaviour"
+msgstr ""
+
+#: lazarusidestrconsts.optedcompletebuildaborted
+msgid "Build aborted"
 msgstr ""
 
 #: lazarusidestrconsts.optedcompletecancelifcaretatstart
@@ -19872,8 +19884,32 @@ msgstr ""
 msgid "Cancel, if opened by dot"
 msgstr ""
 
+#: lazarusidestrconsts.optedcompletemanagepresetchoicesforcon
+msgid "Dialog presets"
+msgstr ""
+
+#: lazarusidestrconsts.optedcompleteneversave
+msgid "Never save"
+msgstr ""
+
 #: lazarusidestrconsts.optedcompleteonlydeletepreviouschar
 msgid "Only delete previous char"
+msgstr ""
+
+#: lazarusidestrconsts.optedcompleteremovestoredchoicesforsel
+msgid "Uncheck to remove stored choices for dialogs."
+msgstr ""
+
+#: lazarusidestrconsts.optedcompletesaveallmodifiedfilesbefor
+msgid "Save all modified files before IDE rebuild"
+msgstr ""
+
+#: lazarusidestrconsts.optedcompletesaveallmodifiedsourcefile
+msgid "Save all modified source files?"
+msgstr ""
+
+#: lazarusidestrconsts.optedcompletetherearenostoredchoicesfo
+msgid "There are no stored choices for any dialogs."
 msgstr ""
 
 #: lazarusidestrconsts.podaddpackageunittousessection

@@ -12977,6 +12977,10 @@ msgstr "ຄົ້ນຫາ&ກ່ອນໜ້າ"
 msgid "Find References Of Used Unit"
 msgstr "ຄົ້ນຫາການອ້າງອີງຂອງຢູນິດທີ່ໃຊ້"
 
+#: lazarusidestrconsts.lismenuformatsource
+msgid "Format Source"
+msgstr ""
+
 #: lazarusidestrconsts.lismenugeneraloptions
 msgid "Options ..."
 msgstr "ຕົວເລືອກ..."
@@ -19446,8 +19450,16 @@ msgstr "ໃຊ້ສີແຖວປັດຈຸບັນ (gutter: ອື່ນ�
 msgid "Use current line number color (gutter: number)"
 msgstr "ໃຊ້ສີເລກແຖວປັດຈຸບັນ (gutter: ຕົວເລກ)"
 
+#: lazarusidestrconsts.optedcompletealwayssave
+msgid "Always save"
+msgstr ""
+
 #: lazarusidestrconsts.optedcompletebackspacebehaviour
 msgid "Backspace behaviour"
+msgstr ""
+
+#: lazarusidestrconsts.optedcompletebuildaborted
+msgid "Build aborted"
 msgstr ""
 
 #: lazarusidestrconsts.optedcompletecancelifcaretatstart
@@ -19474,8 +19486,32 @@ msgstr ""
 msgid "Cancel, if opened by dot"
 msgstr ""
 
+#: lazarusidestrconsts.optedcompletemanagepresetchoicesforcon
+msgid "Dialog presets"
+msgstr ""
+
+#: lazarusidestrconsts.optedcompleteneversave
+msgid "Never save"
+msgstr ""
+
 #: lazarusidestrconsts.optedcompleteonlydeletepreviouschar
 msgid "Only delete previous char"
+msgstr ""
+
+#: lazarusidestrconsts.optedcompleteremovestoredchoicesforsel
+msgid "Uncheck to remove stored choices for dialogs."
+msgstr ""
+
+#: lazarusidestrconsts.optedcompletesaveallmodifiedfilesbefor
+msgid "Save all modified files before IDE rebuild"
+msgstr ""
+
+#: lazarusidestrconsts.optedcompletesaveallmodifiedsourcefile
+msgid "Save all modified source files?"
+msgstr ""
+
+#: lazarusidestrconsts.optedcompletetherearenostoredchoicesfo
+msgid "There are no stored choices for any dialogs."
 msgstr ""
 
 #: lazarusidestrconsts.podaddpackageunittousessection

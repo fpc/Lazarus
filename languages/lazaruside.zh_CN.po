@@ -13004,6 +13004,10 @@ msgstr "查找上一个(&P)"
 msgid "Find References Of Used Unit"
 msgstr "查找使用的单元的引用(&U)"
 
+#: lazarusidestrconsts.lismenuformatsource
+msgid "Format Source"
+msgstr ""
+
 #: lazarusidestrconsts.lismenugeneraloptions
 msgid "Options ..."
 msgstr "选项(&O) ..."
@@ -19471,8 +19475,16 @@ msgstr "使用当前行颜色（边栏：其他）"
 msgid "Use current line number color (gutter: number)"
 msgstr "使用当前行号颜色（边栏：数字）"
 
+#: lazarusidestrconsts.optedcompletealwayssave
+msgid "Always save"
+msgstr ""
+
 #: lazarusidestrconsts.optedcompletebackspacebehaviour
 msgid "Backspace behaviour"
+msgstr ""
+
+#: lazarusidestrconsts.optedcompletebuildaborted
+msgid "Build aborted"
 msgstr ""
 
 #: lazarusidestrconsts.optedcompletecancelifcaretatstart
@@ -19499,8 +19511,32 @@ msgstr ""
 msgid "Cancel, if opened by dot"
 msgstr ""
 
+#: lazarusidestrconsts.optedcompletemanagepresetchoicesforcon
+msgid "Dialog presets"
+msgstr ""
+
+#: lazarusidestrconsts.optedcompleteneversave
+msgid "Never save"
+msgstr ""
+
 #: lazarusidestrconsts.optedcompleteonlydeletepreviouschar
 msgid "Only delete previous char"
+msgstr ""
+
+#: lazarusidestrconsts.optedcompleteremovestoredchoicesforsel
+msgid "Uncheck to remove stored choices for dialogs."
+msgstr ""
+
+#: lazarusidestrconsts.optedcompletesaveallmodifiedfilesbefor
+msgid "Save all modified files before IDE rebuild"
+msgstr ""
+
+#: lazarusidestrconsts.optedcompletesaveallmodifiedsourcefile
+msgid "Save all modified source files?"
+msgstr ""
+
+#: lazarusidestrconsts.optedcompletetherearenostoredchoicesfo
+msgid "There are no stored choices for any dialogs."
 msgstr ""
 
 #: lazarusidestrconsts.podaddpackageunittousessection

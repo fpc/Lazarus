@@ -12938,6 +12938,10 @@ msgstr "Εύρεση &Προηγούμενο"
 msgid "Find References Of Used Unit"
 msgstr "Βρείτε τις αναφορές της χρησιμοποιημένης μονάδας"
 
+#: lazarusidestrconsts.lismenuformatsource
+msgid "Format Source"
+msgstr ""
+
 #: lazarusidestrconsts.lismenugeneraloptions
 msgid "Options ..."
 msgstr "Επιλογές..."
@@ -19404,9 +19408,17 @@ msgstr "Χρήση χρώματος τρέχουσας γραμμής (περι�
 msgid "Use current line number color (gutter: number)"
 msgstr "Χρήση χρώματος αριθμού τρέχουσας γραμμής (περιθώριο: αριθμός)"
 
+#: lazarusidestrconsts.optedcompletealwayssave
+msgid "Always save"
+msgstr ""
+
 #: lazarusidestrconsts.optedcompletebackspacebehaviour
 msgid "Backspace behaviour"
 msgstr "Συμπεριφορά Backspace"
+
+#: lazarusidestrconsts.optedcompletebuildaborted
+msgid "Build aborted"
+msgstr ""
 
 #: lazarusidestrconsts.optedcompletecancelifcaretatstart
 msgid "Cancel, if caret at start"
@@ -19432,9 +19444,33 @@ msgstr "Ακύρωση αν μόλις άνοιξε ή αν ο δρομέας κ
 msgid "Cancel, if opened by dot"
 msgstr "Ακύρωση, αν ανοίξει με τελεία"
 
+#: lazarusidestrconsts.optedcompletemanagepresetchoicesforcon
+msgid "Dialog presets"
+msgstr ""
+
+#: lazarusidestrconsts.optedcompleteneversave
+msgid "Never save"
+msgstr ""
+
 #: lazarusidestrconsts.optedcompleteonlydeletepreviouschar
 msgid "Only delete previous char"
 msgstr "Διαγράψτε μόνο τον προηγούμενο χαρακτήρα"
+
+#: lazarusidestrconsts.optedcompleteremovestoredchoicesforsel
+msgid "Uncheck to remove stored choices for dialogs."
+msgstr ""
+
+#: lazarusidestrconsts.optedcompletesaveallmodifiedfilesbefor
+msgid "Save all modified files before IDE rebuild"
+msgstr ""
+
+#: lazarusidestrconsts.optedcompletesaveallmodifiedsourcefile
+msgid "Save all modified source files?"
+msgstr ""
+
+#: lazarusidestrconsts.optedcompletetherearenostoredchoicesfo
+msgid "There are no stored choices for any dialogs."
+msgstr ""
 
 #: lazarusidestrconsts.podaddpackageunittousessection
 msgid "Add package unit to uses section"

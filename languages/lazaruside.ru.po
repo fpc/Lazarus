@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lazaruside\n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-11-18 23:46+0300\n"
+"PO-Revision-Date: 2026-12-07 23:37+0300\n"
 "Last-Translator: Maxim Ganetsky <maxkill@mail.ru>\n"
 "Language-Team: \n"
 "Language: ru\n"
@@ -12932,6 +12932,10 @@ msgstr "Найти предыдущее"
 msgid "Find References Of Used Unit"
 msgstr "Найти обращения к коду модуля"
 
+#: lazarusidestrconsts.lismenuformatsource
+msgid "Format Source"
+msgstr "Форматировать код"
+
 #: lazarusidestrconsts.lismenugeneraloptions
 msgid "Options ..."
 msgstr "Параметры ..."
@@ -19394,9 +19398,17 @@ msgstr "Использовать цвет текущей строки (боко�
 msgid "Use current line number color (gutter: number)"
 msgstr "Использовать цвет номера текущей строки (боковое поле: номер)"
 
+#: lazarusidestrconsts.optedcompletealwayssave
+msgid "Always save"
+msgstr "Всегда сохранять"
+
 #: lazarusidestrconsts.optedcompletebackspacebehaviour
 msgid "Backspace behaviour"
 msgstr "Поведение при нажатии забоя"
+
+#: lazarusidestrconsts.optedcompletebuildaborted
+msgid "Build aborted"
+msgstr "Сборка прервана"
 
 #: lazarusidestrconsts.optedcompletecancelifcaretatstart
 msgid "Cancel, if caret at start"
@@ -19422,9 +19434,33 @@ msgstr "Отменить, если окно только что открыто �
 msgid "Cancel, if opened by dot"
 msgstr "Отменить, если окно открыто нажатием точки"
 
+#: lazarusidestrconsts.optedcompletemanagepresetchoicesforcon
+msgid "Dialog presets"
+msgstr "Выбор в диалогах"
+
+#: lazarusidestrconsts.optedcompleteneversave
+msgid "Never save"
+msgstr "Никогда не сохранять"
+
 #: lazarusidestrconsts.optedcompleteonlydeletepreviouschar
 msgid "Only delete previous char"
 msgstr "Только удалить предыдущий символ"
+
+#: lazarusidestrconsts.optedcompleteremovestoredchoicesforsel
+msgid "Uncheck to remove stored choices for dialogs."
+msgstr "Снимите отметки для удаления сохранённого выбора в диалогах."
+
+#: lazarusidestrconsts.optedcompletesaveallmodifiedfilesbefor
+msgid "Save all modified files before IDE rebuild"
+msgstr "Сохранение всех изменённых файлов перед пересборкой IDE"
+
+#: lazarusidestrconsts.optedcompletesaveallmodifiedsourcefile
+msgid "Save all modified source files?"
+msgstr "Сохранить все изменённые файлы исходного кода?"
+
+#: lazarusidestrconsts.optedcompletetherearenostoredchoicesfo
+msgid "There are no stored choices for any dialogs."
+msgstr "Сохранённый выбор в каких-либо диалогах отсутствует."
 
 #: lazarusidestrconsts.podaddpackageunittousessection
 msgid "Add package unit to uses section"
