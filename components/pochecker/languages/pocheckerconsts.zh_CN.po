@@ -136,6 +136,10 @@ msgstr "乌克兰语"
 msgid "Chinese, simplified"
 msgstr "简体中文"
 
+#: pocheckerconsts.rs_lang_zh_tw
+msgid "Chinese, traditional"
+msgstr ""
+
 #: pocheckerconsts.salllanguages
 msgid "All Languages"
 msgstr "所有语言"
