@@ -148,7 +148,8 @@ type
     lang_sk,     {Slovak}
     lang_tr,     {Turkish}
     lang_uk,     {Ukrainian}
-    lang_zh_CN   {Chinese, simplified}
+    lang_zh_CN,  {Chinese, simplified}
+    lang_zh_TW   {Chinese, traditional}
     );
 
 resourcestring
@@ -182,6 +183,7 @@ resourcestring
   rs_lang_tr =     'Turkish';
   rs_lang_uk =     'Ukrainian';
   rs_lang_zh_CN =  'Chinese, simplified';
+  rs_lang_zh_TW =  'Chinese, traditional';
 
 const
   LanguageNames: Array[TLangID] of String = (
@@ -214,7 +216,8 @@ const
     rs_lang_sk ,
     rs_lang_tr ,
     rs_lang_uk ,
-    rs_lang_zh_CN
+    rs_lang_zh_CN,
+    rs_lang_zh_TW
     );
 
   LanguageAbbr: Array[TLangID] of String = (
@@ -247,7 +250,8 @@ const
      'sk',     {Slovak}
      'tr',     {Turkish}
      'uk',     {Ukrainian}
-     'zh_CN'   {Chinese, simplified}
+     'zh_CN',  {Chinese, simplified}
+     'zh_TW'   {Chinese, traditional}
      );
 
 function LangAbbrToLangId(const Abbr: String): TLangID;
@@ -299,6 +303,7 @@ begin
   LanguageNames[lang_tr]:=rs_lang_tr;
   LanguageNames[lang_uk]:=rs_lang_uk;
   LanguageNames[lang_zh_CN]:=rs_lang_zh_CN;
+  LanguageNames[lang_zh_TW]:=rs_lang_zh_TW;
 end;
 
 end.
