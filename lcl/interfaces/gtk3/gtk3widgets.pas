@@ -1446,6 +1446,20 @@ end;
 {$i gtk3lclmenuitem.inc}
 {$i gtk3lclscrolledwindow.inc}
 
+function Gtk3IsButtonEventFromOtherWindow(AGtk3Widget: TGtk3Widget; AWidget: PGtkWidget; AEvent: PGdkEvent): Boolean;
+var
+  AWindow: PGdkWindow;
+begin
+  Result := False;
+  if not (wtWindow in AGtk3Widget.WidgetType) or (AWidget <> AGtk3Widget.Widget) or
+    not Gtk3IsGtkWindow(AWidget) then
+    exit;
+  AWindow := AWidget^.get_window;
+  if (AWindow = nil) or (AEvent^.button.window = nil) then
+    exit;
+  Result := gdk_window_get_toplevel(AEvent^.button.window) <> AWindow;
+end;
+
 class function TGtk3Widget.WidgetEvent(widget: PGtkWidget; event: PGdkEvent; data: GPointer): gboolean; cdecl;
 var
   AForm: TCustomForm;
@@ -1586,6 +1600,9 @@ begin
         end;
       end;
 
+      if Gtk3IsButtonEventFromOtherWindow(TGtk3Widget(Data), Widget, Event) then
+        exit;
+
       // set focus before gtk does that, so we have same behaviour as other ws
       if TGtk3Widget(Data).GetFocusableByMouse and
         not TGtk3Widget(Data).LCLObject.Focused and
@@ -1622,6 +1639,9 @@ begin
     end;
   GDK_2BUTTON_PRESS:
     begin
+      if Gtk3IsButtonEventFromOtherWindow(TGtk3Widget(Data), Widget, Event) then
+        exit;
+
       // set focus before gtk does that, so we have same behaviour as other ws
       if TGtk3Widget(Data).GetFocusableByMouse and
         not TGtk3Widget(Data).LCLObject.Focused and
@@ -1633,6 +1653,9 @@ begin
     end;
   GDK_3BUTTON_PRESS:
     begin
+      if Gtk3IsButtonEventFromOtherWindow(TGtk3Widget(Data), Widget, Event) then
+        exit;
+
       // set focus before gtk does that, so we have same behaviour as other ws
       if TGtk3Widget(Data).GetFocusableByMouse and
         not TGtk3Widget(Data).LCLObject.Focused and
@@ -1648,6 +1671,9 @@ begin
     begin
       {if not ((csClickEvents in TGtk3Widget(Data).LCLObject.ControlStyle) and
          (csClicked in TGtk3Widget(Data).LCLObject.ControlState)) then }
+
+      if Gtk3IsButtonEventFromOtherWindow(TGtk3Widget(Data), Widget, Event) then
+        exit;
 
       if TGtk3Widget(Data).LCLObject is TButtonControl then exit;
 
