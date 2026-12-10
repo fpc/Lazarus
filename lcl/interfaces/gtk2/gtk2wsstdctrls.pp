@@ -2938,6 +2938,8 @@ begin
 
   EventBox := gtk_event_box_new;  // our area
   LblWidget := gtk_label_new(PChar(TCustomStaticText(AWinControl).Caption)); // our text widget
+  gtk_label_set_line_wrap(PGtkLabel(LblWidget), true);        // activate wrapping at word boundaries
+  gtk_widget_set_size_request(LblWidget, AParams.Width, -1);  // use current width for word-wrap
   gtk_container_add(PGtkContainer(EventBox), LblWidget);
   SetLabelAlignment(PGtkLabel(LblWidget), AStaticText.Alignment);
   gtk_widget_show(LblWidget);

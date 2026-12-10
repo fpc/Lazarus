@@ -6992,6 +6992,7 @@ var
   ParentWidget: PGtkWidget;
   ParentFixed: PGtkWidget;
   WinWidgetInfo: PWidgetInfo;
+  EventBox, LblWidget: PGtkWidget;
   {$IFDEF VerboseSizeMsg}
   LCLObject: TObject;
   {$ENDIF}
@@ -7116,6 +7117,23 @@ begin
   allocation.height:=LCLHeight;
   //DebugLn(['SetWidgetSizeAndPosition ',DbgSName(LCLControl),' LCL=',dbgs(LCLControl.BoundsRect),' allocation=',dbgs(allocation),' ',GetWidgetDebugReport(Widget)]);
   gtk_widget_size_allocate(Widget,@allocation);// Beware: this triggers callbacks
+
+  if (LCLControl is TCustomStaticText) then
+  begin
+    // Update the label's size request to recalculate line wrapping
+    // when the TStaticText width changes.
+    WinWidgetInfo := GetWidgetInfo(Widget);
+    if (WinWidgetInfo <> nil) then
+    begin
+      EventBox := WinWidgetInfo^.CoreWidget;
+      if eventBox <> nil then
+      begin
+        LblWidget := gtk_bin_get_child(PGtkBin(EventBox));
+        if LblWidget <> nil then
+          gtk_widget_set_size_request(LblWidget, LCLWidth, -1);
+      end;
+    end;
+  end;
 end;
 
 {------------------------------------------------------------------------------
