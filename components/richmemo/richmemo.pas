@@ -359,7 +359,7 @@ procedure InitTabStopList(out tabs: TTabStopList); overload;
 procedure InitTabStopList(out tabs: TTabStopList; const TabStopsPt: array of double); overload;
 procedure InitPrintParams(out prm: TPrintParams);
 
-procedure InitTextUIParams(var prm: TTextUIParam);
+procedure InitTextUIParams(out prm: TTextUIParam);
 
 var
   RTFLoadStream : function (AMemo: TCustomRichMemo; Source: TStream): Boolean = nil;
@@ -508,7 +508,7 @@ begin
   prm := Default(TPrintParams);
 end;
 
-procedure InitTextUIParams(var prm: TTextUIParam);
+procedure InitTextUIParams(out prm: TTextUIParam);
 begin
   prm := Default(TTextUIParam);
 end;
