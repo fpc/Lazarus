@@ -103,7 +103,7 @@ type
     class procedure SetParaMetric(const AWinControl: TWinControl; TextStart, TextLength: Integer;
       const AMetrics: TIntParaMetric); override;
     class function GetParaRange(const AWinControl: TWinControl; TextStart: Integer;
-      var ParaRange: TParaRange): Boolean; override;
+      out ParaRange: TParaRange): Boolean; override;
 
     class function GetParaNumbering(const AWinControl: TWinControl; TextStart: Integer;
       out ANumber: TIntParaNumbering): Boolean; override;
@@ -1092,7 +1092,7 @@ begin
 end;
 
 class function TWin32WSCustomRichMemo.GetParaRange(const AWinControl: TWinControl;
-  TextStart: Integer; var ParaRange: TParaRange): Boolean;
+  TextStart: Integer; out ParaRange: TParaRange): Boolean;
 begin
   if not Assigned(AWinControl) then
     Result:=False

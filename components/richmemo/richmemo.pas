@@ -227,7 +227,7 @@ type
     procedure SetParaMetric(TextStart, TextLen: Integer; const AMetric: TParaMetric); virtual;
     function GetParaNumbering(TextStart: Integer; out ANumber: TParaNumbering): Boolean; virtual;
     procedure SetParaNumbering(TextStart, TextLen: Integer; const ANumber: TParaNumbering); virtual;
-    function GetParaRange(CharOfs: Integer; var ParaRange: TParaRange): Boolean; virtual;
+    function GetParaRange(CharOfs: Integer; out ParaRange: TParaRange): Boolean; virtual;
     function GetParaRange(CharOfs: Integer; var TextStart, TextLength: Integer): Boolean;
 
     procedure SetParaTabs(TextStart, TextLen: Integer; const AStopList: TTabStopList); virtual;
@@ -763,7 +763,7 @@ begin
 end;
 
 function TCustomRichMemo.GetParaRange(CharOfs: Integer;
-  var ParaRange: TParaRange): Boolean;
+  out ParaRange: TParaRange): Boolean;
 begin
   Result:=false;
   if not HandleAllocated then HandleNeeded;

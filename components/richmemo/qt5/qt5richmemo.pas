@@ -55,7 +55,7 @@ type
     class function GetParaTabs(const AWinControl: TWinControl; TextStart: integer;
       out AStopList: TTabStopList): Boolean; override;
     class function GetParaRange(const AWinControl: TWinControl; TextStart: Integer;
-      var rng: TParaRange): Boolean; override;
+      out rng: TParaRange): Boolean; override;
 
     class function GetTextAttributes(const AWinControl: TWinControl; TextStart: Integer;
       out Params: TIntFontParams): Boolean; override;
@@ -845,7 +845,7 @@ begin
 end;
 
 class function TQtWSCustomRichMemo.GetParaRange(const AWinControl: TWinControl;
-  TextStart: Integer; var rng: TParaRange): Boolean;
+  TextStart: Integer; out rng: TParaRange): Boolean;
 var
   te: TQtTextEdit;
   w: QTextEditH;

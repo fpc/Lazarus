@@ -100,7 +100,7 @@ type
     class function GetParaTabs(const AWinControl: TWinControl; TextStart: integer;
       out AStopList: TTabStopList): Boolean; override;
 
-    class function GetParaRange(const AWinControl: TWinControl; TextStart: Integer; var rng: TParaRange): Boolean; override;
+    class function GetParaRange(const AWinControl: TWinControl; TextStart: Integer; out rng: TParaRange): Boolean; override;
 
     class procedure SetTextUIParams(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const ui: TTextUIParam); override;
@@ -1321,7 +1321,7 @@ begin
 end;
 
 class function TGtk2WSCustomRichMemo.GetParaRange(
-  const AWinControl: TWinControl; TextStart: Integer; var rng: TParaRange
+  const AWinControl: TWinControl; TextStart: Integer; out rng: TParaRange
   ): Boolean;
 var
   w : PGtkWidget;

@@ -76,7 +76,7 @@ type
       const AMetric: TIntParaMetric); virtual;
     class function GetParaNumbering(const AWinControl: TWinControl; TextStart: Integer;
       out ANumber: TIntParaNumbering): Boolean; virtual;
-    class function GetParaRange(const AWinControl: TWinControl; TextStart: Integer; var rng: TParaRange): Boolean; virtual;
+    class function GetParaRange(const AWinControl: TWinControl; TextStart: Integer; out rng: TParaRange): Boolean; virtual;
     class procedure SetParaNumbering(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const ANumber: TIntParaNumbering); virtual;
 
@@ -223,7 +223,7 @@ begin
 end;
 
 class function TWSCustomRichMemo.GetParaRange(const AWinControl: TWinControl;
-  TextStart: Integer; var rng: TParaRange): Boolean;
+  TextStart: Integer; out rng: TParaRange): Boolean;
 begin
   Result:=False;
 end;
