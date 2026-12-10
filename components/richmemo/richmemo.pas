@@ -218,7 +218,7 @@ type
     
     procedure SetTextAttributes(TextStart, TextLen: Integer; const TextParams: TFontParams); virtual;
     function GetTextAttributes(TextStart: Integer; out TextParams: TFontParams): Boolean; virtual;
-    function GetStyleRange(CharOfs: Integer; var RangeStart, RangeLen: Integer): Boolean; virtual;
+    function GetStyleRange(CharOfs: Integer; out RangeStart, RangeLen: Integer): Boolean; virtual;
 
     function GetParaAlignment(TextStart: Integer; var AAlign: TParaAlignment): Boolean; overload; virtual;
     function GetParaAlignment(TextStart: Integer): TParaAlignment; overload;
@@ -696,7 +696,7 @@ begin
     Result := false;
 end;
 
-function TCustomRichMemo.GetStyleRange(CharOfs: Integer; var RangeStart,
+function TCustomRichMemo.GetStyleRange(CharOfs: Integer; out RangeStart,
   RangeLen: Integer): Boolean;
 begin
   if HandleAllocated then begin

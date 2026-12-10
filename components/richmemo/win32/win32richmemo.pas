@@ -83,7 +83,7 @@ type
     class procedure SetHideSelection(const ACustomEdit: TCustomEdit; AHideSelection: Boolean); override;
     class procedure SetMaxLength(const ACustomEdit: TCustomEdit; NewLength: integer); override;
 
-    class function GetStyleRange(const AWinControl: TWinControl; TextStart: Integer; var RangeStart, RangeLen: Integer): Boolean; override;
+    class function GetStyleRange(const AWinControl: TWinControl; TextStart: Integer; out RangeStart, RangeLen: Integer): Boolean; override;
 
     class procedure SetTextUIParams(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const ui: TTextUIParam); override;
@@ -886,7 +886,7 @@ begin
 end;
 
 class function TWin32WSCustomRichMemo.GetStyleRange(
-  const AWinControl: TWinControl; TextStart: Integer; var RangeStart, 
+  const AWinControl: TWinControl; TextStart: Integer; out RangeStart,
   RangeLen: Integer): Boolean;  
 var
   Orig      : TCharRange;

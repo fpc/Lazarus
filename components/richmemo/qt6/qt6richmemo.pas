@@ -84,7 +84,7 @@ type
     class procedure SetTextAttributesInternal(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const AModifyMask: TTextModifyMask; const Params: TIntFontParams); override;
 
-    class function GetStyleRange(const AWinControl: TWinControl; TextStart: Integer; var RangeStart, RangeLen: Integer): Boolean; override;
+    class function GetStyleRange(const AWinControl: TWinControl; TextStart: Integer; out RangeStart, RangeLen: Integer): Boolean; override;
 
     class procedure SetTransparentBackground(const AWinControl: TWinControl;
       ATransparent: Boolean); override;
@@ -1304,7 +1304,7 @@ begin
 end;
 
 class function TQtWSCustomRichMemo.GetStyleRange(
-  const AWinControl: TWinControl; TextStart: Integer; var RangeStart,
+  const AWinControl: TWinControl; TextStart: Integer; out RangeStart,
   RangeLen: Integer): Boolean;
 var
   te: TQtTextEdit;

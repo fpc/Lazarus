@@ -77,7 +77,7 @@ type
     class function GetStrings(const ACustomMemo: TCustomMemo): TStrings; override;
 
     class function GetStyleRange(const AWinControl: TWinControl; TextStart: Integer;
-      var RangeStart, RangeLen: Integer): Boolean; override;
+      out RangeStart, RangeLen: Integer): Boolean; override;
     class function GetTextAttributes(const AWinControl: TWinControl; TextStart: Integer;
       out Params: TIntFontParams): Boolean; override;
     class procedure SetTextAttributes(const AWinControl: TWinControl; TextStart, TextLen: Integer;
@@ -890,7 +890,7 @@ begin
 end;
 
 class function TGtk2WSCustomRichMemo.GetStyleRange(
-  const AWinControl: TWinControl; TextStart: Integer; var RangeStart,
+  const AWinControl: TWinControl; TextStart: Integer; out RangeStart,
   RangeLen: Integer): Boolean;
 var
   w : PGtkWidget;

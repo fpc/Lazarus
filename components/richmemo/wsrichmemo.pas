@@ -56,7 +56,7 @@ type
     class procedure PasteFromClipboard(const AWinControl: TWinControl); virtual;
     class function CanPasteFromClipboard(const AWinControl: TWinControl): Boolean; virtual;
     
-    class function GetStyleRange(const AWinControl: TWinControl; TextStart: Integer; var RangeStart, RangeLen: Integer): Boolean; virtual;
+    class function GetStyleRange(const AWinControl: TWinControl; TextStart: Integer; out RangeStart, RangeLen: Integer): Boolean; virtual;
     class function GetTextAttributes(const AWinControl: TWinControl; TextStart: Integer;
       out Params: TIntFontParams): Boolean; virtual;
 
@@ -156,7 +156,7 @@ begin
 end;
 
 class function TWSCustomRichMemo.GetStyleRange(const AWinControl: TWinControl;
-  TextStart: Integer; var RangeStart, RangeLen: Integer): Boolean;
+  TextStart: Integer; out RangeStart, RangeLen: Integer): Boolean;
 begin
   RangeStart :=-1;
   RangeLen := -1;

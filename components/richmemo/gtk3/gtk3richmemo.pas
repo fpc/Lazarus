@@ -70,7 +70,7 @@ type
     class procedure PasteFromClipboard(const AWinControl: TWinControl); override;
 
     class function GetStyleRange(const AWinControl: TWinControl; TextStart: Integer;
-      var RangeStart, RangeLen: Integer): Boolean; override;
+      out RangeStart, RangeLen: Integer): Boolean; override;
     class function GetTextAttributes(const AWinControl: TWinControl; TextStart: Integer;
       out Params: TIntFontParams): Boolean; override;
     class procedure SetTextAttributes(const AWinControl: TWinControl; TextStart, TextLen: Integer;
@@ -746,7 +746,7 @@ begin
 end;
 
 class function TGtk3WSCustomRichMemo.GetStyleRange(
-  const AWinControl: TWinControl; TextStart: Integer; var RangeStart,
+  const AWinControl: TWinControl; TextStart: Integer; out RangeStart,
   RangeLen: Integer): Boolean;
 var
   w: PGtkWidget;

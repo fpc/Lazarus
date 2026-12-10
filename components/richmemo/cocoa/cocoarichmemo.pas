@@ -31,7 +31,7 @@ type
     class function FPisEqual(const FP, FPRef : TFontParams) : boolean;
           { Returns with the range (in 0 based bytes) of the style that TextStart is in }
     class function GetStyleRange(const AWinControl: TWinControl; TextStart: Integer;
-                                       var RangeStart, RangeLen: Integer): Boolean; override;
+                                       out RangeStart, RangeLen: Integer): Boolean; override;
     class procedure SetTextAttributes(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const Params: TIntFontParams); override;
 
@@ -295,7 +295,7 @@ begin                        // DRB - an addition function to help GetStyleRange
 end;
 
 class function TCocoaWSCustomRichMemo.GetStyleRange(const AWinControl: TWinControl;
-                              TextStart: Integer; var RangeStart, RangeLen: Integer): Boolean;
+                              TextStart: Integer; out RangeStart, RangeLen: Integer): Boolean;
 var
   txt : TCocoaTextView;
   TextLength : integer;       // all text, in bytes (2 byte line endings)
