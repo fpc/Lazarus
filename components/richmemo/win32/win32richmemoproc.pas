@@ -259,7 +259,6 @@ implementation
 
 const
   GlobalRichClass : AnsiString = '';
-  UnicodeEnabledOS : Boolean = true; // todo: implement it to work with Windows 9x, if necessary
   
 const
   TwipsInFontSize = 20; // see MSDN for CHARFORMAT Structure CFM_SIZE
@@ -275,9 +274,7 @@ begin
     if LoadLibrary('Msftedit.dll') <> 0 then begin
       GlobalRichClass := 'RichEdit50W';
     end else if LoadLibrary('RICHED20.DLL') <> 0 then begin
-      if UnicodeEnabledOS then GlobalRichClass := 'RichEdit20W'
-      else
-      GlobalRichClass := 'RichEdit20A'
+      GlobalRichClass := 'RichEdit20W'
     end else if LoadLibrary('RICHED32.DLL') <> 0 then begin
       GlobalRichClass := 'RichEdit';
     end;
@@ -819,7 +816,6 @@ end;
 class procedure TRichEditManager.SetText(RichEditWnd:Handle;
   const Text: WideString; TextStart, ReplaceLength:Integer);
 var
-  AnsiText : AnsiString;
   txt      : PChar;
   sr       : TCHARRANGE;
 const
@@ -829,14 +825,8 @@ begin
   SetSelection(RichEditWnd, TextStart, ReplaceLength);
 
   txt:=nil;
-  if UnicodeEnabledOS then begin
-    if Text<>'' then txt:=@Text[1];
-    SendMessageW(RichEditWnd, EM_REPLACESEL, UNDO_FLAG, LPARAM(txt));
-  end else begin
-    AnsiText:=Text;
-    if AnsiText<>'' then txt:=@AnsiText[1];
-    SendMessageA(RichEditWnd, EM_REPLACESEL, UNDO_FLAG, LPARAM(txt));
-  end;
+  if Text<>'' then txt:=@Text[1];
+  SendMessageW(RichEditWnd, EM_REPLACESEL, UNDO_FLAG, LPARAM(txt));
 
   SetSelRange(RichEditWnd, sr);
 end;
@@ -895,10 +885,7 @@ end;
 class function TRichEditManager.GetTextUtf8(RichEditWnd: Handle;
   inSelection: Boolean): string;
 begin
-  if UnicodeEnabledOS then
-    Result:=UTF8Encode(GetTextW(RichEditWnd, inSelection))
-  else
-    Result:=AnsiToUtf8(GetTextA(RichEditWnd, inSelection));
+  Result:=UTF8Encode(GetTextW(RichEditWnd, inSelection))
 end;
 
 class procedure TRichEditManager.GetPara2(RichEditWnd: Handle; TextStart: Integer;
@@ -941,9 +928,7 @@ class function TRichEditManager.Find(RichEditWnd: THandle;
   const ANiddle: WideString; const ASearch: TIntSearchOpt; var TextLen: Integer): Integer;
 var
   fw: TFINDTEXTEXW;
-  fa: TFINDTEXTEXA;
   opt: WParam;
-  txt: string;
   mn, mx : Integer;
 begin
   if ANiddle='' then begin
@@ -970,20 +955,11 @@ begin
     end;
   end;
 
-  if UnicodeEnabledOS then begin
-    fw.chrg.cpMin := mn;
-    fw.chrg.cpMax := mx;
-    fw.lpstrText := PWideChar(@ANiddle[1]);
-    Result := SendMessage(RichEditWnd, EM_FINDTEXTEXW, opt, LParam(@fw));
-    if Result>=0 then TextLen:=fw.chrgText.cpMax-fw.chrgText.cpMin;
-  end else begin
-    fa.chrg.cpMin := mn;
-    fa.chrg.cpMax := mx;
-    txt:=ANiddle;
-    fa.lpstrText := PAnsiChar(@txt[1]);
-    Result := SendMessage(RichEditWnd, EM_FINDTEXTEX, opt, LParam(@fa));
-    if Result>=0 then TextLen:=fa.chrgText.cpMax-fa.chrgText.cpMin;
-  end;
+  fw.chrg.cpMin := mn;
+  fw.chrg.cpMax := mx;
+  fw.lpstrText := PWideChar(@ANiddle[1]);
+  Result := SendMessage(RichEditWnd, EM_FINDTEXTEXW, opt, LParam(@fw));
+  if Result>=0 then TextLen:=fw.chrgText.cpMax-fw.chrgText.cpMin;
 end;
 
 class procedure TRichEditManager.GetParaRange(RichEditWnd: Handle; TextStart: integer;
@@ -1051,7 +1027,6 @@ end;
 class function TRichEditManager.LinkNotifyToInfo(RichEditWnd: Handle;
   const LinkNotify: TENLINK; var LinkInfo: TLinkMouseInfo): Boolean;
 var
-  gt : GETTEXTEX;
   l  : integer;
   olds, oldl : integer;
   st : TStringStream;
