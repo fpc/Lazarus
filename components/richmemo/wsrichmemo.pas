@@ -106,7 +106,7 @@ type
     class function SearchEx(const AWinControl: TWinControl; const ANiddle: string; const SearchOpts: TIntSearchOpt; var TextStart, TextLength: Integer): Boolean; virtual;
 
     class procedure SetZoomFactor(const AWinControl: TWinControl; AZoomFactor: Double); virtual;
-    class function GetZoomFactor(const AWinControl: TWinControl; var AZoomFactor:Double): Boolean; virtual;
+    class function GetZoomFactor(const AWinControl: TWinControl; out AZoomFactor:Double): Boolean; virtual;
 
     //inline handler
     class function InlineInsert(const AWinControl: TWinControl; ATextStart, ATextLength: Integer;
@@ -385,7 +385,7 @@ begin
 
 end;
 
-class function TWSCustomRichMemo.GetZoomFactor(const AWinControl: TWinControl; var AZoomFactor: Double): Boolean;
+class function TWSCustomRichMemo.GetZoomFactor(const AWinControl: TWinControl; out AZoomFactor: Double): Boolean;
 begin
   Result:=false;
 end;

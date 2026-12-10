@@ -74,7 +74,7 @@ type
     class function Search(const AWinControl: TWinControl; const ANiddle: string; const SearchOpts: TIntSearchOpt): Integer; override;
 
     class procedure SetZoomFactor(const AWinControl: TWinControl; AZoomFactor: Double); override;
-    class function GetZoomFactor(const AWinControl: TWinControl; var AZoomFactor: Double): Boolean; override;
+    class function GetZoomFactor(const AWinControl: TWinControl; out AZoomFactor: Double): Boolean; override;
 
     class procedure Redo(const AWinControl: TWinControl); override;
     class function GetCanRedo(const AWinControl: TWinControl): Boolean; override;
@@ -1213,7 +1213,7 @@ begin
 end;
 
 class function TQtWSCustomRichMemo.GetZoomFactor(const AWinControl: TWinControl;
-  var AZoomFactor: Double): Boolean;
+  out AZoomFactor: Double): Boolean;
 var
   te: TQtTextEdit;
   w: QTextEditH;
