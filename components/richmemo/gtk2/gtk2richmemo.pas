@@ -83,7 +83,7 @@ type
     class procedure SetTextAttributes(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const Params: TIntFontParams); override;
     class function GetParaAlignment(const AWinControl: TWinControl; TextStart: Integer;
-      var AAlign: TIntParaAlignment): Boolean; override;
+      out AAlign: TIntParaAlignment): Boolean; override;
     class procedure SetParaAlignment(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const AAlign: TIntParaAlignment); override;
 
@@ -1041,7 +1041,7 @@ begin
 end;
 
 class function TGtk2WSCustomRichMemo.GetParaAlignment(
-  const AWinControl: TWinControl; TextStart: Integer; var AAlign: TIntParaAlignment
+  const AWinControl: TWinControl; TextStart: Integer; out AAlign: TIntParaAlignment
   ): Boolean;
 var
   attr       : PGtkTextAttributes;

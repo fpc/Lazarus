@@ -67,7 +67,7 @@ type
     class procedure SetTextAttributes(const AWinControl: TWinControl; TextStart, TextLen: Integer; 
       const Params: TIntFontParams); virtual;
     class function GetParaAlignment(const AWinControl: TWinControl; TextStart: Integer;
-      var AAlign: TIntParaAlignment): Boolean; virtual;
+      out AAlign: TIntParaAlignment): Boolean; virtual;
     class procedure SetParaAlignment(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const AAlign: TIntParaAlignment); virtual;
     class function GetParaMetric(const AWinControl: TWinControl; TextStart: Integer;
@@ -190,7 +190,7 @@ end;
 
 class function TWSCustomRichMemo.GetParaAlignment(
   const AWinControl: TWinControl; TextStart: Integer;
-  var AAlign: TIntParaAlignment): Boolean;
+  out AAlign: TIntParaAlignment): Boolean;
 begin
   Result := false;
 end;

@@ -220,7 +220,7 @@ type
     function GetTextAttributes(TextStart: Integer; out TextParams: TFontParams): Boolean; virtual;
     function GetStyleRange(CharOfs: Integer; out RangeStart, RangeLen: Integer): Boolean; virtual;
 
-    function GetParaAlignment(TextStart: Integer; var AAlign: TParaAlignment): Boolean; overload; virtual;
+    function GetParaAlignment(TextStart: Integer; out AAlign: TParaAlignment): Boolean; overload; virtual;
     function GetParaAlignment(TextStart: Integer): TParaAlignment; overload;
     procedure SetParaAlignment(TextStart, TextLen: Integer; AAlign: TParaAlignment); virtual;
     function GetParaMetric(TextStart: Integer; out AMetric: TParaMetric): Boolean; virtual;
@@ -710,7 +710,7 @@ begin
 end;
 
 function TCustomRichMemo.GetParaAlignment(TextStart: Integer;
-  var AAlign: TParaAlignment): Boolean;
+  out AAlign: TParaAlignment): Boolean;
 begin
   Result := HandleAllocated
     and isValidCharOfs(TextStart)

@@ -38,7 +38,7 @@ type
     class procedure SetParaAlignment(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const AAlign: TIntParaAlignment); override;
     class function GetParaAlignment(const AWinControl: TWinControl; TextStart: Integer;
-      var AAlign: TIntParaAlignment): Boolean; override;
+      out AAlign: TIntParaAlignment): Boolean; override;
 
     class function GetParaMetric(const AWinControl: TWinControl; TextStart: Integer;
       out AMetric: TIntParaMetric): Boolean; override;
@@ -437,7 +437,7 @@ end;
 
 class function TCocoaWSCustomRichMemo.GetParaAlignment(
   const AWinControl: TWinControl; TextStart: Integer;
-  var AAlign: TIntParaAlignment): Boolean;
+  out AAlign: TIntParaAlignment): Boolean;
 var
   txt : TCocoaTextView;
   rng : NSRange;

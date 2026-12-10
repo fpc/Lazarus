@@ -39,7 +39,7 @@ type
     class function CanPasteFromClipboard(const AWinControl: TWinControl): Boolean; override;
 
     class function GetParaAlignment(const AWinControl: TWinControl; TextStart: Integer;
-      var AAlign: TIntParaAlignment): Boolean; override;
+      out AAlign: TIntParaAlignment): Boolean; override;
     class procedure SetParaAlignment(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const AAlign: TIntParaAlignment); override;
     class function GetParaMetric(const AWinControl: TWinControl; TextStart: Integer;
@@ -586,7 +586,7 @@ end;
 
 class function TQtWSCustomRichMemo.GetParaAlignment(
   const AWinControl: TWinControl; TextStart: Integer;
-  var AAlign: TIntParaAlignment): Boolean;
+  out AAlign: TIntParaAlignment): Boolean;
 var
   te: TQtTextEdit;
   w: QTextEditH;

@@ -94,7 +94,7 @@ type
     class function SaveRichText(const AWinControl: TWinControl; Dst: TStream): Boolean; override;
 
     class function GetParaAlignment(const AWinControl: TWinControl; TextStart: Integer;
-      var AAlign: TParaAlignment): Boolean; override;
+      out AAlign: TParaAlignment): Boolean; override;
     class procedure SetParaAlignment(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const AAlign: TIntParaAlignment); override;
 
@@ -987,7 +987,7 @@ begin
 end;
 
 class function TWin32WSCustomRichMemo.GetParaAlignment(
-  const AWinControl: TWinControl; TextStart: Integer; var AAlign: TParaAlignment
+  const AWinControl: TWinControl; TextStart: Integer; out AAlign: TParaAlignment
   ): Boolean;
 var
   para : PARAFORMAT2;
