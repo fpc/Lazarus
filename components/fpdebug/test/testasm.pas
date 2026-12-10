@@ -132,6 +132,79 @@ begin
   TestDis('push r8w', #$66#$41#$50, 'push r8w');
   {%endregion push, pop}
 
+  {%region op-size}
+  TestDis('push $012345678',                   #$68#$78#$56#$34#$12,          'push $012345678');
+  TestDis('pushw $1234',                       #$66#$68#$34#$12,              'pushw $1234');
+  TestDis('rex.W push $012345678',             #$48#$68#$78#$56#$34#$12,      'push $012345678');
+  TestDis('data16 rex.W push $12345678',       #$66#$48#$68#$78#$56#$34#$12,  'push $12345678');
+  TestDis('push $034',                         #$6a#$34,                      'push $034');
+  TestDis('pushw $34',                         #$66#$6a#$34,                  'pushw $34');
+  TestDis('rex.W push $034',                   #$48#$6a#$34,                  'push $034');
+  TestDis('data16 rex.W push $34',             #$66#$48#$6a#$34,              'push $34');
+  TestDis('pushw fs',                          #$66#$0f#$a0,                  'pushw fs');
+  TestDis('pushw gs',                          #$66#$0f#$a8,                  'pushw gs');
+
+  IgnoreSizeWordPtr := True;
+  TestDis('push fs',                                      #$0f#$a0,              'push fs');
+  TestDis('pushw fs',                                     #$66#$0f#$a0,          'pushw fs');
+  TestDis('push gs',                                      #$0f#$a8,              'push gs');
+  TestDis('pushw gs',                                     #$66#$0f#$a8,          'pushw gs');
+  TestDis('push $034',                                    #$6a#$34,              'push $034');
+  TestDis('pushw $34',                                    #$66#$6a#$34,          'pushw $34');
+  TestDis('push $012345678',                              #$68#$78#$56#$34#$12,  'push $012345678');
+  TestDis('pushw $1234',                                  #$66#$68#$34#$12,      'pushw $1234');
+  TestDis('ret',                                          #$c3,                  'ret');
+  TestDis('retw',                                         #$66#$c3,              'retw');
+  TestDis('retf',                                         #$cb,                  'retf');
+  TestDis('retfw',                                        #$66#$cb,              'retfw');
+  TestDis('retfq',                                        #$48#$cb,              'retfq');
+  TestDis('leave',                                        #$c9,                  'leave');
+  TestDis('leavew',                                       #$66#$c9,              'leavew');
+  TestDis('enter $1234,$05',                              #$c8#$34#$12#$05,      'enter $1234,$05');
+  TestDis('enterw $01234,$05',                            #$66#$c8#$34#$12#$05,  'enterw $01234,$05');
+  TestDis('sysretd',                                      #$0f#$07,              'sysret');
+  TestDis('sysretq',                                      #$48#$0f#$07,          'sysretq');
+  TestDis('sysexitd',                                     #$0f#$35,              'sysexit');
+  TestDis('sysexitq',                                     #$48#$0f#$35,          'sysexitq');
+  TestDis('sgdt [rax]',                                   #$0f#$01#$00,          'sgdt [rax]');
+  TestDis('data16 sgdt [rax]',                            #$66#$0f#$01#$00,      'data16 sgdt [rax]');
+  TestDis('loop $1000016cc <main+76>',                    #$e2#$fe,              'loop -$02');
+  TestDis('addr32 loop $01000016cf <main+79>',            #$67#$e2#$fe,          'addr32 loop -$02');
+  TestDis('loope $01000016d1 <main+81>',                  #$e1#$fe,              'loope -$02');
+  TestDis('addr32 loope $1000016d4 <main+84>',            #$67#$e1#$fe,          'addr32 loope -$02');
+  TestDis('loopne $1000016d6 <main+86>',                  #$e0#$fe,              'loopne -$02');
+  TestDis('addr32 loopne $01000016d9 <main+89>',          #$67#$e0#$fe,          'addr32 loopne -$02');
+  TestDis('movs BYTE PTR [rdi],BYTE PTR [rsi]',           #$a4,                  'movs BYTE PTR [rdi],BYTE PTR [rsi]');
+  TestDis('movs BYTE PTR [edi],BYTE PTR [esi]',           #$67#$a4,              'movs BYTE PTR [edi],BYTE PTR [esi]');
+  TestDis('movs DWORD PTR [rdi],DWORD PTR [rsi]',         #$a5,                  'movs DWORD PTR [rdi],DWORD PTR [rsi]');
+  TestDis('movs DWORD PTR [edi],DWORD PTR [esi]',         #$67#$a5,              'movs DWORD PTR [edi],DWORD PTR [esi]');
+  TestDis('cmps BYTE PTR [rsi],BYTE PTR [rdi]',           #$a6,                  'cmps BYTE PTR [rsi],BYTE PTR [rdi]');
+  TestDis('cmps BYTE PTR [esi],BYTE PTR [edi]',           #$67#$a6,              'cmps BYTE PTR [esi],BYTE PTR [edi]');
+  TestDis('stos BYTE PTR [rdi],al',                       #$aa,                  'stos BYTE PTR [rdi],al');
+  TestDis('stos BYTE PTR [edi],al',                       #$67#$aa,              'stos BYTE PTR [edi],al');
+  TestDis('lods al,BYTE PTR [rsi]',                       #$ac,                  'lods al,BYTE PTR [rsi]');
+  TestDis('lods al,BYTE PTR [esi]',                       #$67#$ac,              'lods al,BYTE PTR [esi]');
+  TestDis('scas al,BYTE PTR [rdi]',                       #$ae,                  'scas al,BYTE PTR [rdi]');
+  TestDis('scas al,BYTE PTR [edi]',                       #$67#$ae,              'scas al,BYTE PTR [edi]');
+  TestDis('ins BYTE PTR [rdi],dx',                        #$6c,                  'ins BYTE PTR [rdi],dx');
+  TestDis('ins BYTE PTR [edi],dx',                        #$67#$6c,              'ins BYTE PTR [edi],dx');
+  TestDis('outs dx,BYTE PTR [rsi]',                       #$6e,                  'outs dx,BYTE PTR [rsi]');
+  TestDis('outs dx,BYTE PTR [esi]',                       #$67#$6e,              'outs dx,BYTE PTR [esi]');
+  TestDis('xlat BYTE PTR [rbx]',                          #$d7,                  'xlat BYTE PTR [rbx]');
+  TestDis('xlat BYTE PTR [ebx]',                          #$67#$d7,              'xlat BYTE PTR [ebx]');
+  TestDis('data16 movs BYTE PTR [rdi],BYTE PTR [rsi]',    #$66#$a4,              'data16 movs BYTE PTR [rdi],BYTE PTR [rsi]');
+  TestDis('data16 cmps BYTE PTR [rsi],BYTE PTR [rdi]',    #$66#$a6,              'data16 cmps BYTE PTR [rsi],BYTE PTR [rdi]');
+  TestDis('data16 stos BYTE PTR [rdi],al',                #$66#$aa,              'data16 stos BYTE PTR [rdi],al');
+  TestDis('data16 lods al,BYTE PTR [rsi]',                #$66#$ac,              'data16 lods al,BYTE PTR [rsi]');
+  TestDis('data16 scas al,BYTE PTR [rdi]',                #$66#$ae,              'data16 scas al,BYTE PTR [rdi]');
+  TestDis('data16 ins BYTE PTR [rdi],dx',                 #$66#$6c,              'data16 ins BYTE PTR [rdi],dx');
+  TestDis('data16 outs dx,BYTE PTR [rsi]',                #$66#$6e,              'data16 outs dx,BYTE PTR [rsi]');
+  TestDis('data16 smsw WORD PTR [rax]',                   #$66#$0f#$01#$20,      'data16 smsw WORD PTR [rax]');
+  TestDis('data16 lmsw WORD PTR [rax]',                   #$66#$0f#$01#$30,      'data16 lmsw WORD PTR [rax]');
+  TestDis('data16 invlpg BYTE PTR [rax]',                 #$66#$0f#$01#$38,      'data16 invlpg BYTE PTR [rax]');
+  IgnoreSizeWordPtr := False;
+  {%endregion op-size}
+
   {%region ADD - ** arguments **}
   TestDis('add al,$05',                  #$04#$05,                             'add al,$05');
   TestDis('add ah,$05',                  #$80#$c4#$05,                         'add ah,$05');
@@ -995,6 +1068,78 @@ begin
   TestDis('32: push ax',  #$66#$50,    'push ax');
   TestDis('32: push cx',  #$66#$51,    'push cx');
   {%endregion push, pop}
+
+  {%region op-size}
+  TestDis('push $012345678',                  #$68#$78#$56#$34#$12,      'push $012345678');
+  TestDis('pushw $1234',                      #$66#$68#$34#$12,          'pushw $1234');
+  TestDis('push $012345678',                  #$68#$78#$56#$34#$12,      'push $012345678');
+  TestDis('push $012345678',                  #$68#$78#$56#$34#$12,      'push $012345678');
+  TestDis('push $034',                        #$6a#$34,                  'push $034');
+  TestDis('pushw $34',                        #$66#$6a#$34,              'pushw $34');
+  TestDis('push $034',                        #$6a#$34,                  'push $034');
+  TestDis('push $034',                        #$6a#$34,                  'push $034');
+  TestDis('pushw es',                         #$66#$06,                  'pushw es');
+  TestDis('pushw fs',                         #$66#$0f#$a0,              'pushw fs');
+
+  IgnoreSizeWordPtr := True;
+  TestDis('push es',                                            #$06,                  'push es');
+  TestDis('pushw es',                                           #$66#$06,              'pushw es');
+  TestDis('pop es',                                             #$07,                  'pop es');
+  TestDis('popw es',                                            #$66#$07,              'popw es');
+  TestDis('push fs',                                            #$0f#$a0,              'push fs');
+  TestDis('pushw fs',                                           #$66#$0f#$a0,          'pushw fs');
+  TestDis('push $034',                                          #$6a#$34,              'push $034');
+  TestDis('pushw $34',                                          #$66#$6a#$34,          'pushw $34');
+  TestDis('push $012345678',                                    #$68#$78#$56#$34#$12,  'push $012345678');
+  TestDis('pushw $1234',                                        #$66#$68#$34#$12,      'pushw $1234');
+  TestDis('ret',                                                #$c3,                  'ret');
+  TestDis('retw',                                               #$66#$c3,              'retw');
+  TestDis('retf',                                               #$cb,                  'retf');
+  TestDis('retfw',                                              #$66#$cb,              'retfw');
+  TestDis('leave',                                              #$c9,                  'leave');
+  TestDis('leavew',                                             #$66#$c9,              'leavew');
+  TestDis('enter $1234,$05',                                    #$c8#$34#$12#$05,      'enter $1234,$05');
+  TestDis('enterw $01234,$05',                                  #$66#$c8#$34#$12#$05,  'enterw $01234,$05');
+  TestDis('sgdtd [eax]',                                        #$0f#$01#$00,          'sgdtd [eax]');
+  TestDis('sgdtw [eax]',                                        #$66#$0f#$01#$00,      'sgdtw [eax]');
+  TestDis('lgdtd [eax]',                                        #$0f#$01#$10,          'lgdtd [eax]');
+  TestDis('lgdtw [eax]',                                        #$66#$0f#$01#$10,      'lgdtw [eax]');
+  TestDis('loop $0401692 <main+66>',                            #$e2#$fe,              'loop -$02');
+  TestDis('addr16 loop $401695 <main+69>',                      #$67#$e2#$fe,          'addr16 loop -$02');
+  TestDis('loope $401697 <main+71>',                            #$e1#$fe,              'loope -$02');
+  TestDis('addr16 loope $040169a <main+74>',                    #$67#$e1#$fe,          'addr16 loope -$02');
+  TestDis('loopne $040169c <main+76>',                          #$e0#$fe,              'loopne -$02');
+  TestDis('addr16 loopne $40169f <main+79>',                    #$67#$e0#$fe,          'addr16 loopne -$02');
+  TestDis('movs BYTE PTR es:[edi],BYTE PTR ds:[esi]',           #$a4,                  'movs BYTE PTR es:[edi],BYTE PTR ds:[esi]');
+  TestDis('movs BYTE PTR es:[di],BYTE PTR ds:[si]',             #$67#$a4,              'movs BYTE PTR es:[di],BYTE PTR ds:[si]');
+  TestDis('movs DWORD PTR es:[edi],DWORD PTR ds:[esi]',         #$a5,                  'movs DWORD PTR es:[edi],DWORD PTR ds:[esi]');
+  TestDis('movs DWORD PTR es:[di],DWORD PTR ds:[si]',           #$67#$a5,              'movs DWORD PTR es:[di],DWORD PTR ds:[si]');
+  TestDis('cmps BYTE PTR ds:[esi],BYTE PTR es:[edi]',           #$a6,                  'cmps BYTE PTR ds:[esi],BYTE PTR es:[edi]');
+  TestDis('cmps BYTE PTR ds:[si],BYTE PTR es:[di]',             #$67#$a6,              'cmps BYTE PTR ds:[si],BYTE PTR es:[di]');
+  TestDis('stos BYTE PTR es:[edi],al',                          #$aa,                  'stos BYTE PTR es:[edi],al');
+  TestDis('stos BYTE PTR es:[di],al',                           #$67#$aa,              'stos BYTE PTR es:[di],al');
+  TestDis('lods al,BYTE PTR ds:[esi]',                          #$ac,                  'lods al,BYTE PTR ds:[esi]');
+  TestDis('lods al,BYTE PTR ds:[si]',                           #$67#$ac,              'lods al,BYTE PTR ds:[si]');
+  TestDis('scas al,BYTE PTR es:[edi]',                          #$ae,                  'scas al,BYTE PTR es:[edi]');
+  TestDis('scas al,BYTE PTR es:[di]',                           #$67#$ae,              'scas al,BYTE PTR es:[di]');
+  TestDis('ins BYTE PTR es:[edi],dx',                           #$6c,                  'ins BYTE PTR es:[edi],dx');
+  TestDis('ins BYTE PTR es:[di],dx',                            #$67#$6c,              'ins BYTE PTR es:[di],dx');
+  TestDis('outs dx,BYTE PTR ds:[esi]',                          #$6e,                  'outs dx,BYTE PTR ds:[esi]');
+  TestDis('outs dx,BYTE PTR ds:[si]',                           #$67#$6e,              'outs dx,BYTE PTR ds:[si]');
+  TestDis('xlat BYTE PTR ds:[ebx]',                             #$d7,                  'xlat BYTE PTR ds:[ebx]');
+  TestDis('xlat BYTE PTR ds:[bx]',                              #$67#$d7,              'xlat BYTE PTR ds:[bx]');
+  TestDis('data16 movs BYTE PTR es:[edi],BYTE PTR ds:[esi]',    #$66#$a4,              'data16 movs BYTE PTR es:[edi],BYTE PTR ds:[esi]');
+  TestDis('data16 cmps BYTE PTR ds:[esi],BYTE PTR es:[edi]',    #$66#$a6,              'data16 cmps BYTE PTR ds:[esi],BYTE PTR es:[edi]');
+  TestDis('data16 stos BYTE PTR es:[edi],al',                   #$66#$aa,              'data16 stos BYTE PTR es:[edi],al');
+  TestDis('data16 lods al,BYTE PTR ds:[esi]',                   #$66#$ac,              'data16 lods al,BYTE PTR ds:[esi]');
+  TestDis('data16 scas al,BYTE PTR es:[edi]',                   #$66#$ae,              'data16 scas al,BYTE PTR es:[edi]');
+  TestDis('data16 ins BYTE PTR es:[edi],dx',                    #$66#$6c,              'data16 ins BYTE PTR es:[edi],dx');
+  TestDis('data16 outs dx,BYTE PTR ds:[esi]',                   #$66#$6e,              'data16 outs dx,BYTE PTR ds:[esi]');
+  TestDis('data16 smsw WORD PTR [eax]',                         #$66#$0f#$01#$20,      'data16 smsw WORD PTR [eax]');
+  TestDis('data16 lmsw WORD PTR [eax]',                         #$66#$0f#$01#$30,      'data16 lmsw WORD PTR [eax]');
+  TestDis('data16 invlpg BYTE PTR [eax]',                       #$66#$0f#$01#$38,      'data16 invlpg BYTE PTR [eax]');
+  IgnoreSizeWordPtr := False;
+  {%endregion op-size}
 
   {%region ADD - ** arguments **}
   TestDis('add al,$05',                  #$04#$05,                             'add al,$05');
