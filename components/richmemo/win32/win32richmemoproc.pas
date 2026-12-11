@@ -204,6 +204,22 @@ type
 
   { TRichEditManagerWinXP }
 
+  {
+    ToDo:
+    Throughout the source code there is only 1 reference to TRichEditManagerWinXP:
+    in TRichEditManager.LinkNotifyToInfo there is a branch that calls TRichEditManagerWinXP.LinkNotifyToInfo
+
+    The global RichEditManager variable is never set to TRichEditManagerWinXP.
+
+    I think that this implies that TRichEditManagerWinXP.SetTextUIStyle is never used.
+    This needs testing on WinXP:
+    1. is this conclusion correct?
+    2. if so, does TRichEditManager.SetTextUIStyle also need a branch that calls TRichEditManagerWinXP.SetTextUIStyle?
+       or
+    3. should we initialize RichEditManager to TRichEditManagerWinXP when running on XP (and then also adapt TRichEditManagerWinXP.LinkNotifyToInfo)
+
+  }
+
   TRichEditManagerWinXP = class(TRichEditManager)
     class procedure SetTextUIStyle(RichEditWnd: Handle; const ui: TTextUIParam); override;
     class function LinkNotifyToInfo(RichEditWnd: Handle; const LinkNotify: TENLINK;

@@ -177,6 +177,21 @@ var
   NCPaint : TNCPaintProc = nil;
   AllocOLEObject : procedure (ARichMemo: TCustomRichMemo; AHandle: Windows.THandle; out OleCallback: IRichEditOleCallback);
   InsertInlineFlags : Integer = REO_OWNERDRAWSELECT;
+
+
+  {
+    ToDo:
+    The comment behind this declaration does not make much sense since this variable is not
+    in the scope of the "RichMemo user" (the programmer).
+    It may be a relic of a previous implementation where this was indeed exposed to the end user?
+
+    If in a newer version of Windows the WindowClass of a RichEdit changes, then
+    the implementation of InitRichEdit (unit Win32RichMemoProc) should be updated to
+    correctly set the value of Win32RichMemoProc.GlobalRichClass variable (which can be retrieved using the Win32RichMemoProc.GetRichEditClass function).
+
+    The value of the RichEditClass variable is queried in TWin32WSCustomRichMemo.CreateHandle, where it probaby should
+    use the result of TWin32WSCustomRichMemo.GetRichEditClass() instead.
+  }
   RichEditClass   : String = ''; // manually assigned by RichMemo user
 
 function GetSelRTF(amemo: TCustomRichMemo): string;
@@ -569,6 +584,20 @@ begin
   inherited Destroy;
 end;
 
+
+{
+  ToDo:
+  There are regular checks for Assigned(RichEditManager) in TWin32RichMemoStrings and TWin32WSCustomRichMemo methods.
+  AFAICS RichEditManager is assigned unconditionally in the initialization section of the unit Win32RichMemoProc (RichEditManager := TRichEditManager;)
+  and since the Win32RichMemoProc unit is used by this unit, this initialization code must have been run already.
+  I could not find any line of code where this assignement was undone.
+  Therefore the condition Assigned(RichEditManager) currently should always return True.
+
+  The check would maybe make sense if in Win32RichMemoProc.InitRichEdit() RichEditManager would be set to nil if the function returns False.
+  But if this function returns False your program would already crash when trying to create a TRichMemo in the first place...
+}
+
+
 { TWin32RichMemoStrings }
 
 constructor TWin32RichMemoStrings.Create(AHandle: HWND; TheOwner: TWinControl);
@@ -697,6 +726,16 @@ var
   ACustomMemo : TCustomMemo;
   eventmask   : LPARAM;
 begin
+  {
+    ToDo:
+    1. Probably we should check the result of Win32RichMemoProc.GetRichEditClass here and NOT RichEditClass
+    2. If InitRichEdit returns False we can exit early
+
+    if GetRichEditClass = '' then begin
+      if not InitRichEdit then
+        Exit(0);
+    end;
+  }
   if RichEditClass='' then begin
     InitRichEdit;
     RichClass := GetRichEditClass;
