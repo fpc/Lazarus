@@ -84,9 +84,9 @@ type
     FIMInFilter: Boolean;
     FIMTarget: TObject;
     FWaitHandles: PWaitHandleEventHandler;
+    FOverlayScrolling:gboolean;
     {$IFDEF UNIX}
     FChildSignalHandlers: PChildSignalEventHandler;
-    FOverlayScrolling:gboolean;
     {$ELSE}
     {$IFDEF VerboseGtkToDos}{$warning no declaration of FChildSignalHandlers for this OS}{$ENDIF}
     {$ENDIF}
