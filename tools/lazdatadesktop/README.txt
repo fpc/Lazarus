@@ -22,6 +22,8 @@ Current Features:
     in the SQL dialect of any supported database
   - Compare a dictionary with a database and create the script that
     changes the database to match the dictionary
+  - Compare two dictionaries and create the migration script between them,
+    in the SQL dialect of any supported database
 
 - Export data to a variety of formats:
   - Text file with CSV (comma-separated values) 

@@ -215,6 +215,9 @@ resourcestring
   sld_NoDifferences     = 'No differences';
   sld_SkippedChanges    = 'Changes without statements:';
   sld_SelectConnection  = 'Compare with database';
+  sld_SelectDictionary  = 'Compare with data dictionary';
+  sld_DictionaryPrompt  = 'Data dictionary';
+  sld_CompareDictFile   = 'Data dictionary file...';
 
   // Select a conection type form
   sld_Selectaconnectiontype = 'Select a conection type';
@@ -358,6 +361,8 @@ resourcestring
   sld_ActionDDLScriptH     = 'Generate a CREATE or DROP script for the whole database';
   sld_ActionCompare        = 'Compare with &database';
   sld_ActionCompareH       = 'Compare the data dictionary with a database and create a migration script';
+  sld_ActionCompareDict    = 'Compare with d&ictionary';
+  sld_ActionCompareDictH   = 'Compare the data dictionary with another data dictionary and create a migration script';
   sld_Actionnewindex       = 'New index';
   sld_ActionnewindexH      = 'Add new index to current table';
   sld_Actioncreatecode     = 'Create &code';

@@ -75,6 +75,9 @@ type
     // Show the compare dialog for dictionary aDict, named aDictName, and the database of connected engine aEngine, named aConnectionName
     Class Procedure ShowCompare(aDict : TFPDataDictionary; const aDictName : String; aEngine : TFPDDEngine;
       const aConnectionName : String; aOnOpen : TOpenScriptEvent);
+    // Show the compare dialog for dictionary aDict, named aDictName, and dictionary aOther, named aOtherName
+    Class Procedure ShowCompareDictionaries(aDict : TFPDataDictionary; const aDictName : String;
+      aOther : TFPDataDictionary; const aOtherName : String; aOnOpen : TOpenScriptEvent);
     // Generated migration script
     Property Script : TStringList Read FScript;
     // First dictionary
@@ -125,6 +128,24 @@ begin
       DictionaryName:=aDictName;
       Engine:=aEngine;
       OtherName:=aConnectionName;
+      OnOpenInQuery:=aOnOpen;
+      ShowModal;
+    finally
+      Free;
+    end;
+end;
+
+
+class procedure TDDMigrateForm.ShowCompareDictionaries(aDict: TFPDataDictionary; const aDictName: String;
+  aOther: TFPDataDictionary; const aOtherName: String; aOnOpen: TOpenScriptEvent);
+
+begin
+  With TDDMigrateForm.Create(Application) do
+    try
+      Dictionary:=aDict;
+      DictionaryName:=aDictName;
+      OtherDictionary:=aOther;
+      OtherName:=aOtherName;
       OnOpenInQuery:=aOnOpen;
       ShowModal;
     finally

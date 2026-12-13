@@ -70,6 +70,7 @@ type
     AGenerateSQL: TAction;
     ADDLScript: TAction;
     ACompare: TAction;
+    ACompareDict: TAction;
     ADeleteObject: TAction;
     ANewField: TAction;
     ANewTable: TAction;
@@ -114,6 +115,7 @@ type
     MIGenerateSQL: TMenuItem;
     MIDDLScript: TMenuItem;
     MICompare: TMenuItem;
+    MICompareDict: TMenuItem;
     MIDDSep3: TMenuItem;
     MIDeleteTable: TMenuItem;
     MIDDSep2: TMenuItem;
@@ -191,6 +193,7 @@ type
     procedure ADDLScriptUpdate(Sender: TObject);
     procedure ACompareExecute(Sender: TObject);
     procedure ACompareUpdate(Sender: TObject);
+    procedure ACompareDictExecute(Sender: TObject);
     procedure AExitExecute(Sender: TObject);
     procedure AGenerateSQLExecute(Sender: TObject);
     procedure AllowSQL(Sender: TObject);
@@ -304,6 +307,8 @@ type
     procedure ShowDDLScript;
     // Compare the current dictionary with the database of an open connection
     procedure ShowCompare;
+    // Compare the current dictionary with another open dictionary or a dictionary file
+    procedure ShowCompareDictionary;
     Property CurrentEditor : TDataDictEditor Read GetCurrentEditor;
     Property CurrentConnection : TConnectionEditor Read GetCurrentConnection;
     Property SelectedRecentConnection : TRecentConnection Read GetSelectedRecentConnection;
@@ -409,6 +414,9 @@ begin
   ACompare.Caption:= sld_ActionCompare;
   ACompare.Hint:= sld_ActionCompareH;
   ACompare.Visible:= MigrationAvailable;
+  ACompareDict.Caption:= sld_ActionCompareDict;
+  ACompareDict.Hint:= sld_ActionCompareDictH;
+  ACompareDict.Visible:= MigrationAvailable;
   ANewIndex.Caption:= sld_Actionnewindex;
   ANewIndex.Hint:= sld_ActionnewindexH;
   ACreateCode.Caption:= sld_Actioncreatecode;
@@ -1001,6 +1009,13 @@ begin
 end;
 
 
+procedure TMainForm.ACompareDictExecute(Sender: TObject);
+
+begin
+  ShowCompareDictionary;
+end;
+
+
 procedure TMainForm.AllowSQL(Sender: TObject);
 
 Var
@@ -1543,6 +1558,71 @@ begin
                                FCompareConnection.Caption,@DoOpenCompareScript);
   finally
     FCompareConnection:=Nil;
+  end;
+end;
+
+
+procedure TMainForm.ShowCompareDictionary;
+
+var
+  lList : TStringList;
+  lOther : TFPDataDictionary;
+  lOtherName : String;
+  lOwned : Boolean;
+  lOpen : TOpenScriptEvent;
+  I,lIdx : Integer;
+
+begin
+  if not Assigned(CurrentEditor) then
+    Exit;
+  lOther:=Nil;
+  lOwned:=False;
+  lList:=TStringList.Create;
+  try
+    For I:=0 to PCDD.PageCount-1 do
+      if (PCDD.Pages[I] is TDataDictEditor) and (PCDD.Pages[I]<>CurrentEditor) then
+        lList.AddObject(EditorDictName(TDataDictEditor(PCDD.Pages[I])),PCDD.Pages[I]);
+    lIdx:=-1;
+    if lList.Count>0 then
+      begin
+      lList.Add(sld_CompareDictFile);
+      lIdx:=InputCombo(sld_SelectDictionary,sld_DictionaryPrompt,lList);
+      if lIdx<0 then
+        Exit;
+      end;
+    if (lIdx>=0) and Assigned(lList.Objects[lIdx]) then
+      begin
+      lOther:=TDataDictEditor(lList.Objects[lIdx]).DataDictionary;
+      lOtherName:=lList[lIdx];
+      end;
+  finally
+    lList.Free;
+  end;
+  if lOther=Nil then
+    begin
+    if not ODDD.Execute then
+      Exit;
+    lOther:=TFPDataDictionary.Create;
+    lOwned:=True;
+    try
+      lOther.LoadFromFile(UTF8ToSys(ODDD.FileName));
+    except
+      lOther.Free;
+      Raise;
+    end;
+    lOtherName:=lOther.Name;
+    if lOtherName='' then
+      lOtherName:=ChangeFileExt(ExtractFileName(ODDD.FileName),'');
+    end;
+  try
+    lOpen:=Nil;
+    if HaveConnectionEditors then
+      lOpen:=@DoOpenScriptInQuery;
+    TDDMigrateForm.ShowCompareDictionaries(CurrentEditor.DataDictionary,EditorDictName(CurrentEditor),
+                                           lOther,lOtherName,lOpen);
+  finally
+    if lOwned then
+      lOther.Free;
   end;
 end;
 

@@ -390,6 +390,9 @@ object MainForm: TMainForm
       object MICompare: TMenuItem
         Action = ACompare
       end
+      object MICompareDict: TMenuItem
+        Action = ACompareDict
+      end
       object MICreateCode: TMenuItem
         Action = ACreateCode
       end
@@ -540,6 +543,14 @@ object MainForm: TMainForm
       ImageIndex = 73
       OnExecute = ACompareExecute
       OnUpdate = ACompareUpdate
+    end
+    object ACompareDict: TAction
+      Category = 'Dictionary'
+      Caption = 'Compare with d&ictionary'
+      Hint = 'Compare the data dictionary with another data dictionary and create a migration script'
+      ImageIndex = 73
+      OnExecute = ACompareDictExecute
+      OnUpdate = HaveDDEditor
     end
     object ASaveAs: TAction
       Category = 'File'
