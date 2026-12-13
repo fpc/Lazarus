@@ -11,7 +11,8 @@ uses
   frmgeneratesql, RunTimeTypeInfoControls, frmSQLConnect,
   ddfiles, frmselectconnectiontype,
   lazdatadeskstr, fraquery, fradata, fraconnection,
-  reglddfeatures, lazddsqlutils, fraparams, fpddwrappers;
+  reglddfeatures, lazddsqlutils, fraparams
+  {$IFDEF VER3_2}, fpddwrappers{$ENDIF};
 
 {$R *.res}
 

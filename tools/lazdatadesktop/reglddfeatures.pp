@@ -21,7 +21,7 @@ implementation
 
 uses
   fpdddbf,     // DBF
-{$IF DECLARED(TDDObjectDef)}
+{$IFNDEF VER3_2}
   // Data dictionary support for database types
   fpddfb,      // Firebird
   fpddmysql40, // MySQL 4.0
@@ -38,7 +38,7 @@ uses
   fpddodbc,    // Any ODBC supported
   fpddmssql,
 {$ELSE}
-  // Descendents for all classes
+  // Engines with the capabilities of the FPC 3.3.1 engines
   fpddWrappers,
 {$ENDIF}
   // code generators

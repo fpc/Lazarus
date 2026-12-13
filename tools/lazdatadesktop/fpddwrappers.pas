@@ -1,7 +1,8 @@
-unit fpddwrappers;
 {
-This unit adds features available in 3.3.1 to the 3.2.2 version of sqldb dictionary engines.
+  Adds the engine capabilities of FPC 3.3.1 to the FPC 3.2.x sqldb dictionary engines.
+  Only used with FPC 3.2.x.
 }
+unit fpddwrappers;
 
 {$mode ObjFPC}{$H+}
 {$modeswitch typehelpers}
@@ -215,7 +216,7 @@ end;
 
 procedure RegisterMSSQLDDEngine;
 begin
-  RegisterDictionaryEngine(TSQLDBMSSQLDDEngine);
+  RegisterDictionaryEngine(TFPDDMSSQLEngine);
 end;
 
 
