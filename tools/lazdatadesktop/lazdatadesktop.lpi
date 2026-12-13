@@ -69,7 +69,7 @@
         <MinVersion Minor="1" Release="1" Valid="True"/>
       </Item8>
     </RequiredPackages>
-    <Units Count="21">
+    <Units Count="23">
       <Unit0>
         <Filename Value="lazdatadesktop.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -192,6 +192,19 @@
         <ResourceBaseClass Value="Form"/>
         <UnitName Value="frmDDLScript"/>
       </Unit20>
+      <Unit21>
+        <Filename Value="frmddmigrate.pp"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="DDMigrateForm"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+        <UnitName Value="frmDDMigrate"/>
+      </Unit21>
+      <Unit22>
+        <Filename Value="lazddcompare.pp"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="LazDDCompare"/>
+      </Unit22>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

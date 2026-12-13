@@ -87,6 +87,11 @@ object MainForm: TMainForm
       Top = 2
       Action = ADDLScript
     end
+    object TBCompare: TToolButton
+      Left = 310
+      Top = 2
+      Action = ACompare
+    end
     object TBAddIndex: TToolButton
       Left = 185
       Top = 2
@@ -382,6 +387,9 @@ object MainForm: TMainForm
       object MIDDLScript: TMenuItem
         Action = ADDLScript
       end
+      object MICompare: TMenuItem
+        Action = ACompare
+      end
       object MICreateCode: TMenuItem
         Action = ACreateCode
       end
@@ -524,6 +532,14 @@ object MainForm: TMainForm
       ImageIndex = 72
       OnExecute = ADDLScriptExecute
       OnUpdate = ADDLScriptUpdate
+    end
+    object ACompare: TAction
+      Category = 'Dictionary'
+      Caption = 'Compare with &database'
+      Hint = 'Compare the data dictionary with a database and create a migration script'
+      ImageIndex = 73
+      OnExecute = ACompareExecute
+      OnUpdate = ACompareUpdate
     end
     object ASaveAs: TAction
       Category = 'File'

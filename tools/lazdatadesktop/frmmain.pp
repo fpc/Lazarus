@@ -69,6 +69,7 @@ type
     ASaveAs: TAction;
     AGenerateSQL: TAction;
     ADDLScript: TAction;
+    ACompare: TAction;
     ADeleteObject: TAction;
     ANewField: TAction;
     ANewTable: TAction;
@@ -112,6 +113,7 @@ type
     MISaveAs: TMenuItem;
     MIGenerateSQL: TMenuItem;
     MIDDLScript: TMenuItem;
+    MICompare: TMenuItem;
     MIDDSep3: TMenuItem;
     MIDeleteTable: TMenuItem;
     MIDDSep2: TMenuItem;
@@ -165,6 +167,7 @@ type
     ToolButton3: TToolButton;
     TBGenerateSQL: TToolButton;
     TBDDLScript: TToolButton;
+    TBCompare: TToolButton;
     TSRecent: TTabSheet;
     TBMain: TToolBar;
     TBSave: TToolButton;
@@ -186,6 +189,8 @@ type
     procedure ADeleteRecentDataDictExecute(Sender: TObject);
     procedure ADDLScriptExecute(Sender: TObject);
     procedure ADDLScriptUpdate(Sender: TObject);
+    procedure ACompareExecute(Sender: TObject);
+    procedure ACompareUpdate(Sender: TObject);
     procedure AExitExecute(Sender: TObject);
     procedure AGenerateSQLExecute(Sender: TObject);
     procedure AllowSQL(Sender: TObject);
@@ -228,6 +233,7 @@ type
     FNRecentDictionaries : TTreeNode;
     FRecentDicts : TRecentDataDicts;
     FRecentConnections : TRecentConnections;
+    FCompareConnection : TConnectionEditor;
     PCDD : TPageControl;
     procedure AddRecentConnectionList(RC: TRecentConnection; AssumeNew: Boolean);
     procedure AddRecentConnectionTree(RC: TRecentConnection; AssumeNew: Boolean);
@@ -273,8 +279,10 @@ type
     procedure DoImport(Const EngineName : String);
     procedure DoImport(Const EngineName,ConnectionString : String);
     Procedure DoDDEProgress(Sender : TObject; Const Msg : String);
-    function HaveConnectionEditors: Boolean;
+    function HaveConnectionEditors(aConnected: Boolean = False): Boolean;
+    function ChooseConnection(const aTitle: String; aConnected: Boolean): TConnectionEditor;
     procedure DoOpenScriptInQuery(Sender: TObject; const aScript: String);
+    procedure DoOpenCompareScript(Sender: TObject; const aScript: String);
   public
     procedure OpenDataDict(DDF : TRecentDataDict);
     procedure OpenFile(AFileName : String);
@@ -294,6 +302,8 @@ type
     procedure ShowGenerateSQL;
     // Show the DDL script of the current dictionary or connection
     procedure ShowDDLScript;
+    // Compare the current dictionary with the database of an open connection
+    procedure ShowCompare;
     Property CurrentEditor : TDataDictEditor Read GetCurrentEditor;
     Property CurrentConnection : TConnectionEditor Read GetCurrentConnection;
     Property SelectedRecentConnection : TRecentConnection Read GetSelectedRecentConnection;
@@ -310,7 +320,7 @@ implementation
 
 uses
   frmselectconnectiontype, reglddfeatures,
-  frmimportdd,frmgeneratesql,fpddsqldb,frmSQLConnect,fraquery,frmDDLScript,LazDDSQL;
+  frmimportdd,frmgeneratesql,fpddsqldb,frmSQLConnect,fraquery,frmDDLScript,frmDDMigrate,LazDDSQL;
 
 { ---------------------------------------------------------------------
   TMainform events
@@ -396,6 +406,9 @@ begin
   ADDLScript.Caption:= sld_ActionDDLScript;
   ADDLScript.Hint:= sld_ActionDDLScriptH;
   ADDLScript.Visible:= DDLScriptAvailable;
+  ACompare.Caption:= sld_ActionCompare;
+  ACompare.Hint:= sld_ActionCompareH;
+  ACompare.Visible:= MigrationAvailable;
   ANewIndex.Caption:= sld_Actionnewindex;
   ANewIndex.Hint:= sld_ActionnewindexH;
   ACreateCode.Caption:= sld_Actioncreatecode;
@@ -973,6 +986,21 @@ begin
                                   and CurrentConnection.Frame.Engine.Connected);
 end;
 
+
+procedure TMainForm.ACompareExecute(Sender: TObject);
+
+begin
+  ShowCompare;
+end;
+
+
+procedure TMainForm.ACompareUpdate(Sender: TObject);
+
+begin
+  (Sender as TAction).Enabled:=Assigned(CurrentEditor) and HaveConnectionEditors(True);
+end;
+
+
 procedure TMainForm.AllowSQL(Sender: TObject);
 
 Var
@@ -1490,7 +1518,47 @@ begin
 end;
 
 
-function TMainForm.HaveConnectionEditors: Boolean;
+// Name of the dictionary of a dictionary tab, without the modified marker
+function EditorDictName(aEditor: TDataDictEditor): String;
+
+begin
+  Result:=aEditor.DataDictionary.Name;
+  if Result='' then
+    Result:=ChangeFileExt(ExtractFileName(aEditor.DataDictionary.FileName),'');
+  if Result='' then
+    Result:=aEditor.Caption;
+end;
+
+
+procedure TMainForm.ShowCompare;
+
+begin
+  if not Assigned(CurrentEditor) then
+    Exit;
+  FCompareConnection:=ChooseConnection(sld_SelectConnection,True);
+  if FCompareConnection=Nil then
+    Exit;
+  try
+    TDDMigrateForm.ShowCompare(CurrentEditor.DataDictionary,EditorDictName(CurrentEditor),FCompareConnection.Frame.Engine,
+                               FCompareConnection.Caption,@DoOpenCompareScript);
+  finally
+    FCompareConnection:=Nil;
+  end;
+end;
+
+
+// True if aEditor is a connection tab, with a connected engine when aConnected is set
+function IsConnectionTab(aEditor: TTabSheet; aConnected: Boolean): Boolean;
+
+begin
+  Result:=aEditor is TConnectionEditor;
+  if Result and aConnected then
+    With TConnectionEditor(aEditor).Frame do
+      Result:=Assigned(Engine) and Engine.Connected;
+end;
+
+
+function TMainForm.HaveConnectionEditors(aConnected: Boolean): Boolean;
 
 var
   I : Integer;
@@ -1498,42 +1566,63 @@ var
 begin
   Result:=False;
   For I:=0 to PCDD.PageCount-1 do
-    if PCDD.Pages[I] is TConnectionEditor then
+    if IsConnectionTab(PCDD.Pages[I],aConnected) then
       Exit(True);
+end;
+
+
+function TMainForm.ChooseConnection(const aTitle: String; aConnected: Boolean): TConnectionEditor;
+
+var
+  lList : TStringList;
+  I,lIdx : Integer;
+
+begin
+  Result:=Nil;
+  lList:=TStringList.Create;
+  try
+    For I:=0 to PCDD.PageCount-1 do
+      if IsConnectionTab(PCDD.Pages[I],aConnected) then
+        lList.AddObject(PCDD.Pages[I].Caption,PCDD.Pages[I]);
+    Case lList.Count of
+      0 : lIdx:=-1;
+      1 : lIdx:=0;
+    else
+      lIdx:=InputCombo(aTitle,sld_ConnectionPrompt,lList);
+    end;
+    if lIdx>=0 then
+      Result:=TConnectionEditor(lList.Objects[lIdx]);
+  finally
+    lList.Free;
+  end;
 end;
 
 
 procedure TMainForm.DoOpenScriptInQuery(Sender: TObject; const aScript: String);
 
 var
-  lList : TStringList;
   lEditor : TConnectionEditor;
-  I,lIdx : Integer;
 
 begin
   lEditor:=CurrentConnection;
   if lEditor=Nil then
-    begin
-    lList:=TStringList.Create;
-    try
-      For I:=0 to PCDD.PageCount-1 do
-        if PCDD.Pages[I] is TConnectionEditor then
-          lList.AddObject(PCDD.Pages[I].Caption,PCDD.Pages[I]);
-      if lList.Count=1 then
-        lIdx:=0
-      else
-        lIdx:=InputCombo(sld_OpenScriptIn,sld_ConnectionPrompt,lList);
-      if lIdx>=0 then
-        lEditor:=TConnectionEditor(lList.Objects[lIdx]);
-    finally
-      lList.Free;
-    end;
-    end;
+    lEditor:=ChooseConnection(sld_OpenScriptIn,False);
   if lEditor=Nil then
     Exit;
   PCDD.ActivePage:=lEditor;
   lEditor.Frame.ShowQuery(aScript);
 end;
+
+
+procedure TMainForm.DoOpenCompareScript(Sender: TObject; const aScript: String);
+
+begin
+  if FCompareConnection=Nil then
+    Exit;
+  PCDD.ActivePage:=FCompareConnection;
+  FCompareConnection.Frame.ShowQuery(aScript);
+end;
+
 
 procedure TMainForm.DeleteCurrentObject;
 

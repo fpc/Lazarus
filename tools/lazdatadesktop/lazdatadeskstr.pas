@@ -191,6 +191,31 @@ resourcestring
   sld_ScriptGrants      = 'Grants';
   sld_ScriptSequenceValues = 'Sequence values';
 
+  // Compare form
+  sld_CompareTitle      = 'Compare %s with %s';
+  sld_CompareDirection  = 'Direction';
+  sld_CompareChange     = 'Change %s to match %s';
+  sld_CompareOptions    = 'Changes';
+  sld_CompareNoDictionaries = 'Two data dictionaries are needed for a comparison';
+  sld_SaveMigrationTitle = 'Save migration script';
+  sld_MigrateDropColumn = 'Allow dropping columns';
+  sld_MigrateDropTable  = 'Allow dropping tables';
+  sld_MigrateNarrowing  = 'Allow type changes that can lose data';
+  sld_MigrateKeepIndexes = 'Keep indexes not in the desired state';
+  sld_MigrateKeepObjects = 'Keep objects not in the desired state';
+  sld_Compare           = '&Compare';
+  sld_DiffChange        = 'Change';
+  sld_DiffKind          = 'Kind';
+  sld_DiffObject        = 'Object';
+  sld_DiffTable         = 'Table';
+  sld_DiffProperties    = 'Properties';
+  sld_DiffMissing       = 'Create';
+  sld_DiffDifferent     = 'Change';
+  sld_DiffSurplus       = 'Drop';
+  sld_NoDifferences     = 'No differences';
+  sld_SkippedChanges    = 'Changes without statements:';
+  sld_SelectConnection  = 'Compare with database';
+
   // Select a conection type form
   sld_Selectaconnectiontype = 'Select a conection type';
 
@@ -331,6 +356,8 @@ resourcestring
   sld_ActiongeneratesqlH   = 'Generate SQL statements for the current table';
   sld_ActionDDLScript      = 'DDL &script';
   sld_ActionDDLScriptH     = 'Generate a CREATE or DROP script for the whole database';
+  sld_ActionCompare        = 'Compare with &database';
+  sld_ActionCompareH       = 'Compare the data dictionary with a database and create a migration script';
   sld_Actionnewindex       = 'New index';
   sld_ActionnewindexH      = 'Add new index to current table';
   sld_Actioncreatecode     = 'Create &code';

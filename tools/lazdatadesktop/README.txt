@@ -20,6 +20,8 @@ Current Features:
     schemas and user types
   - Create CREATE and DROP scripts for a whole dictionary or database,
     in the SQL dialect of any supported database
+  - Compare a dictionary with a database and create the script that
+    changes the database to match the dictionary
 
 - Export data to a variety of formats:
   - Text file with CSV (comma-separated values) 
@@ -45,7 +47,7 @@ And more features to come.
 
 Compilation currently requires fpc 2.3.1 (5 December 2007).
 
-All database object kinds, SQL dialects and DDL scripts need the data
+All database object kinds, SQL dialects, DDL and migration scripts need the data
 dictionary units of FPC 3.3.1 or later. With older FPC versions only tables,
 fields, indexes, foreign keys, sequences and domains are available.
 To use all features with FPC 3.2.2, copy the files of
