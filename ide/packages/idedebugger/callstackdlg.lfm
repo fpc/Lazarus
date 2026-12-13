@@ -165,6 +165,7 @@ object CallStackDlg: TCallStackDlg
         Width = 46
         TabOrder = 0
         Text = '0'
+        OnKeyDown = txtGotoKeyDown
         OnKeyPress = txtGotoKeyPress
       end
     end

@@ -38,7 +38,7 @@ interface
 uses
   SysUtils, Classes, Math,
   // LCL
-  Controls, Forms, ComCtrls, Menus, ClipBrd, ExtCtrls, StdCtrls, ActnList,
+  Controls, Forms, ComCtrls, Menus, ClipBrd, ExtCtrls, StdCtrls, ActnList, LCLType,
   // LazUtils
   LazLoggerBase,
   // IdeIntf
@@ -119,6 +119,7 @@ type
       Y: Integer);
     procedure popCountClick(Sender: TObject);
     procedure ToolButtonPowerClick(Sender: TObject);
+    procedure txtGotoKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure txtGotoKeyPress(Sender: TObject; var Key: char);
     procedure lvCallStackDBLCLICK(Sender: TObject);
     procedure actCopyAllClick(Sender: TObject);
@@ -695,14 +696,20 @@ begin
   else ToolButtonPower.ImageIndex := FPowerImgIdxGrey;
 end;
 
+procedure TCallStackDlg.txtGotoKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if (Key = VK_RETURN) and (Shift = []) then
+  begin
+    actViewGotoExecute(Sender);
+    Key := 0;
+  end;
+end;
+
 procedure TCallStackDlg.txtGotoKeyPress(Sender: TObject; var Key: char);
 begin
-  case Key of
-    '0'..'9', #8 : ;
-    #13 : SetViewStart(StrToIntDef(txtGoto.Text, 0));
-  else
+  // allow entering only digits (and [Backspace] key)
+  if not (Key in ['0'..'9', chr(VK_BACK)]) then
     Key := #0;
-  end;
 end;
 
 procedure TCallStackDlg.actCopyAllClick(Sender: TObject);
