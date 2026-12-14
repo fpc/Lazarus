@@ -1797,7 +1797,10 @@ begin
     if Gtk3IsWidget(StyleObject^.Widget) then
     begin
       StyleObject^.Widget^.set_name(PgChar(WidgetName));
-      StyleObject^.Widget^.show_all;
+      if lgs = lgsWindow then
+        StyleObject^.Widget^.realize
+      else
+        StyleObject^.Widget^.show_all;
       StyleObject^.Widget^.ensure_style;
       Styles.AddObject(WName, TObject(StyleObject));
       if lgs <> lgsUserDefined then
