@@ -573,6 +573,7 @@ class procedure TGtk3WSPopupMenu.Popup(const APopupMenu: TPopupMenu; const X,
 var
   AProc: Pointer;
   ThisMenu: PGtkWidget;
+  AttachWidget: PGtkWidget;
   ALeftDown, ARightDown, AMiddleDown: Boolean;
   ASource: TComponent;
   ASourceWin: TWinControl;
@@ -601,6 +602,15 @@ begin
   {$ENDIF}
   ThisMenu := TGtk3Menu(APopupMenu.Handle).Widget;
   MenuWidget := ThisMenu;
+  AttachWidget := nil;
+  if (ASourceWin <> nil) and ASourceWin.HandleAllocated then
+    AttachWidget := PGtkWidget(TGtk3Widget(ASourceWin.Handle).Widget)
+  else
+  if Assigned(Screen) and Assigned(Screen.ActiveCustomForm) and
+    Screen.ActiveCustomForm.HandleAllocated then
+    AttachWidget := PGtkWidget(TGtk3Widget(Screen.ActiveCustomForm.Handle).Widget);
+  if AttachWidget <> nil then
+    gtk_menu_attach_to_widget(PGtkMenu(ThisMenu), AttachWidget, nil);
   PGtkMenu(ThisMenu)^.popup(nil, nil,
     TGtkMenuPositionFunc(AProc), APopupMenu, 0, gtk_get_current_event_time);
 
