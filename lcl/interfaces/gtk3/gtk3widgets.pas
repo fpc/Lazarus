@@ -4339,7 +4339,7 @@ begin
     FWidget^.set_allocation(@ARect);
 
     if Assigned(LCLObject) and not LCLObject.HandleObjectShouldBeVisible and
-      ([wtLayout] * WidgetType <> []) and not (LCLObject is TCustomForm) then
+      ([wtNotebook, wtWindow] * WidgetType = []) and not (LCLObject is TCustomForm) then
     begin
       FWidget^.set_no_show_all(True);
       FWidget^.hide;
