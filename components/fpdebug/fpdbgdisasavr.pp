@@ -1360,7 +1360,7 @@ begin
                       $9c00:
                       begin // MUL - Multiply Unsigned 1001 11rd dddd rrrr
                         get_r_d_10(code, r, d);
-                        instr := SetInstructionInfo(A_MUL, 0, 2, [d, k]);
+                        instr := SetInstructionInfo(A_MUL, 0, 2, [d, r]);
                       end;
                       else
                         instr := InvalidOpCode(code);
