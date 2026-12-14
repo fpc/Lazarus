@@ -771,7 +771,8 @@ begin
     AWindow^.window^.set_events(GDK_ALL_EVENTS_MASK);
     if not IsFormDesign(AForm) then
     begin
-      if (AForm.BorderStyle = bsNone) and LCLCanFocus and (Application.ModalLevel > 0) then
+      if (AForm.BorderStyle = bsNone) and LCLCanFocus and (Application.ModalLevel > 0) and
+        (Gtk3WidgetSet.IsWayland or not (fsModal in AForm.FormState)) then
       begin
         Gtk3SetModalFormsNativeModality(False);
         if Gtk3WidgetSet.IsWayland and (AWindow^.get_window_type = GTK_WINDOW_POPUP)
@@ -856,7 +857,8 @@ begin
         if Gtk3WidgetSet.IsWayland and (AWindow^.get_window_type = GTK_WINDOW_POPUP) and AWindow^.get_accept_focus
           and not AWindow^.window^.get_pass_through and LCLCanFocus then
             gtk_grab_remove(PGtkWidget(AWindow));
-        if (AForm.BorderStyle = bsNone) and LCLCanFocus then
+        if (AForm.BorderStyle = bsNone) and LCLCanFocus and
+          (Gtk3WidgetSet.IsWayland or not (fsModal in AForm.FormState)) then
         begin
           if Gtk3WidgetSet.IsWayland and Gtk3IsGdkWindow(AWindow^.window) then
           begin
