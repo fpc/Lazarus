@@ -789,6 +789,8 @@ end;
 procedure TGTK3ThemeServices.DrawElement(Cr: Pcairo_t; Details: TThemedElementDetails; X, Y, Width, Height: Integer; AScreen: PGdkScreen);
 var
   Context: PGtkStyleContext;
+  FgContext: PGtkStyleContext;
+  FgColor: TGdkRGBA;
   IconTheme: PGtkIconTheme;
   IconInfo: PGtkIconInfo;
   Pixbuf: PGdkPixbuf;
@@ -1251,8 +1253,17 @@ begin
               ArrowX := X + (Width  - ArrowSz) div 2;
               ArrowY := Y + (Height - ArrowSz) div 2;
               IconTheme := gtk_icon_theme_get_default();
-              Pixbuf := gtk_icon_theme_load_icon(IconTheme, BtnIconName, ArrowSz,
-                [GTK_ICON_LOOKUP_FORCE_SIZE], nil);
+              Pixbuf := nil;
+              IconInfo := gtk_icon_theme_lookup_icon(IconTheme, BtnIconName, ArrowSz,
+                [GTK_ICON_LOOKUP_FORCE_SIZE]);
+              if IconInfo <> nil then
+              begin
+                FgContext := MakeCtx1(gtk_window_get_type, 'window', 'background', State, AScreen);
+                gtk_style_context_get_color(FgContext, State, @FgColor);
+                g_object_unref(FgContext);
+                Pixbuf := gtk_icon_info_load_symbolic(IconInfo, @FgColor, nil, nil, nil, nil, nil);
+                g_object_unref(IconInfo);
+              end;
               if Pixbuf <> nil then
               begin
                 // Render icon in Normal state so PRELIGHT/ACTIVE context state
