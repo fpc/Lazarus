@@ -190,7 +190,7 @@ var
   pf: PPangoFontDescription;
   sz: double;
 begin
-  FontParams := Deafult(TIntFontParams);
+  FontParams := Default(TIntFontParams);
 
   pf := textAttr.font;
   Result := Assigned(pf);
