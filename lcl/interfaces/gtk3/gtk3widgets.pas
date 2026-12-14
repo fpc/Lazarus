@@ -13645,6 +13645,8 @@ procedure TGtk3ComboBox.SetSelLength(const ANewLength: integer);
 var
   AStartPos, AEndPos: gint;
 begin
+  if not PGtkComboBox(Widget)^.has_entry then
+    Exit;
   if PGtkEditable(PGtkComboBox(Widget)^.get_child)^.get_selection_bounds(@AStartPos, @AEndPos) then
   begin
     PGtkEditable(PGtkComboBox(Widget)^.get_child)^.select_region(AStartPos, AStartPos + ANewLength);
