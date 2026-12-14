@@ -75,9 +75,7 @@ begin
 
   AColor.Alpha := 0;
   FillChar(AColor, SizeOf(AColor), #0);
-  if AFont.Color = clDefault then
-    AColor := ATabWidget.Palette.DefaultTextColor
-  else
+  if AFont.Color <> clDefault then
     ColorRefToTQColor(ColorToRGB(AFont.Color), AColor);
   with ATabWidget.TabBar do
     SetTabFontColor(APage.PageIndex, AColor);
