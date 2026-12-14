@@ -155,7 +155,7 @@ cleanide:
         -$(DEL) $(wildcard ../doceditor/*$(OEXT))
         -$(DEL) $(wildcard ../doceditor/*$(PPUEXT))
 
-cleanlaz: clean cleanide
+cleanlaz: cleanide
         $(DELTREE) packages/ideconfig/lib/*
         $(DELTREE) packages/idepackager/lib/*
         $(DELTREE) packages/ideproject/lib/*
@@ -164,9 +164,9 @@ cleanlaz: clean cleanide
         $(DELTREE) packages/idesynedit/lib/*
         ${DELTREE} ../units/*
 
-purge: cleanlaz
+purge: clean cleanlaz
 
-distclean: cleanlaz
+distclean: clean cleanlaz
 
 #install: $(INSTALLTARGET) $(addsuffix _install,$(TARGET_DIRS))
 # end.
