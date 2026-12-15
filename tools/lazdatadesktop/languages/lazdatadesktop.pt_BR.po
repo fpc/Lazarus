@@ -340,6 +340,22 @@ msgstr "Fechar todos dicionários dados"
 msgid "Close current Data Dictionary"
 msgstr "Fechar dicionário dados atual"
 
+#: lazdatadeskstr.sld_actioncompare
+msgid "Compare with &database"
+msgstr ""
+
+#: lazdatadeskstr.sld_actioncomparedict
+msgid "Compare with d&ictionary"
+msgstr ""
+
+#: lazdatadeskstr.sld_actioncomparedicth
+msgid "Compare the data dictionary with another data dictionary and create a migration script"
+msgstr ""
+
+#: lazdatadeskstr.sld_actioncompareh
+msgid "Compare the data dictionary with a database and create a migration script"
+msgstr ""
+
 #: lazdatadeskstr.sld_actioncopy
 msgctxt "lazdatadeskstr.sld_actioncopy"
 msgid "&Copy"
@@ -514,6 +530,36 @@ msgstr "Dialeto"
 msgid "C&lose"
 msgstr ""
 
+#: lazdatadeskstr.sld_compare
+msgid "&Compare"
+msgstr ""
+
+#: lazdatadeskstr.sld_comparechange
+#, object-pascal-format
+msgid "Change %s to match %s"
+msgstr ""
+
+#: lazdatadeskstr.sld_comparedictfile
+msgid "Data dictionary file..."
+msgstr ""
+
+#: lazdatadeskstr.sld_comparedirection
+msgid "Direction"
+msgstr ""
+
+#: lazdatadeskstr.sld_comparenodictionaries
+msgid "Two data dictionaries are needed for a comparison."
+msgstr ""
+
+#: lazdatadeskstr.sld_compareoptions
+msgid "Changes"
+msgstr ""
+
+#: lazdatadeskstr.sld_comparetitle
+#, object-pascal-format
+msgid "Compare %s with %s"
+msgstr ""
+
 #: lazdatadeskstr.sld_connectionlv1
 msgctxt "lazdatadeskstr.sld_connectionlv1"
 msgid "Name"
@@ -594,6 +640,50 @@ msgstr "&Excluir"
 msgctxt "lazdatadeskstr.sld_dictionaries"
 msgid "Dictionaries"
 msgstr "Dicionários"
+
+#: lazdatadeskstr.sld_dictionaryprompt
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_dictionaryprompt"
+msgid "Data dictionary"
+msgstr "Dicionário de dados"
+
+#: lazdatadeskstr.sld_diffchange
+msgctxt "lazdatadeskstr.sld_diffchange"
+msgid "Change"
+msgstr ""
+
+#: lazdatadeskstr.sld_diffdifferent
+msgctxt "lazdatadeskstr.sld_diffdifferent"
+msgid "Change"
+msgstr ""
+
+#: lazdatadeskstr.sld_diffkind
+msgid "Kind"
+msgstr ""
+
+#: lazdatadeskstr.sld_diffmissing
+msgid "Create"
+msgstr ""
+
+#: lazdatadeskstr.sld_diffobject
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_diffobject"
+msgid "Object"
+msgstr "Objeto"
+
+#: lazdatadeskstr.sld_diffproperties
+msgid "Properties"
+msgstr ""
+
+#: lazdatadeskstr.sld_diffsurplus
+msgid "Drop"
+msgstr ""
+
+#: lazdatadeskstr.sld_difftable
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_difftable"
+msgid "Table"
+msgstr "Tabela"
 
 #: lazdatadeskstr.sld_droptable
 msgid "Drop table"
@@ -701,6 +791,30 @@ msgstr "&Arquivo"
 msgid "New &object"
 msgstr ""
 
+#: lazdatadeskstr.sld_migratedropcolumn
+msgid "Allow dropping columns"
+msgstr ""
+
+#: lazdatadeskstr.sld_migratedroptable
+msgid "Allow dropping tables"
+msgstr ""
+
+#: lazdatadeskstr.sld_migratekeepindexes
+msgid "Keep indexes not in the desired state"
+msgstr ""
+
+#: lazdatadeskstr.sld_migratekeepobjects
+msgid "Keep objects not in the desired state"
+msgstr ""
+
+#: lazdatadeskstr.sld_migratenarrowing
+msgid "Allow type changes that can lose data"
+msgstr ""
+
+#: lazdatadeskstr.sld_nodifferences
+msgid "No differences"
+msgstr ""
+
 #: lazdatadeskstr.sld_ok
 msgctxt "lazdatadeskstr.sld_ok"
 msgid "&OK"
@@ -758,6 +872,10 @@ msgstr "Arquivos de dicionário de dados (fdd)|*.fdd|Arquivos Ini|*.ini|Todos ar
 #: lazdatadeskstr.sld_savefileastitle
 msgid "Save file as"
 msgstr "Salvar arquivo como"
+
+#: lazdatadeskstr.sld_savemigrationtitle
+msgid "Save migration script"
+msgstr ""
 
 #: lazdatadeskstr.sld_savescript
 msgid "&Save..."
@@ -888,6 +1006,14 @@ msgctxt "lazdatadeskstr.sld_selectall"
 msgid "Select &all"
 msgstr "Seleciona &tudo"
 
+#: lazdatadeskstr.sld_selectconnection
+msgid "Compare with database"
+msgstr ""
+
+#: lazdatadeskstr.sld_selectdictionary
+msgid "Compare with data dictionary"
+msgstr ""
+
 #: lazdatadeskstr.sld_selectnone
 msgctxt "lazdatadeskstr.sld_selectnone"
 msgid "Select &none"
@@ -902,6 +1028,10 @@ msgstr "Campos \"Select/Update/Insert\""
 msgctxt "lazdatadeskstr.sld_separator"
 msgid "-"
 msgstr "-"
+
+#: lazdatadeskstr.sld_skippedchanges
+msgid "Changes without statements:"
+msgstr ""
 
 #: lazdatadeskstr.sld_sqldialect
 msgid "SQL &dialect"
@@ -1153,6 +1283,7 @@ msgid "Database"
 msgstr "Banco Dados"
 
 #: lazdatadeskstr.snodedatadictionary
+msgctxt "lazdatadeskstr.snodedatadictionary"
 msgid "Data dictionary"
 msgstr "Dicionário de dados"
 
@@ -1247,6 +1378,7 @@ msgid "Views"
 msgstr ""
 
 #: lazdatadeskstr.sobject
+msgctxt "lazdatadeskstr.sobject"
 msgid "Object"
 msgstr "Objeto"
 
@@ -1382,6 +1514,7 @@ msgid "Continue, stop on the next error"
 msgstr "Continuar, parar no próximo erro"
 
 #: lazdatadeskstr.stable
+msgctxt "lazdatadeskstr.stable"
 msgid "Table"
 msgstr "Tabela"
 

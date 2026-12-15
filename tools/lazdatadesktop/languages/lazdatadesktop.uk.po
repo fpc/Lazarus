@@ -341,6 +341,22 @@ msgstr "Закрити всі Словники Даних"
 msgid "Close current Data Dictionary"
 msgstr "Закрити поточний Словник Даних"
 
+#: lazdatadeskstr.sld_actioncompare
+msgid "Compare with &database"
+msgstr ""
+
+#: lazdatadeskstr.sld_actioncomparedict
+msgid "Compare with d&ictionary"
+msgstr ""
+
+#: lazdatadeskstr.sld_actioncomparedicth
+msgid "Compare the data dictionary with another data dictionary and create a migration script"
+msgstr ""
+
+#: lazdatadeskstr.sld_actioncompareh
+msgid "Compare the data dictionary with a database and create a migration script"
+msgstr ""
+
 #: lazdatadeskstr.sld_actioncopy
 msgctxt "lazdatadeskstr.sld_actioncopy"
 msgid "&Copy"
@@ -508,6 +524,36 @@ msgstr "Кодування"
 msgid "C&lose"
 msgstr ""
 
+#: lazdatadeskstr.sld_compare
+msgid "&Compare"
+msgstr ""
+
+#: lazdatadeskstr.sld_comparechange
+#, object-pascal-format
+msgid "Change %s to match %s"
+msgstr ""
+
+#: lazdatadeskstr.sld_comparedictfile
+msgid "Data dictionary file..."
+msgstr ""
+
+#: lazdatadeskstr.sld_comparedirection
+msgid "Direction"
+msgstr ""
+
+#: lazdatadeskstr.sld_comparenodictionaries
+msgid "Two data dictionaries are needed for a comparison."
+msgstr ""
+
+#: lazdatadeskstr.sld_compareoptions
+msgid "Changes"
+msgstr ""
+
+#: lazdatadeskstr.sld_comparetitle
+#, object-pascal-format
+msgid "Compare %s with %s"
+msgstr ""
+
 #: lazdatadeskstr.sld_connectionlv1
 msgctxt "lazdatadeskstr.sld_connectionlv1"
 msgid "Name"
@@ -584,6 +630,50 @@ msgstr "Ви&далити"
 #: lazdatadeskstr.sld_dictionaries
 msgid "Dictionaries"
 msgstr "Словники"
+
+#: lazdatadeskstr.sld_dictionaryprompt
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_dictionaryprompt"
+msgid "Data dictionary"
+msgstr "Словник даних"
+
+#: lazdatadeskstr.sld_diffchange
+msgctxt "lazdatadeskstr.sld_diffchange"
+msgid "Change"
+msgstr ""
+
+#: lazdatadeskstr.sld_diffdifferent
+msgctxt "lazdatadeskstr.sld_diffdifferent"
+msgid "Change"
+msgstr ""
+
+#: lazdatadeskstr.sld_diffkind
+msgid "Kind"
+msgstr ""
+
+#: lazdatadeskstr.sld_diffmissing
+msgid "Create"
+msgstr ""
+
+#: lazdatadeskstr.sld_diffobject
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_diffobject"
+msgid "Object"
+msgstr "Об'єкт"
+
+#: lazdatadeskstr.sld_diffproperties
+msgid "Properties"
+msgstr ""
+
+#: lazdatadeskstr.sld_diffsurplus
+msgid "Drop"
+msgstr ""
+
+#: lazdatadeskstr.sld_difftable
+#, fuzzy
+msgctxt "lazdatadeskstr.sld_difftable"
+msgid "Table"
+msgstr "Таблиця"
 
 #: lazdatadeskstr.sld_droptable
 msgid "Drop table"
@@ -679,6 +769,30 @@ msgstr "&Файл"
 msgid "New &object"
 msgstr ""
 
+#: lazdatadeskstr.sld_migratedropcolumn
+msgid "Allow dropping columns"
+msgstr ""
+
+#: lazdatadeskstr.sld_migratedroptable
+msgid "Allow dropping tables"
+msgstr ""
+
+#: lazdatadeskstr.sld_migratekeepindexes
+msgid "Keep indexes not in the desired state"
+msgstr ""
+
+#: lazdatadeskstr.sld_migratekeepobjects
+msgid "Keep objects not in the desired state"
+msgstr ""
+
+#: lazdatadeskstr.sld_migratenarrowing
+msgid "Allow type changes that can lose data"
+msgstr ""
+
+#: lazdatadeskstr.sld_nodifferences
+msgid "No differences"
+msgstr ""
+
 #: lazdatadeskstr.sld_ok
 msgid "&OK"
 msgstr "&OK"
@@ -734,6 +848,10 @@ msgstr "Файли словників даних(fdd)|*.fdd|Файли Ini|*.ini
 #: lazdatadeskstr.sld_savefileastitle
 msgid "Save file as"
 msgstr "Зберегти файл як"
+
+#: lazdatadeskstr.sld_savemigrationtitle
+msgid "Save migration script"
+msgstr ""
 
 #: lazdatadeskstr.sld_savescript
 msgid "&Save..."
@@ -862,6 +980,14 @@ msgstr "Виберіть тип з'єднання"
 msgid "Select &all"
 msgstr "Вибрати в&се"
 
+#: lazdatadeskstr.sld_selectconnection
+msgid "Compare with database"
+msgstr ""
+
+#: lazdatadeskstr.sld_selectdictionary
+msgid "Compare with data dictionary"
+msgstr ""
+
 #: lazdatadeskstr.sld_selectnone
 msgid "Select &none"
 msgstr "Не вибирати ні&чого"
@@ -873,6 +999,10 @@ msgstr "Вибрати/Оновити/Вставити поля"
 #: lazdatadeskstr.sld_separator
 msgid "-"
 msgstr "-"
+
+#: lazdatadeskstr.sld_skippedchanges
+msgid "Changes without statements:"
+msgstr ""
 
 #: lazdatadeskstr.sld_sqldialect
 msgid "SQL &dialect"
@@ -1121,6 +1251,7 @@ msgid "Database"
 msgstr "База даних"
 
 #: lazdatadeskstr.snodedatadictionary
+msgctxt "lazdatadeskstr.snodedatadictionary"
 msgid "Data dictionary"
 msgstr "Словник даних"
 
@@ -1215,6 +1346,7 @@ msgid "Views"
 msgstr ""
 
 #: lazdatadeskstr.sobject
+msgctxt "lazdatadeskstr.sobject"
 msgid "Object"
 msgstr "Об'єкт"
 
@@ -1350,6 +1482,7 @@ msgid "Continue, stop on the next error"
 msgstr "Продовжити, зупинитись на наступній помилці"
 
 #: lazdatadeskstr.stable
+msgctxt "lazdatadeskstr.stable"
 msgid "Table"
 msgstr "Таблиця"
 
