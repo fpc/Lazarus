@@ -228,7 +228,7 @@ type
     function GetParaNumbering(TextStart: Integer; out ANumber: TParaNumbering): Boolean; virtual;
     procedure SetParaNumbering(TextStart, TextLen: Integer; const ANumber: TParaNumbering); virtual;
     function GetParaRange(CharOfs: Integer; out ParaRange: TParaRange): Boolean; virtual;
-    function GetParaRange(CharOfs: Integer; var TextStart, TextLength: Integer): Boolean;
+    function GetParaRange(CharOfs: Integer; out TextStart, TextLength: Integer): Boolean;
 
     procedure SetParaTabs(TextStart, TextLen: Integer; const AStopList: TTabStopList); virtual;
     function GetParaTabs(CharOfs: Integer; out AStopList: TTabStopList): Boolean; virtual;
@@ -772,7 +772,7 @@ begin
             and TWSCustomRichMemoClass(WidgetSetClass).GetParaRange(Self, CharOfs, ParaRange);
 end;
 
-function TCustomRichMemo.GetParaRange(CharOfs: Integer; var TextStart,
+function TCustomRichMemo.GetParaRange(CharOfs: Integer; out TextStart,
   TextLength: Integer): Boolean;
 var
   p : TParaRange;
