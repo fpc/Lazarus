@@ -196,7 +196,7 @@ resourcestring
   sld_CompareDirection  = 'Direction';
   sld_CompareChange     = 'Change %s to match %s';
   sld_CompareOptions    = 'Changes';
-  sld_CompareNoDictionaries = 'Two data dictionaries are needed for a comparison';
+  sld_CompareNoDictionaries = 'Two data dictionaries are needed for a comparison.';
   sld_SaveMigrationTitle = 'Save migration script';
   sld_MigrateDropColumn = 'Allow dropping columns';
   sld_MigrateDropTable  = 'Allow dropping tables';
