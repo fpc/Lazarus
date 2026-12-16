@@ -514,6 +514,7 @@ function TWindowProcHelper.PrepareDoubleBuffer(out DoubleBufferBitmapOld: HBITMA
 // Returns True if BackupBuffer was saved.
 var
   DC: HDC;
+  ClientRect: TRect;
 begin
   Result := CurDoubleBuffer.DC <> 0;
   if Result then
@@ -525,7 +526,14 @@ begin
   end;
   CurDoubleBuffer.DC := Windows.CreateCompatibleDC(0);
 
-  GetWindowSize(Window, WindowWidth, WindowHeight);
+  // Match the paint DC when WM_NCCALCSIZE changes the client area.
+  if Windows.GetClientRect(Window, @ClientRect) then
+  begin
+    WindowWidth := ClientRect.Right - ClientRect.Left;
+    WindowHeight := ClientRect.Bottom - ClientRect.Top;
+  end
+  else
+    GetWindowSize(Window, WindowWidth, WindowHeight);
   if (CurDoubleBuffer.BitmapWidth < WindowWidth) or (CurDoubleBuffer.BitmapHeight < WindowHeight) then
   begin
     DC := Windows.GetDC(0);
