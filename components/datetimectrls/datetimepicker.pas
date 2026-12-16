@@ -811,6 +811,10 @@ begin
           finally
             Dec(DTPicker.FUserChanging);
           end;
+          // A date chosen in the calendar is a completed edit. Remember it as
+          // the confirmed value; otherwise a later ESC (UndoChanges) silently
+          // restores the date the picker had before the calendar was opened. (#42800)
+          DTPicker.ConfirmChanges;
         end;
 
         if Screen.ActiveCustomForm = Self then
