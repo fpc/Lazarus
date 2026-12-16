@@ -287,11 +287,10 @@ end;
 
 class function TCocoaWSCustomRichMemo.FPisEqual(const FP, FPRef : TFontParams) : boolean;
 begin                        // DRB - an addition function to help GetStyleRange()
-  Result := false;
-  if (FP.name = FPRef.name) and (FP.size = FPRef.size) and (FP.style = FPRef.style)
-        and (FP.bkColor = FPRef.bkcolor) and (FP.HasBkClr = FPRef.HasBkClr)
-        and (FP.VScriptPos = FPRef.VScriptPos) then
-  Result := true
+  Result :=
+  (FP.name = FPRef.name) and (FP.size = FPRef.size) and (FP.style = FPRef.style) and
+  (FP.bkColor = FPRef.bkcolor) and (FP.HasBkClr = FPRef.HasBkClr) and
+  (FP.VScriptPos = FPRef.VScriptPos) and (FP.Color = FPRef.Color);
 end;
 
 class function TCocoaWSCustomRichMemo.GetStyleRange(const AWinControl: TWinControl;
