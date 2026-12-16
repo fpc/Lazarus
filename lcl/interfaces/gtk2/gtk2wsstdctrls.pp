@@ -40,11 +40,16 @@ type
            but not the old TGtkCombo !!! }
 
   PGtkComboBoxPrivate = ^TGtkComboBoxPrivate;
+  // The beginning of GtkComboBoxPrivate as of GTK 2.24. LCL needs button
+  // (the toggle button GTK creates for a combo box without an entry) and
+  // popup_widget/popup_window. (#42811)
   TGtkComboBoxPrivate = record
     model: PGtkTreeModel;
     col_column,
     row_column: gint;
     wrap_width: gint;
+    shadow_type: TGtkShadowType;
+    active: gint;
     active_row: PGtkTreeRowReference;
     tree_view: PGtkWidget;
     column: PGtkTreeViewColumn;
@@ -53,10 +58,9 @@ type
     button: PGtkwidget;
     box: PGtkWidget;
     arrow: PGtkWidget;
-    serarator: PGtkWidget;
+    separator: PGtkWidget;
     popup_widget: PGtkWidget;
     popup_window: PGtkWidget;
-    popup_frame: PGtkWidget;
     scrolled_window: PGtkwidget;
   end;
   
@@ -113,6 +117,7 @@ type
     class procedure SetCallbacks(const AWinControl: tWinControl; const AWidget: PGtkWidget; const AWidgetInfo: PWidgetInfo); virtual;
     class procedure SetSensitivity(AWinControl: TWinControl; AWidget: PGtkWidget);
   published
+    class procedure DefaultWndHandler(const AWinControl: TWinControl; var AMessage); override;
     class procedure GetPreferredSize(const AWinControl: TWinControl;
       var PreferredWidth, PreferredHeight: integer; WithThemeSpace: Boolean); override;
 
@@ -1693,6 +1698,11 @@ begin
   AEntry := PGtkObject(GetComboBoxEntry(PGtkWidget(ComboWidget)));
   APrivate := PGtkComboBoxPrivate(ComboWidget^.priv);
   AButton := PGtkObject(APrivate^.button);
+  // GTK parents the toggle button of a combo box without an entry directly to
+  // the combo box, not as bin child; GetWidgetInfo cannot find it. GTK recreates
+  // the button on appearance changes, so map it here while the button is known. (#42811)
+  if AButton <> nil then
+    SetMainWidget(AWidget, PGtkWidget(AButton));
   //DebugLn(['TGtk2WSCustomComboBox.SetCallbacks ',dbgsName(AWinControl),' AButton=',GetWidgetClassName(PGtkWidget(AButton)),' ComboWidget=',GetWidgetClassName(PGtkWidget(ComboWidget))]);
 
   // we have to remove the handler gtk sets up to get the mouse down messages
@@ -1803,6 +1813,21 @@ begin
   Value.data[0].v_int := longint(gTRUE);
 
   g_object_set_property(PGObject(AWidget), 'button-sensitivity', @Value);
+end;
+
+class procedure TGtk2WSCustomComboBox.DefaultWndHandler(const AWinControl: TWinControl; var AMessage);
+begin
+  // A combo box without an edit box handles the arrow keys itself; report
+  // DLGC_WANTARROWS, as the native Windows combo does, so that
+  // Application.DoArrowKey does not use them for focus navigation. (#42811)
+  with TLMessage(AMessage) do
+    if (Msg = LM_GETDLGCODE) and
+       (AWinControl is TCustomComboBox) and
+       not TCustomComboBox(AWinControl).Style.HasEditBox and
+       (Word(WParam) in [VK_LEFT, VK_RIGHT, VK_UP, VK_DOWN]) then
+      Result := Result or DLGC_WANTARROWS
+    else
+      inherited DefaultWndHandler(AWinControl, AMessage);
 end;
 
 class procedure TGtk2WSCustomComboBox.GetPreferredSize(
