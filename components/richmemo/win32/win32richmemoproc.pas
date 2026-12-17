@@ -228,6 +228,8 @@ type
                      
 var
   RichEditManager : TRichManagerClass = nil;
+  RichEditDllHandle: TLibHandle = 0;
+
 
 function InitRichEdit: Boolean;
 function GetRichEditClass: AnsiString;
@@ -284,23 +286,55 @@ begin
   Result := GlobalRichClass;
 end;  
  
+
+{
+  ToDo:
+  Possible vulnerability: see https://gitlab.com/freepascal.org/fpc/source/-/work_items/18185
+  Sysutils on Win32 has three calls to LoadLibrary, all of which only specify a system .DLL without a path.
+  Microsoft's recommendation is that programmers should always use a fully qualified path to explicitly link DLLs.
+  Without a path, the system will look first in the application's own directory. If a program comes with its own copy of shell32.dll,
+  that copy is loaded instead of the real thing.
+  One way to solve this is to use SetDLLDirectory to remove the current directory from the DLL search path, but that apparently would not work on OS's prior to XP.
+  A better way, working fine on my win98, is to get the system path from GetSystemDirectory, and use that when calling LoadLibrary.
+
+  (ATM no support for pre-XP anymore, so we may forget about the las line)
+}
 function InitRichEdit: Boolean;
 begin
   if GlobalRichClass = '' then begin
-    if LoadLibrary('Msftedit.dll') <> 0 then begin
+    RichEditDllHandle := LoadLibrary('Msftedit.dll');
+    if (RichEditDllHandle <> 0) then begin
       GlobalRichClass := 'RichEdit50W';
-    end else if LoadLibrary('RICHED20.DLL') <> 0 then begin
-      GlobalRichClass := 'RichEdit20W'
-    end else if LoadLibrary('RICHED32.DLL') <> 0 then begin
-      GlobalRichClass := 'RichEdit';
+    end else begin
+      RichEditDllHandle := LoadLibrary('RICHED20.DLL');
+      if (RichEditDllHandle <> 0) then begin
+        GlobalRichClass := 'RichEdit20W';
+      end else begin
+        RichEditDllHandle := LoadLibrary('RICHED32.DLL');
+        if (RichEditDllHandle <> 0) then
+        GlobalRichClass := 'RichEdit';
+      end;
     end;
-      
-    if not Assigned(RichEditManager) then 
+
+    if not Assigned(RichEditManager) then
       RichEditManager := TRichEditManager;
       
-    Result := GlobalRichClass <> '';
+    Result := RichEditDllHandle <> 0;
+    //writeln('InitRichEdit: RichEditDllHandle=',PtrUInt(RichEditDllHandle).ToHexString);
   end else
     Result:=true;
+end;
+
+procedure UnloadRichEditDll;
+//var
+//  Res: Boolean;
+begin
+  if (RichEditDllHandle <> 0) then
+  begin
+    //write('UnloadLibrary(',PtrUInt(RichEditDllHandle).ToHexString,')=');
+    {Res := }UnLoadLibrary(RichEditDllHandle);
+    //writeln(Res);
+  end;
 end;
 
 procedure CopyStringToCharArray(const s: String; var Chrs: array of Char; ChrsSize: integer);
@@ -1162,6 +1196,9 @@ end;
 initialization
   InsertImageFromFile := @WinInsertImageFromFile;
   RichEditManager := TRichEditManager;
+
+finalization
+  UnloadRichEditDLL;
 
 end.                                            
 
