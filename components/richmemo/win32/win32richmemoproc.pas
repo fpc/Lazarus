@@ -301,7 +301,8 @@ end;
 }
 function InitRichEdit: Boolean;
 begin
-  if GlobalRichClass = '' then begin
+  //if GlobalRichClass = '' then begin
+  if (RichEditDllHandle = 0) then begin
     RichEditDllHandle := LoadLibrary('Msftedit.dll');
     if (RichEditDllHandle <> 0) then begin
       GlobalRichClass := 'RichEdit50W';
