@@ -467,7 +467,7 @@ function RegisterCustomTrayIcon: Boolean; alias : 'WSRegisterCustomTrayIcon';
 begin
   // RegisterWSComponent(TCustomTrayIcon, TGtk2WSCustomTrayIcon);
   Result := True;
-  if Gtk3AppIndicatorInit then
+  if Gtk3AppIndicatorInit or Gtk3XAppStatusIconInit then
      RegisterWSComponent(TCustomTrayIcon, TGtk3WSTrayIcon)
   else
      Result := False;
