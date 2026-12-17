@@ -735,12 +735,13 @@ begin
   if ModalWindows=nil then ModalWindows:=TFPList.Create;
   ModalWindows.Add(GtkWindow);
   {$IFDEF HASX}
+  // GetDesktopWidget exists only in the KWin/awesome workaround
+  // (TGtk2WidgetSet.Create): there UpdateTransientWindows exits immediately;
+  // in the default mode it sets the transient parent of the modal form. (#42784)
   if Gtk2WidgetSet.GetDesktopWidget <> nil then
     gtk_window_set_transient_for(GtkWindow, PGtkWindow(Gtk2WidgetSet.GetDesktopWidget));
   {$ENDIF}
-  {$IFNDEF gtk_no_set_modal}
   gtk_window_set_modal(GtkWindow, true);
-  {$ENDIF}
 
   gtk_window_present(GtkWindow);
 

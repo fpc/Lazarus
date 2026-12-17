@@ -122,6 +122,136 @@ implementation
 
 { TGtk2WSCustomForm }
 
+// True if some non-modal form holds the grab it took when it was shown above a
+// modal one. The grabs of the modal forms may only be restored when no such
+// form holds the input. (#42784)
+function Gtk2NonModalGrabActive: Boolean;
+var
+  i: Integer;
+begin
+  Result := False;
+  if Screen <> nil then
+    for i := 0 to Screen.CustomFormCount - 1 do
+      if Screen.CustomForms[i].HandleAllocated and
+        (g_object_get_data(PGObject(Screen.CustomForms[i].Handle), 'lcl-nonmodal-grab') <> nil) then
+          Exit(True);
+end;
+
+// Suspend or restore the input grabs of the modal forms. A non-modal form
+// above a modal one must stay interactive; making it modal is wrong: the WM
+// blocks the real modal (issues #41867, #42783, #40863). (#42784)
+procedure Gtk2SuspendModalGrab(AEnable: Boolean);
+var
+  i: Integer;
+  W: PGtkWidget;
+  Found: Boolean;
+begin
+  if AEnable then
+  begin
+    // another non-modal form is still shown above a modal one, keep the modal
+    // grabs suspended for it (#42784)
+    if Gtk2NonModalGrabActive or (ModalWindows = nil) then
+      Exit;
+    for i := 0 to ModalWindows.Count - 1 do
+    begin
+      W := PGtkWidget(ModalWindows[i]);
+      if (W <> nil) and (g_object_get_data(PGObject(W), 'lcl-modal-grab-suspended') <> nil) then
+      begin
+        g_object_set_data(PGObject(W), 'lcl-modal-grab-suspended', nil);
+        gtk_grab_add(W);
+      end;
+    end;
+  end else
+  begin
+    if ModalWindows = nil then
+      Exit;
+    // remove the grabs topmost first, otherwise the topmost modal window keeps
+    // stealing the input meant for the non-modal form above it
+    while True do
+    begin
+      W := gtk_grab_get_current;
+      if W = nil then
+        Break;
+      Found := False;
+      for i := 0 to ModalWindows.Count - 1 do
+        if PGtkWidget(ModalWindows[i]) = W then
+        begin
+          Found := True;
+          Break;
+        end;
+      if not Found then
+        Break;
+      g_object_set_data(PGObject(W), 'lcl-modal-grab-suspended', Pointer(1));
+      gtk_grab_remove(W);
+    end;
+  end;
+end;
+
+// Moves the input grab to the activated form: a non-modal form above a modal
+// one holds the grab (see ShowHide) so windows below stay blocked; when the
+// modal form is activated, it gets the grab and the non-modal form releases it.
+procedure Gtk2UpdateNonModalGrab(AForm: TCustomForm);
+var
+  i: Integer;
+  F: TCustomForm;
+  W: PGtkWidget;
+begin
+  if (AForm = nil) or not AForm.HandleAllocated then
+    Exit;
+  if fsModal in AForm.FormState then
+  begin
+    // The modal form is activated: the forms which were shown above it must
+    // not keep the input, and the modal forms get their grabs back. (#42784)
+    if Screen <> nil then
+      for i := 0 to Screen.CustomFormCount - 1 do
+      begin
+        F := Screen.CustomForms[i];
+        if (F = AForm) or not F.HandleAllocated or
+           (g_object_get_data(PGObject(F.Handle), 'lcl-nonmodal-grab') = nil) then
+          Continue;
+        g_object_set_data(PGObject(F.Handle), 'lcl-nonmodal-grab', nil);
+        W := PGtkWidget(F.Handle);
+        if gtk_widget_has_grab(W) then
+          gtk_grab_remove(W);
+      end;
+    Gtk2SuspendModalGrab(True);
+  end
+  else if (g_object_get_data(PGObject(AForm.Handle), 'lcl_nonmodal_over_modal') <> nil) and
+          Gtk2WidgetSet.HasVisibleModalWindow then
+  begin
+    // A non-modal form above a modal one is activated: it takes the input,
+    // the grabs of the modal forms are suspended while it is the active form.
+    g_object_set_data(PGObject(AForm.Handle), 'lcl-nonmodal-grab', Pointer(1));
+    Gtk2SuspendModalGrab(False);
+    W := PGtkWidget(AForm.Handle);
+    if not gtk_widget_has_grab(W) then
+      gtk_grab_add(W);
+  end;
+end;
+
+// Forget the mark of every non-modal form which was shown above a modal one and
+// release the input grab it took. Called when no visible modal window is left,
+// otherwise those forms keep the whole application blocked (issue #23876)
+procedure Gtk2ReleaseNonModalGrabs;
+var
+  i: Integer;
+  F: TCustomForm;
+begin
+  if Screen = nil then
+    Exit;
+  for i := 0 to Screen.CustomFormCount - 1 do
+  begin
+    F := Screen.CustomForms[i];
+    if not F.HandleAllocated or
+      (g_object_get_data(PGObject(F.Handle), 'lcl-nonmodal-grab') = nil) then
+        Continue;
+    g_object_set_data(PGObject(F.Handle), 'lcl-nonmodal-grab', nil);
+    g_object_set_data(PGObject(F.Handle), 'lcl_nonmodal_over_modal', nil);
+    if gtk_widget_has_grab(PGtkWidget(F.Handle)) then
+      gtk_grab_remove(PGtkWidget(F.Handle));
+  end;
+end;
+
 function gtk2WSDelayedWindowStateChange(Data: Pointer): gboolean; cdecl;
 var
   AnForm: TCustomForm absolute data;
@@ -143,6 +273,9 @@ var
   Mess : TLMessage;
   WInfo: PWidgetInfo;
   X,Y: integer;
+  WindowWidget, TargetWidget: PGtkWidget;
+  TargetForm: TCustomForm;
+  i: Integer;
   {$IFDEF HASX}
   XDisplay: PDisplay;
   Window: TWindow;
@@ -153,6 +286,44 @@ var
 begin
   Result := CallBackDefaultReturn;
   case event^._type of
+    GDK_BUTTON_PRESS:
+      begin
+        // A non-modal form above a modal one holds the input grab, so GTK redirects
+        // clicks aimed at a control of the modal form below. If the click targeted
+        // another of our forms, hand the grab over and dispatch it unchanged. (#42784)
+        ACtl := TWinControl(Data);
+        if not (ACtl is TCustomForm) or
+          (g_object_get_data(PGObject(ACtl.Handle), 'lcl-nonmodal-grab') = nil) or
+          (event^.button.window = nil) then
+            Exit;
+        WindowWidget := nil;
+        gdk_window_get_user_data(event^.button.window, PGPointer(@WindowWidget));
+        if WindowWidget = nil then
+          Exit;
+        TargetWidget := gtk_widget_get_toplevel(WindowWidget);
+        if (TargetWidget = nil) or (TargetWidget = Widget) or not GTK_IS_WINDOW(TargetWidget) then
+          Exit;
+        TargetForm := nil;
+        if Screen <> nil then
+          for i := 0 to Screen.CustomFormCount - 1 do
+            if Screen.CustomForms[i].HandleAllocated
+            and (PGtkWidget(Screen.CustomForms[i].Handle) = TargetWidget) then
+            begin
+              TargetForm := Screen.CustomForms[i];
+              Break;
+            end;
+        if TargetForm = nil then
+          Exit;
+        // The main window below the modal form must stay blocked: only a
+        // modal form or another form shown above the modal one may take the
+        // input.
+        if not ((fsModal in TargetForm.FormState) or
+          (g_object_get_data(PGObject(TargetForm.Handle), 'lcl_nonmodal_over_modal') <> nil)) then
+            Exit;
+        Gtk2UpdateNonModalGrab(TargetForm);
+        gtk_propagate_event(WindowWidget, event);
+        Result := True;
+      end;
     GDK_CONFIGURE:
       begin
         {fixes multiple resize events. See comments on
@@ -319,14 +490,20 @@ begin
           end;
         end;
 
-        if GTK_IS_WINDOW(Widget) and
-          (g_object_get_data({%H-}PGObject(ACtl.Handle),'lcl_nonmodal_over_modal') <> nil) then
+        // A non-modal form above a modal one holds a grab of its own (ShowHide); the
+        // grab moves to the form that gets focus so the modal form below stays usable.
+        // The main window below the modal form never gets the grab and stays blocked. (#42784)
+        if GTK_IS_WINDOW(Widget) and (ACtl is TCustomForm) and (PGdkEventFocus(event)^._in <> 0) then
         begin
-          if PGdkEventFocus(event)^._in = 0 then
-            gtk_window_set_modal({%H-}PGtkWindow(ACtl.Handle), False)
-          else
-            gtk_window_set_modal({%H-}PGtkWindow(ACtl.Handle), True);
+          if (fsModal in TCustomForm(ACtl).FormState) or
+            (g_object_get_data({%H-}PGObject(ACtl.Handle),'lcl_nonmodal_over_modal') <> nil) then
+              Gtk2UpdateNonModalGrab(TCustomForm(ACtl));
         end;
+        // A popup above a modal form keeps its grab until it is hidden, it
+        // closes when the user clicks outside of it. The grab must not stay
+        // behind when the last modal form is closed.
+        if GTK_IS_WINDOW(Widget) and (ModalWindows <> nil) and not Gtk2WidgetSet.HasVisibleModalWindow then
+          Gtk2ReleaseNonModalGrabs;
       end;
   end;
 end;
@@ -729,26 +906,6 @@ begin
   SetFormShowInTaskbar(AForm,AValue);
 end;
 
-procedure Gtk2SuspendModalGrab(AEnable: Boolean);
-var
-  I: Integer;
-  W: PGtkWidget;
-begin
-  if ModalWindows = nil then
-    Exit;
-  for I := 0 to ModalWindows.Count - 1 do
-  begin
-    W := PGtkWidget(ModalWindows[I]);
-    if GTK_IS_WINDOW(W) then
-    begin
-      if AEnable then
-        gtk_grab_add(W)
-      else
-        gtk_grab_remove(W);
-    end;
-  end;
-end;
-
 class procedure TGtk2WSCustomForm.ShowHide(const AWinControl: TWinControl);
 var
   {$IFDEF HASX}
@@ -771,13 +928,16 @@ var
       not (fsModal in AForm.FormState) and
       (AForm.Parent = nil) and
       (AForm.FormStyle <> fsMDIChild) and
-      (ModalWindows <> nil) and (ModalWindows.Count > 0) and
-      not (AForm.FormStyle in fsAllStayOnTop) and
-      (AForm.BorderStyle in [bsDialog, bsSingle, bsSizeable]) and
-      (AForm.PopupParent = nil) and (AForm.PopupMode = pmNone) then
+      Gtk2WidgetSet.HasVisibleModalWindow and
+      // A form that cannot be focused is not interactive anyway, and making
+      // hint windows modal would steal input from the form they belong to. (#42784)
+      not (csNoFocus in AForm.ControlStyle) and
+      not (AForm is THintWindow) then
     begin
       AWindow := {%H-}PGtkWindow(AForm.Handle);
-      gtk_window_set_modal(AWindow, True);
+      // Do not call gtk_window_set_modal: a non-modal form above a modal one must
+      // stay interactive, so suspend the modal grabs instead and grab input for
+      // this form after it is mapped; the grab moves on activation (Gtk2FormEvent).
       // lcl_nonmodal_over_modal is needed to track nonmodal form
       // created and shown when we have active modal forms
       g_object_set_data(PGObject(AWindow),'lcl_nonmodal_over_modal', AForm);
@@ -810,29 +970,22 @@ begin
     GtkWindowShowModal(AForm, GtkWindow);
   end else
   begin
-    if ShowNonModalOverModal then begin
-      // issue #21459
-    end
-    else if not GTK_IS_WINDOW(GtkWindow) then begin
-      //
-    end
-    else if (AForm.FormStyle <> fsMDIChild) and AForm.HandleObjectShouldBeVisible
-      and (ModalWindows <> nil) and (ModalWindows.Count > 0)
-      and (AForm.PopupParent = nil) and (AForm.BorderStyle = bsNone)
-    then begin
-      // showing a non modal form with bsNone above a modal form
-      gtk_window_set_transient_for(GtkWindow, nil);
-      gtk_window_set_modal(GtkWindow, True);
-    end else begin
+    if not ShowNonModalOverModal and // issue #21459
+       GTK_IS_WINDOW(GtkWindow) then
+    begin
       // hiding/showing normal form
       // clear former mods, e.g. when a modal form becomes a normal form, see bug 23876
-      {$IFDEF HASX}
+      g_object_set_data(PGObject(GtkWindow), 'lcl_nonmodal_over_modal', nil);
+      // This form was shown above a modal one and held the input grab.
+      // Release it and give the input back to the modal forms.
+      if g_object_get_data(PGObject(GtkWindow), 'lcl-nonmodal-grab') <> nil then
+      begin
+        g_object_set_data(PGObject(GtkWindow), 'lcl-nonmodal-grab', nil);
+        gtk_grab_remove({%H-}PGtkWidget(GtkWindow));
+        Gtk2SuspendModalGrab(True);
+      end;
       gtk_window_set_modal(GtkWindow, False);
       gtk_window_set_transient_for(GtkWindow, nil); //untransient
-      {$ELSE}
-      gtk_window_set_transient_for(GtkWindow, nil); //untransient
-      gtk_window_set_modal(GtkWindow, False);
-      {$ENDIF}
     end;
 
     {$IFDEF HASX}
@@ -866,17 +1019,6 @@ begin
     {$ENDIF}
 
     Gtk2WidgetSet.SetVisible(AWinControl, AForm.HandleObjectShouldBeVisible);
-
-    if (AForm.BorderStyle = bsNone) and not (csNoFocus in AForm.ControlStyle) then
-    begin
-      if AForm.HandleObjectShouldBeVisible then
-      begin
-        if (ModalWindows <> nil) and (ModalWindows.Count > 0) then
-          Gtk2SuspendModalGrab(False);
-      end
-      else
-        Gtk2SuspendModalGrab(True);
-    end;
   end;
 
   if not (csDesigning in AForm.ComponentState) and
@@ -910,6 +1052,30 @@ begin
     AForm.HandleObjectShouldBeVisible and (AForm.WindowState = wsFullScreen) then
       gtk_window_fullscreen(GtkWindow);
 
+  // The modal grabs are suspended and this form grabs input for itself after
+  // the show: showing the window makes GTK reapply the grab of the modal window
+  // it was shown from, so removing the grab before the show would be undone. (#42784)
+  if not (csDesigning in AForm.ComponentState) then
+  begin
+    if AForm.HandleObjectShouldBeVisible then
+    begin
+      // A non-modal form above a modal one stays a normal window for the WM and
+      // grabs input for itself while focused; the grab moves on activation
+      // (Gtk2FormEvent), a popup keeps it until hidden so outside clicks close it.
+      if (g_object_get_data(PGObject(AForm.Handle), 'lcl_nonmodal_over_modal') <> nil)
+      and Gtk2WidgetSet.HasVisibleModalWindow
+      and (g_object_get_data(PGObject(AForm.Handle), 'lcl-nonmodal-grab') = nil) then
+      begin
+        g_object_set_data(PGObject(AForm.Handle), 'lcl-nonmodal-grab', Pointer(1));
+        Gtk2SuspendModalGrab(False);
+        gtk_grab_add({%H-}PGtkWidget(AForm.Handle));
+      end;
+    end
+    // The last visible modal window is going away: a popup which was shown
+    // above it must not keep the application blocked.
+    else if not Gtk2WidgetSet.HasVisibleModalWindow then
+      Gtk2ReleaseNonModalGrabs;
+  end;
 
   InvalidateLastWFPResult(AWinControl, AWinControl.BoundsRect);
 end;

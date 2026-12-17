@@ -311,6 +311,7 @@ type
     {$I gtk2winapih.inc}
     {$I gtk2lclintfh.inc}
   public
+    function HasVisibleModalWindow: Boolean;
     {$IFDEF HASX}
     function CreateDummyWidgetFrame(const ALeft, ATop, AWidth,
       AHeight: integer): boolean;
