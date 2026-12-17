@@ -330,6 +330,27 @@ begin
         http://bugs.freepascal.org/view.php?id=17015}
         ACtl := TWinControl(Data);
         GetWidgetRelativePosition({%H-}PGtkWidget(ACtl.Handle), X, Y);
+        // On Wayland a WM move may keep the size allocation, which
+        // SendSizeNotificationToLCL misses; close separate toplevel drop-downs
+        // on a real move (the configure event on showing a popup matches). (#42800)
+        {$IFDEF HASX}
+        if Gtk2WidgetSet.IsWayland and ((X <> ACtl.Left) or (Y <> ACtl.Top)) and
+          (ACtl is TCustomForm) and not (ACtl is THintWindow) then
+        begin
+          if Gtk2WidgetSet.ComboPopupWidget <> nil then
+            gtk_combo_box_popdown(PGtkComboBox(Gtk2WidgetSet.ComboPopupWidget));
+          if (Gtk2WidgetSet.MenuWidget <> nil) and GTK_IS_MENU(Gtk2WidgetSet.MenuWidget) then
+          begin
+            WInfo := GetWidgetInfo(Gtk2WidgetSet.MenuWidget);
+            // do not close a menu that belongs to another form
+            if (WInfo = nil) or (not (WInfo^.LCLObject is TComponent)) or
+              (TComponent(WInfo^.LCLObject).Owner = TComponent(ACtl)) then
+                // gtk_menu_popdown hides the menu but does not emit
+                // "deactivate", so the LCL popup loop would keep running.
+                gtk_menu_shell_deactivate(PGtkMenuShell(Gtk2WidgetSet.MenuWidget));
+          end;
+        end;
+        {$ENDIF}
         Result := (event^.configure.send_event = 1) and
           not ((X <> ACtl.Left) or (Y <> ACtl.Top));
 

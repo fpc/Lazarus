@@ -80,7 +80,8 @@ type
     FIsLibraryInstance: Boolean;
     FGtkTerminated: Boolean;
     FMultiThreadingEnabled: boolean;
-    FocusTimer: cardinal;
+    FAppFocusTimer: cardinal;
+    FPopupFocusTimer: cardinal;
     FLastFocusIn: PGtkWidget;
     FLastFocusOut: PGtkWidget;
     StayOnTopList: TMap;
@@ -273,9 +274,11 @@ type
     FWSFrameRect: TRect;
     {$ENDIF}
     FMenuWidget: PGtkWidget;
+    FComboPopupWidget: PGtkWidget;
     procedure Gtk2Create;
     procedure Gtk2Destroy;
     procedure SetMenuWidget(const AValue: PGtkWidget);
+    procedure SetComboPopupWidget(const AValue: PGtkWidget);
 
   protected
     function GetAppHandle: TLCLHandle; override;
@@ -330,6 +333,8 @@ type
     {$ENDIF}
     procedure StartAppFocusTimer;
     procedure StopAppFocusTimer;
+    procedure StartPopupFocusTimer;
+    procedure StopPopupFocusTimer;
     property AppActive: Boolean read GetAppActive write SetAppActive;
     property IsLibraryInstance: Boolean read FIsLibraryInstance;
     property GtkIsTerminated: Boolean read FGtkTerminated;
@@ -338,6 +343,7 @@ type
     property MultiThreadingEnabled: boolean read FMultiThreadingEnabled;
     property KeyStateList: TFPList read FKeyStateList_;
     property MenuWidget: PGtkWidget read FMenuWidget write SetMenuWidget;
+    property ComboPopupWidget: PGtkWidget read FComboPopupWidget write SetComboPopupWidget;
   end;
 
   {$I gtk2listslh.inc}

@@ -1637,9 +1637,14 @@ begin
     g_value_init(@AValue, G_TYPE_BOOLEAN); // initialize for boolean
     g_object_get_property(AObject, pspec^.name, @AValue); // get property value
     if AValue.data[0].v_int = 0 then // if 0 = False then it is close up
+    begin
+      if Gtk2WidgetSet.ComboPopupWidget = PGtkWidget(WidgetInfo^.CoreWidget) then
+        Gtk2WidgetSet.ComboPopupWidget := nil;
       gtk_timeout_add(0,@GtkPopupCloseUp, WidgetInfo)
+    end
     else // in other case it is drop down
     begin
+      Gtk2WidgetSet.ComboPopupWidget := PGtkWidget(WidgetInfo^.CoreWidget);
       ComboBox:=WidgetInfo^.LCLObject as TCustomComboBox;
       ComboBox.IntfGetItems;
       LCLSendDropDownMsg(ComboBox);

@@ -1987,8 +1987,34 @@ end;
 
 procedure TGtk2WidgetSet.SetMenuWidget(const AValue: PGtkWidget);
 begin
-  if FMenuWidget=AValue then Exit;
-  FMenuWidget:=AValue;
+  if FMenuWidget = AValue then
+    Exit;
+  FMenuWidget := AValue;
+  {$IFDEF HASX}
+  if IsWayland then
+  begin
+    if (FMenuWidget = nil) and (FComboPopupWidget = nil) then
+      StopPopupFocusTimer
+    else
+      StartPopupFocusTimer;
+  end;
+  {$ENDIF}
+end;
+
+procedure TGtk2WidgetSet.SetComboPopupWidget(const AValue: PGtkWidget);
+begin
+  if FComboPopupWidget = AValue then
+    Exit;
+  FComboPopupWidget := AValue;
+  {$IFDEF HASX}
+  if IsWayland then
+  begin
+    if (FMenuWidget = nil) and (FComboPopupWidget = nil) then
+      StopPopupFocusTimer
+    else
+      StartPopupFocusTimer;
+  end;
+  {$ENDIF}
 end;
 
 {$ifdef Unix}
@@ -2911,10 +2937,126 @@ begin
       AppRestoreStayOnTopFlags(False);
     end else
     begin
+      // An open drop-down is a separate toplevel window. GTK does not close
+      // it when the application loses focus on Wayland/XWayland, so it stays
+      // above the window the user switched to. (#42800)
+      {$IFDEF HASX}
+      if IsWayland then
+      begin
+        if FComboPopupWidget <> nil then
+          gtk_combo_box_popdown(PGtkComboBox(FComboPopupWidget));
+        if (FMenuWidget <> nil) and GTK_IS_MENU(FMenuWidget) then
+          // gtk_menu_popdown hides the menu but does not emit "deactivate",
+          // so the LCL popup loop would keep running.
+          gtk_menu_shell_deactivate(PGtkMenuShell(FMenuWidget));
+      end;
+      {$ENDIF}
       Application.IntfAppDeactivate;
       AppRemoveStayOnTopFlags(False);
     end;
   end;
+end;
+
+{$IFDEF HASX}
+function gtkXWindowPid(AWindow: TWindow): PtrInt;
+var
+  AType: TAtom;
+  AFormat: gint;
+  NItems, BytesAfter: gulong;
+  Prop: pclong;
+  Atom: TAtom;
+  Res: cint;
+begin
+  Result := 0;
+  if (gdk_display = nil) or (AWindow = 0) then
+    Exit;
+  Atom := XInternAtom(gdk_display, '_NET_WM_PID', True);
+  if Atom = 0 then
+    Exit;
+  Prop := nil;
+  Res := XGetWindowProperty(gdk_display, AWindow, Atom, 0, 1, False,
+    XA_CARDINAL, @AType, @AFormat, @NItems, @BytesAfter, gpointer(@Prop));
+  if (Res = Success) and (Prop <> nil) then
+  begin
+    if (AType = XA_CARDINAL) and (AFormat = 32) and (NItems >= 1) then
+      Result := PtrInt(Prop^);
+    XFree(Prop);
+  end;
+end;
+
+// Window that the window manager considers active. Unlike the X input focus it
+// stays on the application while one of its popup windows holds a grab. (#42800)
+function gtkNetActiveWindow: TWindow;
+var
+  AType: TAtom;
+  AFormat: gint;
+  NItems, BytesAfter: gulong;
+  Prop: pclong;
+  Atom: TAtom;
+  Res: cint;
+  Root: TWindow;
+begin
+  Result := 0;
+  if gdk_display = nil then
+    Exit;
+  Root := XDefaultRootWindow(gdk_display);
+  Atom := XInternAtom(gdk_display, '_NET_ACTIVE_WINDOW', True);
+  if Atom = 0 then
+    Exit;
+  Prop := nil;
+  Res := XGetWindowProperty(gdk_display, Root, Atom, 0, 1, False, XA_WINDOW,
+    @AType, @AFormat, @NItems, @BytesAfter, gpointer(@Prop));
+  if (Res = Success) and (Prop <> nil) then
+  begin
+    if (AType = XA_WINDOW) and (AFormat = 32) and (NItems >= 1) then
+      Result := TWindow(PtrUInt(Prop^));
+    XFree(Prop);
+  end;
+end;
+
+// True when the X input focus belongs to this process. GTK sets _NET_WM_PID on
+// its toplevels, including combo box and menu popup windows. (#42800)
+function gtkFocusIsInApp: Boolean;
+var
+  W: TWindow;
+  Revert: cint;
+  MyPid: PtrInt;
+  ActivePid: PtrInt;
+begin
+  Result := True;
+  if gdk_display = nil then
+    Exit;
+  MyPid := PtrInt(fpGetPid);
+  W := 0;
+  XGetInputFocus(gdk_display, @W, @Revert);
+  Result := (W = 1) or (gtkXWindowPid(W) = MyPid); // 1 = PointerRoot
+  if not Result then
+  begin
+    // With an open drop-down the WM keeps the application active while the
+    // popup owns the input focus (and popups may have no _NET_WM_PID).
+    ActivePid := gtkXWindowPid(gtkNetActiveWindow);
+    Result := ActivePid = MyPid;
+  end;
+end;
+{$ENDIF}
+
+// While a drop-down is open and another application gets the focus, close it.
+// SetAppActive also does this, but when a menu is open LastFocusIn points to the
+// menu widget, so the app focus timer does not deactivate the application.
+function gtkPopupFocusTimer(Data: gPointer): gBoolean; cdecl;
+var
+  WS: TGtk2WidgetSet;
+begin
+  Result := True; // keep polling while the drop-down is open
+  WS := TGtk2WidgetSet(WidgetSet);
+  if {$IFDEF HASX} gtkFocusIsInApp or {$ENDIF}
+    ((WS.ComboPopupWidget = nil) and (WS.MenuWidget = nil)) then
+      Exit;
+  if WS.ComboPopupWidget <> nil then
+    gtk_combo_box_popdown(PGtkComboBox(WS.ComboPopupWidget));
+  if (WS.MenuWidget <> nil) and GTK_IS_MENU(WS.MenuWidget) then
+    gtk_menu_shell_deactivate(PGtkMenuShell(WS.MenuWidget));
+  WS.AppActive := False;
 end;
 
 function gtkAppFocusTimer({%H-}Data: gPointer):gBoolean; cdecl;
@@ -2929,16 +3071,32 @@ end;
 procedure TGtk2WidgetSet.StartAppFocusTimer;
 begin
   FLastFocusIn := nil;
-  if FocusTimer <> 0 then
-    gtk_timeout_remove(TGtk2WidgetSet(WidgetSet).FocusTimer);
-  FocusTimer := gtk_timeout_add(50, TGtkFunction(@gtkAppFocusTimer), nil);
+  if FAppFocusTimer <> 0 then
+    gtk_timeout_remove(FAppFocusTimer);
+  FAppFocusTimer := gtk_timeout_add(50, TGtkFunction(@gtkAppFocusTimer), nil);
 end;
 
 procedure TGtk2WidgetSet.StopAppFocusTimer;
 begin
-  if FocusTimer = 0 then exit;
-  gtk_timeout_remove(FocusTimer);
-  FocusTimer := 0;
+  if FAppFocusTimer = 0 then
+    Exit;
+  gtk_timeout_remove(FAppFocusTimer);
+  FAppFocusTimer := 0;
+end;
+
+procedure TGtk2WidgetSet.StartPopupFocusTimer;
+begin
+  if FPopupFocusTimer <> 0 then
+    gtk_timeout_remove(FPopupFocusTimer);
+  FPopupFocusTimer := gtk_timeout_add(150, TGtkFunction(@gtkPopupFocusTimer), nil);
+end;
+
+procedure TGtk2WidgetSet.StopPopupFocusTimer;
+begin
+  if FPopupFocusTimer = 0 then
+    Exit;
+  gtk_timeout_remove(FPopupFocusTimer);
+  FPopupFocusTimer := 0;
 end;
 
 procedure TGtk2WidgetSet.InitStockItems;
