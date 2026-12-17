@@ -142,7 +142,7 @@ type
     FDragGrabBrokenHandlerID: gulong;
     FLCLCaptureWidget: PGtkWidget;
     function IsWayland: boolean;
-    function IsKDEPlasmaWaylandSession: boolean;
+    function IsKDEPlasma5WaylandSession: boolean;
     function GetWMName: string;
     function IsMarcoWM: boolean;
     function IsKWinWM: boolean;

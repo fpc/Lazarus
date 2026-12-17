@@ -613,10 +613,9 @@ begin
         {$ENDIF}
         AWinControl.SetBounds(AWinControl.Left, AWinControl.Top, i, SavedH);
         //lcl-form-last-w/h is cleared by WindowSizeAllocate on the first WSA
-        //after show. KDE Plasma Wayland needs it kept armed as kwin-override
+        //after show. KDE Plasma 5 Wayland needs it kept armed as kwin-override
         //protect target. We add a 100ms time bound for that.
-        //TODO: heavy test with 50ms timeout.
-        if Gtk3WidgetSet.IsKDEPlasmaWaylandSession then
+        if Gtk3WidgetSet.IsKDEPlasma5WaylandSession then
           g_object_set_data(PGObject(AGtk3Widget.Widget), 'lcl-kwin-protect-until',
             Pointer(PtrUInt(GetTickCount64 + 100)));
       end;
