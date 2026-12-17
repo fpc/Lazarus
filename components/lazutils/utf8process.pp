@@ -82,20 +82,14 @@ function GetSystemThreadCount: integer;
 var
   SystemInfo: SYSTEM_INFO;
   {$IFnDEF WinCE}
-  i: Integer;
   ProcessAffinityMask, SystemAffinityMask: DWORD_PTR;
-  Mask: DWORD;
   {$ENDIF}
 begin
   {$IFnDEF WinCE}
   if GetProcessAffinityMask(GetCurrentProcess, ProcessAffinityMask{%H-}, SystemAffinityMask{%H-})
   then begin
-    Result := 0;
-    for i := 0 to 31 do begin
-      Mask := DWord(1) shl i;
-      if (ProcessAffinityMask and Mask)<>0 then
-        inc(Result);
-    end;
+    // the mask has 64 bits on Win64
+    Result := PopCnt(ProcessAffinityMask);
     exit;
   end;
   {$ENDIF}
@@ -108,15 +102,17 @@ end;
     t = sysconf(_SC_NPROC_ONLN);
   end;
 {$ELSEIF defined(freebsd) or defined(darwin)}
+type
+  PSysCtl = {$IF FPC_FULLVERSION>=30200}pcint{$ELSE}pchar{$ENDIF};
 var
   mib: array[0..1] of cint;
-  len: cint;
+  len: csize_t; // size_t, not cint: see issue #36325
   t: cint;
 begin
   mib[0] := CTL_HW;
   mib[1] := HW_NCPU;
   len := sizeof(t);
-  fpsysctl(@mib, 2, @t, @len, Nil, 0);
+  fpsysctl(PSysCtl(@mib), 2, @t, @len, Nil, 0);
   Result:=t;
 end;
 {$ELSEIF defined(linux)}
