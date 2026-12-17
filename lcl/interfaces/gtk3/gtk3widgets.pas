@@ -14539,6 +14539,8 @@ var
   AValue: TGValue;
   ComboBox: TCustomComboBox;
   APopup: PGtkWidget;
+  AHintHidden: Boolean;
+  i: Integer;
 begin
   if pspec^.name = 'popup-shown' then
   begin
@@ -14557,12 +14559,25 @@ begin
       if TGtk3ComboBox(AData).FDropDownRePopup then
       begin
         TGtk3ComboBox(AData).FDropDownRePopup := False;
-        exit;
+        Exit;
       end;
       TGtk3ComboBox(AData).FDropDownModelChanged := False;
       ComboBox.IntfGetItems;
       LCLSendDropDownMsg(ComboBox);
-      if TGtk3ComboBox(AData).FDropDownModelChanged then
+      // On Wayland a visible hint is an xdg_popup, and GDK refuses to map the
+      // drop-down list while it is mapped ("Tried to map a popup with a non-top
+      // most parent"). Hide the hint and ask GTK to pop up the list again. (#42815)
+      AHintHidden := False;
+      if Gtk3WidgetSet.IsWayland and Assigned(Screen) then
+        for i := Screen.CustomFormCount - 1 downto 0 do
+          if Screen.CustomForms[i].Visible and (Screen.CustomForms[i] is THintWindow) then
+          begin
+            AHintHidden := True;
+            Break;
+          end;
+      if AHintHidden and Assigned(Application) then
+        Application.CancelHint;
+      if TGtk3ComboBox(AData).FDropDownModelChanged or AHintHidden then
       begin
         APopup := PGtkComboBoxPrivate(PGtkComboBox(AObject)^.priv3)^.popup_widget;
         if Gtk3IsMenu(PGObject(APopup)) then
