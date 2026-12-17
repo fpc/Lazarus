@@ -4333,11 +4333,16 @@ var
 begin
   Widget:=gtk_grab_get_current;
   // for the LCL a modal window is not capturing
-  if Widget<>nil then begin
-    if GtkWidgetIsA(Widget,GTK_TYPE_WINDOW) then begin
+  if Widget<>nil then
+  begin
+    if GtkWidgetIsA(Widget,GTK_TYPE_WINDOW) then
+    begin
       AWindow:=PGtkWindow(Widget);
       IsModal:=gtk_window_get_modal(AWindow);
-      if IsModal then
+      // A non-modal form shown above a modal one holds a grab of its own (ShowHide);
+      // it is not an LCL capture: SetCapture would remove it on the first click and
+      // make the windows below the modal form interactive again. (#42784)
+      if IsModal or (g_object_get_data(PGObject(AWindow), 'lcl-nonmodal-grab') <> nil) then
         Widget:=nil;
     end;
   end;
@@ -8582,7 +8587,11 @@ begin
     if (NewTopLevelObject is TCustomForm) then
     begin
       NewForm := TCustomForm(NewTopLevelObject);
-      if Screen.GetCurrentModalFormZIndex > Screen.CustomFormZIndex(NewForm) then
+      // A non modal form shown above a modal form is marked, see
+      // TGtk2WSCustomForm.ShowHide: it is interactive, so focus must not be
+      // forbidden by the modal form below it (issue #40863: Tab in such a form). (#42784)
+      if (Screen.GetCurrentModalFormZIndex > Screen.CustomFormZIndex(NewForm)) and
+        (g_object_get_data({%H-}PGObject(NewForm.Handle), 'lcl_nonmodal_over_modal') = nil) then
       begin
         // there is a modal form above -> focus forbidden
         {$IfDef VerboseFocus}
@@ -8629,7 +8638,11 @@ begin
     // grab the focus to the parent window
     NewTopLevelWidget := gtk_widget_get_toplevel(NewFocusWidget);
     NewTopLevelObject := GetNearestLCLObject(NewTopLevelWidget);
-    if (Screen<>nil) and (Screen.GetCurrentModalForm<>nil) and (NewTopLevelObject <>Screen.GetCurrentModalForm) then
+    if (Screen <> nil) and (Screen.GetCurrentModalForm <> nil) and
+      (NewTopLevelObject <> Screen.GetCurrentModalForm) and
+      (not (NewTopLevelObject is TCustomForm) or
+       (g_object_get_data({%H-}PGObject(TCustomForm(NewTopLevelObject).Handle),
+         'lcl_nonmodal_over_modal') = nil)) then
     begin
       {$IFDEF VerboseFocus}
       DebugLn('There is a modal form -> not grabbing');

@@ -2314,7 +2314,13 @@ begin
         if (ATransientWindow^.Component<>nil)
         and GTK_WIDGET_VISIBLE(PgtkWidget(ATransientWindow^.GtkWindow)) then
         begin
-          if ParentTransientWindow<>nil then begin
+          // A non-modal form above a modal one is an independent window: no
+          // transient relationship, or some WMs keep it always above its parent
+          // and the activated window cannot be raised. (#42784)
+          if g_object_get_data(PGObject(ATransientWindow^.GtkWindow), 'lcl_nonmodal_over_modal') <>nil then
+            Continue;
+          if ParentTransientWindow<>nil then
+          begin
             {$IFDEF VerboseTransient}
             DebugLn(['Define TRANSIENT ',
             ' Parent=',
@@ -2381,14 +2387,29 @@ begin
   end;
 end;
 
+// True if at least one modal window is still visible. The list can briefly
+// contain a hidden window: UntransientWindow hides and updates before removing
+// it, and GtkWindowShowModal adds the window before it is presented. (#42784)
+function TGtk2WidgetSet.HasVisibleModalWindow: Boolean;
+var
+  i: Integer;
+begin
+  Result := False;
+  if ModalWindows <> nil then
+    for i := 0 to ModalWindows.Count - 1 do
+      if (ModalWindows[i] <> nil) and GTK_WIDGET_VISIBLE(PGtkWidget(ModalWindows[i])) then
+        Exit(True);
+end;
+
 {------------------------------------------------------------------------------
   procedure TGtk2WidgetSet.UntransientWindow(GtkWindow: PGtkWindow);
  ------------------------------------------------------------------------------}
 procedure TGtk2WidgetSet.UntransientWindow(GtkWindow: PGtkWindow);
-{$IFDEF VerboseTransient}
 var
+{$IFDEF VerboseTransient}
   LCLObject: TObject;
 {$ENDIF}
+  i: Integer;
 begin
   {$IFDEF VerboseTransient}
   DbgOut('TGtk2WidgetSet.UntransientWindow ',DbgS(GtkWindow));
@@ -2404,10 +2425,23 @@ begin
     gtk_widget_hide(PgtkWidget(GtkWindow));
   UpdateTransientWindows;
   // remove it from the modal window list
-  if ModalWindows<>nil then begin
-    ModalWindows.Remove(GtkWindow);
-    if ModalWindows.Count=0 then FreeAndNil(ModalWindows);
-  end;
+  if ModalWindows = nil then
+    Exit;
+  ModalWindows.Remove(GtkWindow);
+  if ModalWindows.Count = 0 then
+    FreeAndNil(ModalWindows);
+  // If no modal window is visible, release the input grabs taken by non-modal
+  // forms shown above a modal one (TGtk2WSCustomForm.ShowHide); otherwise they
+  // block the rest of the application forever (issue #23876). (#42784)
+  if not HasVisibleModalWindow and (Screen <> nil) then
+    for i := 0 to Screen.CustomFormCount-1 do
+      if Screen.CustomForms[i].HandleAllocated and
+        (g_object_get_data(PGObject(Screen.CustomForms[i].Handle), 'lcl-nonmodal-grab') <> nil) then
+      begin
+        g_object_set_data(PGObject(Screen.CustomForms[i].Handle), 'lcl_nonmodal_over_modal', nil);
+        g_object_set_data(PGObject(Screen.CustomForms[i].Handle), 'lcl-nonmodal-grab', nil);
+        gtk_grab_remove(PGtkWidget(Screen.CustomForms[i].Handle));
+      end;
 end;
 
 {------------------------------------------------------------------------------
