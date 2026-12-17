@@ -588,6 +588,7 @@ type
     constructor Create(const AMenu: TMenu; AMenuBar: PGtkMenuBar); virtual; overload;
     procedure Insert(AMenuShell: PGtkMenuShell; APosition: Integer);
     procedure InitializeWidget; override;
+    procedure DestroyWidget; override;
   end;
 
   { TGtk3MenuBar }
@@ -10529,11 +10530,25 @@ end;
 procedure TGtk3MenuShell.InitializeWidget;
 begin
   if FOwnWidget then
+  begin
     FWidget := CreateWidget(FParams);
+    g_object_ref_sink(PGObject(FWidget));
+  end;
 
   LCLIntf.SetProp(HWND(Self),'lclwidget',Self);
 end;
 
+procedure TGtk3MenuShell.DestroyWidget;
+var
+  AOwned: PGtkWidget;
+begin
+  AOwned := nil;
+  if FOwnWidget then
+    AOwned := FWidget;
+  inherited DestroyWidget;
+  if AOwned <> nil then
+    g_object_unref(PGObject(AOwned));
+end;
 
 { TGtk3MenuBar }
 
