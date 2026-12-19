@@ -1377,6 +1377,22 @@ var
   AGrabWidget: PGtkWidget;
   ATransient: PGtkWindow;
 
+  function HintOwnerToplevel: PGtkWindow;
+  var
+    AForm: TCustomForm;
+    AHintControl: TControl;
+  begin
+    Result := nil;
+    AHintControl := THintWindow(AWinControl).HintControl;
+    if AHintControl = nil then
+      Exit;
+    AForm := GetParentForm(AHintControl);
+    if (AForm = nil) or (not AForm.HandleAllocated) then
+      Exit;
+    if Gtk3IsGtkWindow(PGtkWindow(TGtk3Widget(AForm.Handle).Widget)) then
+      Result := PGtkWindow(TGtk3Widget(AForm.Handle).Widget);
+  end;
+
   function NonPopupToplevel(AWin: PGtkWindow): PGtkWindow;
   begin
     Result := AWin;
@@ -1414,13 +1430,30 @@ begin
     AWidget := TGtk3HintWindow(AWinControl.Handle).Widget;
     if GTK3WidgetSet.IsWayland then // ref.to #42033, X11 not need this (it lead to incorrect positioning)
     begin
-      ATransient := nil;
+      // A hint is positioned in the coordinates of the window whose control it
+      // belongs to, not the active window (which may differ, e.g. a hint in a
+      // non-modal window while a modal window is active). (#42816)
+      ATransient := NonPopupToplevel(HintOwnerToplevel);
       AGrabWidget := gtk_grab_get_current;
-      if (AGrabWidget <> nil) and AGrabWidget^.get_toplevel^.is_toplevel then
-        ATransient := NonPopupToplevel(PGtkWindow(AGrabWidget^.get_toplevel));
       if ATransient = nil then
-        ATransient := NonPopupToplevel(GetActiveGtkWindow);
+      begin
+        if (AGrabWidget <> nil) and AGrabWidget^.get_toplevel^.is_toplevel then
+          ATransient := NonPopupToplevel(PGtkWindow(AGrabWidget^.get_toplevel));
+        if ATransient = nil then
+          ATransient := NonPopupToplevel(GetActiveGtkWindow);
+      end;
       PGtkWindow(AWidget)^.set_transient_for(ATransient);
+
+      // GDK maps a temp window without a grab as wl_subsurface, clipped to its
+      // parent; a popup type makes it an xdg_popup instead (issue #42541), even
+      // for an inactive owner whose hint stays visible.
+      if PGtkWindow(AWidget)^.get_window_type = GTK_WINDOW_POPUP then
+      begin
+        if ATransient <> nil then
+          gtk_window_set_type_hint(PGtkWindow(AWidget), GDK_WINDOW_TYPE_HINT_POPUP_MENU)
+        else
+          gtk_window_set_type_hint(PGtkWindow(AWidget), GDK_WINDOW_TYPE_HINT_TOOLTIP);
+      end;
 
       // issue #42541
       if g_object_get_data(PGObject(AWidget), 'lcl_hint_move_to_rect') = nil then
