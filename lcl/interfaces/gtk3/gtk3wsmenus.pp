@@ -616,7 +616,7 @@ begin
     end;
     if Application.Terminated then break;
     if not ThisMenu^.get_visible then break;
-    Application.Idle(False);
+    Application.Idle(True);
   end;
 
   if not (ALeftDown or ARightDown or AMiddleDown) then
