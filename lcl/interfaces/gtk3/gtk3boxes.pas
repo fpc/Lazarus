@@ -453,6 +453,8 @@ end;
 procedure TGtk3DialogFactory.run;
 var
   Title: string;
+  ATransient: PGtkWindow;
+  AGdkWindow: PGdkWindow;
 begin
   if not Assigned(Dialog) then exit;
 
@@ -468,7 +470,15 @@ begin
       idDialogConfirm : Title := rsMtConfirmation;
     end;
   end;
-  gtk_window_set_keep_above(PGtkWindow(Dialog), True);
+  { Keep the dialog above its owner only when the owner is above as well
+    (fsStayOnTop). Otherwise the dialog would get a higher WM layer than its
+    owner, and X11/xfwm4 would stop raising it together with the owner. }
+  ATransient := PGtkWindow(Dialog)^.get_transient_for;
+  AGdkWindow := nil;
+  if Assigned(ATransient) then
+    AGdkWindow := PGtkWidget(ATransient)^.get_window;
+  if (AGdkWindow = nil) or (GDK_WINDOW_STATE_ABOVE in gdk_window_get_state(AGdkWindow)) then
+    gtk_window_set_keep_above(PGtkWindow(Dialog), True);
   gtk_window_set_title(PGtkWindow(Dialog), PGChar(Title));
   repeat
   until (gtk_dialog_run(Dialog) <> Ord(GTK_RESPONSE_DELETE_EVENT)) or (DialogResult <> 0);
