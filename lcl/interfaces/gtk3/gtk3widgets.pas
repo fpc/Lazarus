@@ -16256,11 +16256,11 @@ begin
     end;
   end;
 
-  //Drop ShowHide save data on first WSA after show. KDE Plasma Wayland uses it
+  //Drop ShowHide save data on first WSA after show. KDE Plasma 5 Wayland uses it
   //below as kwin-override protect target (cleared after absorb/timeout).On
   //other compositors it's just stale.
   if Gtk3IsGtkWindow(AWidget) and
-     not Gtk3WidgetSet.IsKDEPlasmaWaylandSession and
+     not Gtk3WidgetSet.IsKDEPlasma5WaylandSession and
      (AGdkRect^.width > 1) and (AGdkRect^.height > 1) and
      (g_object_get_data(PGObject(AWidget), 'lcl-form-last-w') <> nil) then
   begin
@@ -16268,9 +16268,9 @@ begin
     g_object_set_data(PGObject(AWidget), 'lcl-form-last-h', nil);
   end;
 
-  //KDE Plasma Wayland: kwin overrides our resize() with its remembered geometry
+  //KDE Plasma 5 Wayland: kwin overrides our resize() with its remembered geometry
   //on every show after hide.
-  if Gtk3WidgetSet.IsKDEPlasmaWaylandSession and Gtk3IsGtkWindow(AWidget) and
+  if Gtk3WidgetSet.IsKDEPlasma5WaylandSession and Gtk3IsGtkWindow(AWidget) and
      Assigned(ACtl.LCLObject) and AWidget^.get_mapped and
      (g_object_get_data(PGObject(AWidget), 'lcl-form-last-w') <> nil) then
   begin

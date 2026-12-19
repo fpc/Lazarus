@@ -194,17 +194,12 @@ begin
   Result := FIsWayland;
 end;
 
-function TGtk3WidgetSet.IsKDEPlasmaWaylandSession: boolean;
-var
-  s: string;
+function TGtk3WidgetSet.IsKDEPlasma5WaylandSession: boolean;
 begin
-  //NOTE: this is hack for Qt5 KDE Plasma wayland, so might
-  //be unnecessary with KDE Plasma 6.
-  Result := False;
-  if not FIsWayland then
-    exit;
-  s := SysUtils.GetEnvironmentVariable('XDG_CURRENT_DESKTOP');
-  Result := SameText(s, 'KDE') or SameText(s, 'PLASMA') or SameText(s, 'KDE-Plasma');
+  // The workaround is only needed on KDE Plasma 5 Wayland; Plasma 6 does not
+  // need it, and both report the same XDG_CURRENT_DESKTOP. (#42813)
+  Result := IsWayland
+    and (SysUtils.GetEnvironmentVariable('KDE_SESSION_VERSION') = '5');
 end;
 
 function TGtk3WidgetSet.GetWMName: string;
