@@ -677,7 +677,7 @@ begin
 
     NOTSRCCOPY,
     R2_NOTCOPYPEN:
-      Result := CAIRO_OPERATOR_SOURCE;
+      Result := CAIRO_OPERATOR_OVER;
 
     PATPAINT,
     R2_NOTMASKPEN:
