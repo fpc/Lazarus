@@ -115,21 +115,20 @@ const
 
   MaxLazVersions = 13;
   LazVersions: array [0..MaxLazVersions - 1] of String = (
-    '2.0.x', '2.2.x',                               // order from old to young
-    '3.0.0', '3.2.0', '3.4.0', '3.6.0', '3.8.0',
+    '2.0.x', '2.2.x', '3.0.0', '3.2.0', '3.4.0', '3.6.0', '3.8.0',  // order from old to young  // all 3.xx.0 to replaced by '3.x' in next version
     '4.0.0', '4.2.0', '4.4.0', '4.6.0', '4.8.0',
     'Trunk');
-  LazDefVersions = '4.8.0, 4.6.0, 4.4.0, 4.2.0, 4.0.0, 3.8.0, 3.6.0, 3.4.0, 3.2.0, 3.0.0';
-  LazTrunk = '4.99.0';
+  LazDefVersions = '4.8.0, 4.6.0, 4.4.0, 4.2.0, 4.0.0';
+  LazTrunk = '5.99.0';
 
   MaxFPCVersions = 7;
   FPCVersions: array [0..MaxFPCVersions - 1] of String = (
     '3.0.0', '3.0.2', '3.0.4', '3.2.0', '3.2.2', '3.2.4',   // order from old to young
     'Trunk');
-  FPCDefVersion = '3.2.2, 3.2.0';
+  FPCDefVersion = '3.2.4, 3.2.2, 3.2.0';
   FPCTrunk = '3.3.1';
 
-  DefWidgetSets = 'gtk2, win32/win64';
+  DefWidgetSets = 'gtk3, win32/win64';
 
 var
   LocalRepositoryConfigFile: String;
@@ -616,14 +615,18 @@ begin
   begin
     Result := Result * 100;
     if (i < Length(sa)) then
+    begin
+      if sa[i] = 'x' then sa[i] := '0';
       if TryStrToInt(sa[i], d) and (d >= 0) and (d < 100) then
         Result := Result + d
       else
         exit(-1);
+    end;
   end;
   factor := 0.01;
   if Length(sa) > 4 then
     for i := 4 to High(sa) do begin
+      if sa[i] = 'x' then sa[i] := '0';
       if TryStrToInt(sa[i], d) and (d >= 0) and (d < 100) then
         Result := Result + factor * d
       else
