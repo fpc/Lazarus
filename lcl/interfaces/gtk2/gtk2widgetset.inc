@@ -1990,7 +1990,6 @@ begin
   if FMenuWidget = AValue then
     Exit;
   FMenuWidget := AValue;
-  {$IFDEF HASX}
   if IsWayland then
   begin
     if (FMenuWidget = nil) and (FComboPopupWidget = nil) then
@@ -1998,7 +1997,6 @@ begin
     else
       StartPopupFocusTimer;
   end;
-  {$ENDIF}
 end;
 
 procedure TGtk2WidgetSet.SetComboPopupWidget(const AValue: PGtkWidget);
@@ -2006,7 +2004,6 @@ begin
   if FComboPopupWidget = AValue then
     Exit;
   FComboPopupWidget := AValue;
-  {$IFDEF HASX}
   if IsWayland then
   begin
     if (FMenuWidget = nil) and (FComboPopupWidget = nil) then
@@ -2014,7 +2011,6 @@ begin
     else
       StartPopupFocusTimer;
   end;
-  {$ENDIF}
 end;
 
 {$ifdef Unix}
@@ -2923,6 +2919,10 @@ begin
   end;
 end;
 
+{$IFDEF HASX}
+function gtkFocusIsInApp: Boolean; forward;
+{$ENDIF}
+
 procedure TGtk2WidgetSet.SetAppActive(const AValue: Boolean);
 begin
   if AValue <> FAppActive then
@@ -2941,7 +2941,7 @@ begin
       // it when the application loses focus on Wayland/XWayland, so it stays
       // above the window the user switched to. (#42800)
       {$IFDEF HASX}
-      if IsWayland then
+      if IsWayland and not gtkFocusIsInApp then
       begin
         if FComboPopupWidget <> nil then
           gtk_combo_box_popdown(PGtkComboBox(FComboPopupWidget));
@@ -3049,14 +3049,18 @@ var
 begin
   Result := True; // keep polling while the drop-down is open
   WS := TGtk2WidgetSet(WidgetSet);
-  if {$IFDEF HASX} gtkFocusIsInApp or {$ENDIF}
-    ((WS.ComboPopupWidget = nil) and (WS.MenuWidget = nil)) then
-      Exit;
-  if WS.ComboPopupWidget <> nil then
-    gtk_combo_box_popdown(PGtkComboBox(WS.ComboPopupWidget));
-  if (WS.MenuWidget <> nil) and GTK_IS_MENU(WS.MenuWidget) then
-    gtk_menu_shell_deactivate(PGtkMenuShell(WS.MenuWidget));
-  WS.AppActive := False;
+  if (WS.ComboPopupWidget = nil) and (WS.MenuWidget = nil) then
+    Exit;
+  {$IFDEF HASX}
+  if WS.IsWayland and not gtkFocusIsInApp then
+  begin
+    if WS.ComboPopupWidget <> nil then
+      gtk_combo_box_popdown(PGtkComboBox(WS.ComboPopupWidget));
+    if (WS.MenuWidget <> nil) and GTK_IS_MENU(WS.MenuWidget) then
+      gtk_menu_shell_deactivate(PGtkMenuShell(WS.MenuWidget));
+    WS.AppActive := False;
+  end;
+  {$ENDIF}
 end;
 
 function gtkAppFocusTimer({%H-}Data: gPointer):gBoolean; cdecl;
@@ -4943,11 +4947,6 @@ begin
        end;
     end;
   end;
-end;
-
-function TGtk2WidgetSet.IsWayland: boolean;
-begin
-  Result := FIsWayland;
 end;
 
 function TGtk2WidgetSet.X11GetActiveWindow: HWND;
