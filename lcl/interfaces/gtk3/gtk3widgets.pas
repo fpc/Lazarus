@@ -447,9 +447,10 @@ type
   protected
     function CreateWidget(const {%H-}Params: TCreateParams):PGtkWidget; override;
   public
-    class function Gtk3CalendarBtnPress(AWidget: PGtkWidget; AEvent: PGdkEvent;
-      AData: gpointer): gboolean; cdecl; static;
+    class procedure Gtk3CalendarDaySelected({%H-}AWidget: PGtkWidget;
+      AData: gpointer); cdecl; static;
     procedure InitializeWidget; override;
+    procedure OffsetMousePos(const aGlobalX, aGlobalY: double; APoint: PPoint); override;
     procedure GetDate(out AYear, AMonth, ADay: LongWord);
     procedure SetDate(const AYear, AMonth, ADay: LongWord);
     procedure SetDisplayOptions(const ADisplayOptions: TGtkCalendarDisplayOptions);
@@ -8454,8 +8455,13 @@ procedure TGtk3Calendar.SetDate(const AYear, AMonth, ADay: LongWord);
 begin
   if IsWidgetOK then
   begin
-    PGtkCalendar(GetContainerWidget)^.select_month(AMonth, AYear);
-    PGtkCalendar(GetContainerWidget)^.select_day(ADay);
+    BeginUpdate;
+    try
+      PGtkCalendar(GetContainerWidget)^.select_month(AMonth, AYear);
+      PGtkCalendar(GetContainerWidget)^.select_day(ADay);
+    finally
+      EndUpdate;
+    end;
   end;
 end;
 
@@ -8466,33 +8472,44 @@ begin
     PGtkCalendar(GetContainerWidget)^.set_display_options(ADisplayOptions);
 end;
 
-class function TGtk3Calendar.Gtk3CalendarBtnPress(AWidget: PGtkWidget;
-  AEvent: PGdkEvent; AData: gpointer): gboolean; cdecl;
+procedure TGtk3Calendar.OffsetMousePos(const aGlobalX, aGlobalY: double;
+  APoint: PPoint);
 var
-  Inst: TGtk3Calendar;
-  Msg: TLMMouse;
+  AToplevel: PGtkWidget;
+  OfsX, OfsY, WinX, WinY: gint;
 begin
-  Result := False;
-  if (AData = nil) or (AEvent = nil) then
-    exit;
-  if AEvent^.type_ <> GDK_2BUTTON_PRESS then
-    exit;
-  if AEvent^.button.button <> 1 then
-    exit;
-  Inst := TGtk3Calendar(AData);
-  if not Inst.IsWidgetOk then
-    exit;
-  FillChar(Msg{%H-}, SizeOf(Msg), #0);
-  Msg.Msg := LM_LBUTTONDBLCLK;
-  Msg.Keys := MK_LBUTTON;
-  Inst.DeliverMessage(Msg);
+  if not IsWidgetOK then
+    Exit;
+  AToplevel := GetContainerWidget^.get_toplevel;
+  if Assigned(AToplevel) and Gtk3IsGdkWindow(AToplevel^.get_window) and
+    GetContainerWidget^.translate_coordinates(AToplevel, 0, 0, @OfsX, @OfsY) and
+    Gtk3SafeWindowOrigin(AToplevel^.get_window, @WinX, @WinY) then
+  begin
+    APoint^.X := Trunc(aGlobalX) - (WinX + OfsX);
+    APoint^.Y := Trunc(aGlobalY) - (WinY + OfsY);
+  end
+  else
+    inherited OffsetMousePos(aGlobalX, aGlobalY, APoint);
+end;
+
+class procedure TGtk3Calendar.Gtk3CalendarDaySelected({%H-}AWidget: PGtkWidget;
+  AData: gpointer); cdecl;
+var
+  Msg: TLMessage;
+begin
+  if (AData = nil) or TGtk3Widget(AData).InUpdate then
+    Exit;
+  FillChar(Msg{%H-}, SizeOf(Msg), 0);
+  Msg.Msg := LM_CHANGED;
+  TGtk3Widget(AData).DeliverMessage(Msg, False);
 end;
 
 procedure TGtk3Calendar.InitializeWidget;
 begin
   inherited InitializeWidget;
-  g_signal_connect_data(GetContainerWidget, 'button-press-event',
-    TGCallback(@Gtk3CalendarBtnPress), Self, nil, G_CONNECT_DEFAULT);
+  if not IsDesigning then
+    g_signal_connect_data(GetContainerWidget, 'day-selected',
+      TGCallback(@Gtk3CalendarDaySelected), Self, nil, G_CONNECT_DEFAULT);
 end;
 
 { TGtk3StaticText }
