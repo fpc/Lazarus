@@ -10,7 +10,7 @@ var
 
 var
   ArgsW: Array of WideString;
-  ArgsWCount: Integer; // length(ArgsW)+1
+  ArgsWCount: Integer; // length(ArgsW)-1, -1 if not set up
   {$IFDEF ArgsWAsUTF8}
   ArgsUTF8: Array of String; // the ArgsW array as UTF8
   OldArgV: PPChar = nil;
@@ -47,14 +47,17 @@ procedure SetupArgvAsUtf8;
 var
   i: Integer;
 begin
+  if length(ArgsW)<>argc then
+    exit; // RTL and wide parsing disagree, keep the RTL argv
   SetLength(ArgsUTF8,length(ArgsW));
   OldArgV:=argv;
-  GetMem(argv,SizeOf(Pointer)*length(ArgsW));
+  GetMem(argv,SizeOf(Pointer)*(length(ArgsW)+1));
   for i:=0 to length(ArgsW)-1 do
   begin
     ArgsUTF8[i]:=ArgsW{%H-}[i];
     argv[i]:=PChar(ArgsUTF8[i]);
   end;
+  argv[length(ArgsW)]:=nil;
 end;
 {$endif}
 
@@ -111,7 +114,8 @@ begin
   //writeln('StrLen(PCmdLineW) = ',CmdLen);
 
   SetLength(CmdLineW{%H-}, CmdLen);
-  Move(PCmdLineW^, CmdLineW[1], CmdLen * SizeOf(WChar));
+  if CmdLen > 0 then
+    Move(PCmdLineW^, CmdLineW[1], CmdLen * SizeOf(WChar));
 
 
   //debugln(CmdLineW);
