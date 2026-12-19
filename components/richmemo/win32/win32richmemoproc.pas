@@ -228,7 +228,6 @@ type
                      
 var
   RichEditManager : TRichManagerClass = nil;
-  RichEditDllHandle: TLibHandle = 0;
 
 
 function InitRichEdit: Boolean;
@@ -277,7 +276,26 @@ implementation
 
 const
   GlobalRichClass : AnsiString = '';
-  
+  RichEditDllHandle: TLibHandle = 0;
+
+type
+  TDllAndClassName = record
+    DLLName: PChar;
+    ClassName: String;
+  end;
+
+{
+  See:
+  https://learn.microsoft.com/en-us/windows/win32/controls/about-rich-edit-controls
+  https://stackoverflow.com/questions/32397734/get-version-of-rich-edit-library
+}
+const
+  DllAndClassNames: Array[0..2] of TDllAndClassName = (     //keep listed from newest to oldest!
+   (DllName: 'MSFTEDIT.DLL'; ClassName: 'RichEdit50W'),  //RichEdit version 4.1, 7.5 and 8.5
+   (DllName: 'RICHED20.DLL'; ClassName: 'RichEdit20W'),  //RichEdit versions 2.0 and 3.0
+   (DllName: 'RICHED32.DLL'; ClassName: 'RichEdit')      //RichEdit version 1.0
+  );
+
 const
   TwipsInFontSize = 20; // see MSDN for CHARFORMAT Structure CFM_SIZE
   
@@ -298,22 +316,22 @@ end;
   A better way, working fine on my win98, is to get the system path from GetSystemDirectory, and use that when calling LoadLibrary.
 
   (ATM no support for pre-XP anymore, so we may forget about the las line)
+
+  See also: https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order
 }
+
+
 function InitRichEdit: Boolean;
+var
+  i: Integer;
 begin
-  //if GlobalRichClass = '' then begin
-  if (RichEditDllHandle = 0) then begin
-    RichEditDllHandle := LoadLibrary('Msftedit.dll');
-    if (RichEditDllHandle <> 0) then begin
-      GlobalRichClass := 'RichEdit50W';
-    end else begin
-      RichEditDllHandle := LoadLibrary('RICHED20.DLL');
+  if (RichEditDllHandle = 0) then
+  begin
+    for i := Low(DllAndClassNames) to High(DllAndClassNames) do begin
+      RichEditDllHandle := LoadLibrary(DllAndClassNames[i].DLLName);
       if (RichEditDllHandle <> 0) then begin
-        GlobalRichClass := 'RichEdit20W';
-      end else begin
-        RichEditDllHandle := LoadLibrary('RICHED32.DLL');
-        if (RichEditDllHandle <> 0) then
-        GlobalRichClass := 'RichEdit';
+        GlobalRichClass := DllAndClassNames[i].ClassName;
+        Break;
       end;
     end;
 
@@ -321,7 +339,7 @@ begin
       RichEditManager := TRichEditManager;
       
     Result := RichEditDllHandle <> 0;
-    //writeln('InitRichEdit: RichEditDllHandle=',PtrUInt(RichEditDllHandle).ToHexString);
+    //writeln('InitRichEdit: RichEditDllHandle=',PtrUInt(RichEditDllHandle).ToHexString,', GlobalRichClass=[',GlobalRichClass,']');
   end else
     Result:=true;
 end;
