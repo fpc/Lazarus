@@ -149,7 +149,6 @@ begin
       if ParentNode = nil then ParentNode := Node;
       if SM.EndSequence then begin
         ParentNode := nil;
-        if not SM.NextLine then break;
       end;
     end;
 
