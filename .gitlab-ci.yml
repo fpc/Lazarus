@@ -291,7 +291,7 @@ x86_64-win64-stable:
 docs-fpdoc-main:
   extends: .docs-build
   variables:
-    FPDOC_VER: $FPC_MAIN_VER
+    FPDOC_VER: "$FPC_MAIN_VER"
     FOOTER: "@locallclfooter.xml"
   rules:
     - !reference [.manualjob, rules]
@@ -299,7 +299,7 @@ docs-fpdoc-main:
 docs-fpdoc-fixes:
   extends: .docs-build
   variables:
-    FPDOC_VER: $FPC_FIXES_VER
+    FPDOC_VER: "$FPC_FIXES_VER"
     FOOTER: "@locallclfooter.xml"
   rules:
     - !reference [.manualjob, rules]
@@ -307,7 +307,7 @@ docs-fpdoc-fixes:
 docs-fpdoc-stable:
   extends: .docs-build
   variables:
-    FPDOC_VER: $FPC_STABLE_VER
+    FPDOC_VER: "$FPC_STABLE_VER"
     FOOTER: "@locallclfooter.xml"
   rules:
     - !reference [.manualjob, rules]
