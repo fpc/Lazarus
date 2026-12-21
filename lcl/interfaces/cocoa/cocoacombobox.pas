@@ -93,6 +93,7 @@ type
     procedure dealloc; override;
     function lclGetCallback: ICommonCallback; override;
     procedure lclClearCallback; override;
+    procedure lclExpectedKeys(var wantTabs, wantArrows, wantReturn, wantAll: Boolean); override;
     // NSComboBoxDelegateProtocol
     procedure comboBoxWillPopUp(notification: NSNotification); message 'comboBoxWillPopUp:';
     procedure comboBoxWillDismiss(notification: NSNotification); message 'comboBoxWillDismiss:';
@@ -625,6 +626,15 @@ end;
 procedure TCocoaComboBox.lclClearCallback;
 begin
   callback := nil;
+end;
+
+procedure TCocoaComboBox.lclExpectedKeys(var wantTabs, wantArrows, wantReturn,
+  wantAll: Boolean);
+begin
+  wantTabs := false;
+  wantArrows := True;
+  wantReturn := false;
+  wantAll := false;
 end;
 
 procedure TCocoaComboBox.comboBoxWillPopUp(notification: NSNotification);
