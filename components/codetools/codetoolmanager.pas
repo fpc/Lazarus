@@ -1862,7 +1862,7 @@ var
   Evaluator: TExpressionEvaluator;
 begin
   if UseCache then begin
-    Result:=DirectoryCachePool.GetString(Directory,ctdcsNamespaces,true)
+    Result:=DirectoryCachePool.GetString(Directory,ctdcsNamespacedIncludes,true)
   end else begin
     Result:='';
     Evaluator:=DefineTree.GetDefinesForDirectory(Directory,true);
