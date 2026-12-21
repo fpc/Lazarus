@@ -315,7 +315,8 @@ var
         SupportedCnt:=0;
         exit;
       end;
-      SupportedCnt:=SelData.Length div (SelData.Format shr 3);
+      // the atoms are TGdkAtom, 8 bytes each on 64-bit, though Format says 32
+      SupportedCnt:=SelData.Length div SizeOf(TGdkAtom);
       SupportedFormats:=PGdkAtom(SelData.Data);
       //DebugLn('IsFormatSupported SupportedCnt=',dbgs(SupportedCnt));
 
@@ -524,7 +525,8 @@ begin
          and (SelData._Type<>AllID))
     then
       exit;
-    Cnt:=SelData.Length div (SelData.Format shr 3);
+    // the atoms are TGdkAtom, 8 bytes each on 64-bit, though Format says 32
+    Cnt:=SelData.Length div SizeOf(TGdkAtom);
     if (SelData.Data<>nil) and (Cnt>0) then begin
       Count:=Cnt;
       FormatAtoms:=PGdkAtom(SelData.Data);
