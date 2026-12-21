@@ -4262,10 +4262,8 @@ begin
       TGtk3Widget(AMsg.Handle).PostMessages.Remove(user_data);
       TGtk3Widget(AMsg.Handle).DeliverMessage(AMessage);
     end;
-    g_idle_remove_by_data(user_data);
     Freemem(user_data);
     user_data := nil;
-    Result := True;
   end;
 end;
 

@@ -2021,16 +2021,18 @@ end;
 procedure TGtk3DeviceContext.setBkColor(AValue:TColorRef);
 begin
   FBkColor := AValue;
-  if Assigned(FBgBrush) then
-  begin
-    FBgBrush.Free;
-    FBgBrush := nil;
-  end;
   if FBkColor = clNone then
+  begin
+    if Assigned(FBgBrush) then
+      FreeAndNil(FBgBrush);
     exit;
-  FBgBrush := TGtk3Brush.Create;
+  end;
+  if not Assigned(FBgBrush) then
+  begin
+    FBgBrush := TGtk3Brush.Create;
+    FBgBrush.Style := BS_SOLID;
+  end;
   FBgBrush.Context := Self;
-  FBgBrush.Style := BS_SOLID;
   FBgBrush.Color := ColorToRGB(LongInt(FBkColor));
 end;
 
