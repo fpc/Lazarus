@@ -866,8 +866,8 @@ var
   BinDataSize: LongInt;
   toStringBuf: String;
 begin
-  if fParser.TokenSymbolIs('END') then exit;
-  if fParser.TokenSymbolIs('OBJECT') then
+  if fParser.TokenSymbolIs('END')
+  or fParser.TokenSymbolIs('OBJECT') then
     RaiseValueExpected;
   case fParser.Token of
     Classes.toInteger:
