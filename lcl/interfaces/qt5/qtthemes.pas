@@ -366,7 +366,7 @@ begin
           if (Element.ControlElement = QStyleCE_SizeGrip) then
             QStyleOptionSizeGrip_Destroy(QStyleOptionSizeGripH(opt))
           else
-            QStyleOption_Destroy(opt);
+            QStyleOptionComplex_Destroy(QStyleOptionComplexH(opt));
         end;
         qdvComplexControl:
         begin
