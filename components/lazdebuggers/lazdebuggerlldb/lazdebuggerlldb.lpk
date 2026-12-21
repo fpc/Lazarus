@@ -51,10 +51,13 @@ This package allows the IDE to provide debugging by using lldb as external back-
       </Item3>
     </Files>
     <CompatibilityMode Value="True"/>
-    <RequiredPkgs Count="1">
+    <RequiredPkgs Count="2">
       <Item1>
-        <PackageName Value="CmdLineDebuggerBase"/>
+        <PackageName Value="DebuggerIntf"/>
       </Item1>
+      <Item2>
+        <PackageName Value="CmdLineDebuggerBase"/>
+      </Item2>
     </RequiredPkgs>
     <UsageOptions>
       <UnitPath Value="$(PkgOutDir)"/>

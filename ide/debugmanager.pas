@@ -53,7 +53,7 @@ uses
   ProjectIntf, CompOptsIntf,
   // IDEIntf
   IDEWindowIntf, SrcEditorIntf, MenuIntf, IDECommands, LazIDEIntf, IdeIntfStrConsts, IDEDialogs,
-  ToolBarIntf, IdeDebuggerWatchValueIntf, IdeDebuggerConsolePlugInIntf,
+  ToolBarIntf, IdeDebuggerWatchValueIntf, IdeDebuggerConsolePlugInIntf, PropEdits,
   {$IFDEF DBG_WITH_DEBUGGER_DEBUG}
   IdeDebuggerValueFormatterIntf,
   {$ENDIF}
@@ -66,6 +66,8 @@ uses
   DbgIntfDebuggerBase, DbgIntfMiscClasses, DbgIntfPseudoTerminal,
   // LazDebuggerIntf
   LazDebuggerIntf, LazDebuggerIntfBaseTypes,
+  // CmdLineDebuggerBase
+  DebuggerPropertiesBase,
   // IDEDebugger
   IdeDebuggerStringConstants, DebuggerDlg, WatchesDlg, BreakPointsdlg,
   BreakPropertyDlg, LocalsDlg, WatchPropertyDlg, CallStackDlg, EvaluateDlg,
@@ -4117,6 +4119,8 @@ end;
 initialization
   DBG_LOCATION_INFO := DebugLogger.FindOrRegisterLogGroup('DBG_LOCATION_INFO' {$IFDEF DBG_LOCATION_INFO} , True {$ENDIF} );
   if DBG_LOCATION_INFO=nil then ;
+
+  RegisterPropertyEditor(TypeInfo(TDbgConfStringList), nil, '', TStringsPreviewPropertyEditor);
 
 end.
 

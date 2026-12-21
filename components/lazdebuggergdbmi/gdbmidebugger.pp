@@ -177,14 +177,14 @@ type
 
   TGDBMIDebuggerGdbEventPropertiesBase = class(TDebuggerProperties)
   private
-    FAfterInit: TXmlConfStringList;
-    procedure SetAfterInit(AValue: TXmlConfStringList);
+    FAfterInit: TDbgConfStringList;
+    procedure SetAfterInit(AValue: TDbgConfStringList);
   public
     constructor Create; override;
     destructor Destroy; override;
     procedure Assign(Source: TPersistent); override;
   public
-    property AfterInit: TXmlConfStringList read FAfterInit write SetAfterInit;
+    property AfterInit: TDbgConfStringList read FAfterInit write SetAfterInit;
   end;
 
   { TGDBMIDebuggerPropertiesBase }
@@ -1885,7 +1885,7 @@ end;
 { TGDBMIDebuggerGdbEventPropertiesBase }
 
 procedure TGDBMIDebuggerGdbEventPropertiesBase.SetAfterInit(
-  AValue: TXmlConfStringList);
+  AValue: TDbgConfStringList);
 begin
   FAfterInit.Assign(AValue);
 end;
@@ -1904,7 +1904,7 @@ end;
 
 constructor TGDBMIDebuggerGdbEventPropertiesBase.Create;
 begin
-  FAfterInit := TXmlConfStringList.Create;
+  FAfterInit := TDbgConfStringList.Create;
   inherited Create;
 end;
 

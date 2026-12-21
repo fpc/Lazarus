@@ -33,18 +33,18 @@ type
     FPort: integer;
     FUploadBinary: boolean;
 
-    FAfterConnectMonitorCmds: TXmlConfStringList;
-    FAfterUploadMonitorCmds: TXmlConfStringList;
-    FSkipUploadOfSectionList: TXmlConfStringList;
+    FAfterConnectMonitorCmds: TDbgConfStringList;
+    FAfterUploadMonitorCmds: TDbgConfStringList;
+    FSkipUploadOfSectionList: TDbgConfStringList;
     // Temporary test code
     FAfterUploadBreakZero: boolean;
 
     function portIsStored: Boolean;
     function hostIsStored: Boolean;
     function uploadBinaryIsStored: Boolean;
-    procedure SetAfterConnectMonitorCmds(AValue: TXmlConfStringList);
-    procedure SetAfterUploadMonitorCmds(AValue: TXmlConfStringList);
-    procedure SetSkipUploadOfSectionList(AValue: TXmlConfStringList);
+    procedure SetAfterConnectMonitorCmds(AValue: TDbgConfStringList);
+    procedure SetAfterUploadMonitorCmds(AValue: TDbgConfStringList);
+    procedure SetSkipUploadOfSectionList(AValue: TDbgConfStringList);
   public
     constructor Create; override;
     destructor Destroy; override;
@@ -53,9 +53,9 @@ type
     property Host: string read FHost write FHost stored hostIsStored;
     property Port: integer read FPort write FPort stored portIsStored default DEF_port;
     property UploadBinary: Boolean read FUploadBinary write FUploadBinary stored uploadBinaryIsStored default DEF_uploadBinary;
-    property AfterConnectMonitorCmds: TXmlConfStringList read FAfterConnectMonitorCmds write SetAfterConnectMonitorCmds;
-    property AfterUploadMonitorCmds: TXmlConfStringList read FAfterUploadMonitorCmds write SetAfterUploadMonitorCmds;
-    property SkipUploadOfSectionList: TXmlConfStringList read FSkipUploadOfSectionList write SetSkipUploadOfSectionList;
+    property AfterConnectMonitorCmds: TDbgConfStringList read FAfterConnectMonitorCmds write SetAfterConnectMonitorCmds;
+    property AfterUploadMonitorCmds: TDbgConfStringList read FAfterUploadMonitorCmds write SetAfterUploadMonitorCmds;
+    property SkipUploadOfSectionList: TDbgConfStringList read FSkipUploadOfSectionList write SetSkipUploadOfSectionList;
     // Temporary test code
     property AfterUploadBreakZero: boolean read FAfterUploadBreakZero write FAfterUploadBreakZero default false;
   end;
@@ -187,19 +187,19 @@ begin
 end;
 
 procedure TFpDebugRspProperties.SetAfterConnectMonitorCmds(
-  AValue: TXmlConfStringList);
+  AValue: TDbgConfStringList);
 begin
   FAfterConnectMonitorCmds.Assign(AValue);
 end;
 
 procedure TFpDebugRspProperties.SetAfterUploadMonitorCmds(
-  AValue: TXmlConfStringList);
+  AValue: TDbgConfStringList);
 begin
   FAfterUploadMonitorCmds.Assign(AValue);
 end;
 
 procedure TFpDebugRspProperties.SetSkipUploadOfSectionList(
-  AValue: TXmlConfStringList);
+  AValue: TDbgConfStringList);
 begin
   FSkipUploadOfSectionList.Assign(AValue);
 end;
@@ -211,9 +211,9 @@ begin
   FPort := DEF_port;
   FUploadBinary := DEF_uploadBinary;
 
-  FAfterConnectMonitorCmds := TXmlConfStringList.Create;
-  FAfterUploadMonitorCmds := TXmlConfStringList.Create;
-  FSkipUploadOfSectionList := TXmlConfStringList.Create;
+  FAfterConnectMonitorCmds := TDbgConfStringList.Create;
+  FAfterUploadMonitorCmds := TDbgConfStringList.Create;
+  FSkipUploadOfSectionList := TDbgConfStringList.Create;
 end;
 
 destructor TFpDebugRspProperties.Destroy;

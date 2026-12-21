@@ -191,6 +191,17 @@ type
     property WriteAllNestedObjects: boolean read FWriteAllNestedObjects write FWriteAllNestedObjects;
   end;
 
+  { TRttiXmlConfStringList
+    A TStringList that can be used as a published property of an object that is
+    streamed with TRttiXMLConfig. The Text is only stored if it is not empty. }
+
+  TRttiXmlConfStringList = class(TStringList)
+  private
+    function TextStored: boolean;
+  published
+    property Text stored TextStored;
+  end;
+
 
 // ===================================================================
 
@@ -1172,6 +1183,13 @@ begin
   FPointSettings := DefaultFormatSettings;
   FPointSettings.DecimalSeparator := '.';
   FPointSettings.ThousandSeparator := ',';
+end;
+
+{ TRttiXmlConfStringList }
+
+function TRttiXmlConfStringList.TextStored: boolean;
+begin
+  Result := Text <> '';
 end;
 
 { TRttiXMLConfig }
