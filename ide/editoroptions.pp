@@ -1773,6 +1773,7 @@ type
     fDbgHintUseBackendDebugConverter: Boolean;
     FElasticTabs: Boolean;
     fElasticTabsMinWidth: Integer;
+    FExternalLinkTrimTrailChars: String;
     FTabFont: String;
     FTabFontDisableAntialiasing: Boolean;
     FTabFontSize: Integer;
@@ -2023,6 +2024,9 @@ type
     property ElasticTabsMinWidth: Integer read fElasticTabsMinWidth write fElasticTabsMinWidth default 1;
     // Completion
     property CompleteBackSpaceAction: TIdeCompletionBackSpaceAction read FBackSpaceAction write FBackSpaceAction default ibsOnlyDelete;
+    //
+    property ExternalLinkTrimTrailChars: String
+      read FExternalLinkTrimTrailChars write FExternalLinkTrimTrailChars;
   end;
 
   { TEditorOptionsDefaults }
@@ -5917,6 +5921,7 @@ begin
   FElasticTabsMinWidth := 1;
 
   FBackSpaceAction := ibsOnlyDelete;
+  FExternalLinkTrimTrailChars := '.,;:!?''")]';
 end;
 
 function TEditorOptionsBase.GetTabPosition: TTabPosition;
@@ -7522,6 +7527,7 @@ begin
       with TIDESynEditor(ASynEdit).ExternalHttpLink do begin
         MouseActions.Assign(fUserMouseSettings.ExtLinkActions);
         Patterns := FExternalLinkPatterns; // folders expanded by the source editor
+        StripTrailingChars := ExternalLinkTrimTrailChars;
       end;
 
     GutterPartList.Sort;

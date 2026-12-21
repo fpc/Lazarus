@@ -105,6 +105,7 @@ type
     FOnLinkOpen: TSynPluginExternalLinkOnLinkOpen;
     FPatterns: TSynPluginExternalLinkPatterns;
     FOnIsInFolder: TSynPluginExternalLinkIsInFolder;
+    FStripTrailingChars: String;
     // FPOObservedChanged: MouseActions changed
     procedure FPOObservedChanged(ASender : TObject; Operation : TFPObservedOperation; Data : Pointer);
     function GetCurrentLinkText: string;
@@ -141,6 +142,7 @@ type
     property MarkupInfo : TLazEditHighlighterAttributesModifier read FMarkupInfo write SetMarkupInfo;
     property MouseActions: TSynPluginExternalLinkMouseActions read FMouseActions;
     property OnLinkOpen: TSynPluginExternalLinkOnLinkOpen read FOnLinkOpen write FOnLinkOpen;
+    property StripTrailingChars: String read FStripTrailingChars write FStripTrailingChars;
   end;
 
 
@@ -200,6 +202,30 @@ end;
 procedure Register;
 begin
   RegisterMouseCmdNameAndOptProcs(@MouseCommandName, @MouseCommandConfigName);
+end;
+
+function IsOwnBracket(const ALink: string): boolean;
+// True if ALink ends with a ")" or "]" that closes one opened inside ALink
+var
+  Open, Close: char;
+  i, Depth: integer;
+begin
+  Result := False;
+  if ALink = '' then
+    exit;
+  Close := ALink[Length(ALink)];
+  case Close of
+    ')': Open := '(';
+    ']': Open := '[';
+    else exit;
+  end;
+  Depth := 0;
+  for i := 1 to Length(ALink) do
+    if ALink[i] = Open then
+      Inc(Depth)
+    else if ALink[i] = Close then
+      Dec(Depth);
+  Result := Depth >= 0;
 end;
 
 function StartBy(aText: pchar; aStartBy: string): boolean;
@@ -407,6 +433,15 @@ begin
       Inc(Index);
       Inc(aLinkLength);
     end;
+    // A dot, comma or bracket that ends the sentence is not part of the link:
+    // "See http://example.org/a.html, for details". A closing bracket stays
+    // when the link has its own opening one, e.g. ".../Pascal_(language)".
+    if EndChars[1] = ' ' then
+      while (aLinkLength > 0) and
+            (pos(Line[aLinkStart + aLinkLength - 1], StripTrailingChars) > 0) and
+            not IsOwnBracket(Copy(Line, aLinkStart, aLinkLength))
+      do
+        Dec(aLinkLength);
   end;
   if (aLinkStart = 0) or (PosX > aLinkStart + aLinkLength) then
     FindPatternLink(Line, PosX, aLinkStart, aLinkLength, PatternUrl);

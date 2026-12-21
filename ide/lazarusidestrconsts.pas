@@ -6297,6 +6297,7 @@ resourcestring
   optEdCompleteAlwaysSave = 'Always save';
   optEdCompleteNeverSave = 'Never save';
   optEdCompleteBuildAborted = 'Build aborted';
+  optEdCompleteStripCharsAtEndOfLink = 'Strip chars at end of link:';
 
 implementation
 

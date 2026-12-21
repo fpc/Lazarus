@@ -5,6 +5,7 @@ object EditorLinksOptionsFrame: TEditorLinksOptionsFrame
   Width = 600
   ClientHeight = 400
   ClientWidth = 600
+  LCLVersion = '5.99.0.0'
   TabOrder = 0
   DesignLeft = 484
   DesignTop = 27
@@ -45,9 +46,9 @@ object EditorLinksOptionsFrame: TEditorLinksOptionsFrame
     AnchorSideTop.Side = asrBottom
     AnchorSideRight.Control = Owner
     AnchorSideRight.Side = asrBottom
-    AnchorSideBottom.Control = btnAdd
+    AnchorSideBottom.Control = edStripTrailing
     Left = 6
-    Height = 300
+    Height = 292
     Top = 42
     Width = 588
     Anchors = [akTop, akLeft, akRight, akBottom]
@@ -57,23 +58,57 @@ object EditorLinksOptionsFrame: TEditorLinksOptionsFrame
     BorderSpacing.Right = 6
     BorderSpacing.Bottom = 6
     ColCount = 3
-    Columns = <
+    Columns = <    
       item
         Title.Caption = 'Pattern'
-        Width = 200
-      end
+        Width = 195
+      end    
       item
         Title.Caption = 'Address'
-        Width = 250
-      end
+        Width = 195
+      end    
       item
         Title.Caption = 'Only in folder'
-        Width = 134
+        Width = 194
       end>
     FixedCols = 0
     Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goColSizing, goEditing, goTabs, goAlwaysShowEditor, goSmoothScroll]
     RowCount = 1
     TabOrder = 0
+    ColWidths = (
+      195
+      195
+      194
+    )
+  end
+  object lblStripTrailing: TLabel
+    AnchorSideLeft.Control = Owner
+    AnchorSideTop.Control = edStripTrailing
+    AnchorSideTop.Side = asrCenter
+    Left = 6
+    Height = 15
+    Top = 344
+    Width = 75
+    BorderSpacing.Around = 6
+    Caption = 'lblStripTrailing'
+  end
+  object edStripTrailing: TEdit
+    AnchorSideLeft.Control = lblStripTrailing
+    AnchorSideLeft.Side = asrBottom
+    AnchorSideTop.Side = asrCenter
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    AnchorSideBottom.Control = btnAdd
+    Left = 93
+    Height = 23
+    Top = 340
+    Width = 495
+    Anchors = [akLeft, akRight, akBottom]
+    BorderSpacing.Left = 6
+    BorderSpacing.Right = 6
+    BorderSpacing.Around = 6
+    TabOrder = 4
+    Text = 'edStripTrailing'
   end
   object btnAdd: TButton
     AnchorSideLeft.Control = Owner
@@ -82,7 +117,7 @@ object EditorLinksOptionsFrame: TEditorLinksOptionsFrame
     Left = 6
     Height = 25
     Top = 369
-    Width = 75
+    Width = 66
     Anchors = [akLeft, akBottom]
     AutoSize = True
     BorderSpacing.Left = 6
@@ -95,10 +130,10 @@ object EditorLinksOptionsFrame: TEditorLinksOptionsFrame
     AnchorSideLeft.Control = btnAdd
     AnchorSideLeft.Side = asrBottom
     AnchorSideTop.Control = btnAdd
-    Left = 87
+    Left = 78
     Height = 25
     Top = 369
-    Width = 75
+    Width = 87
     AutoSize = True
     BorderSpacing.Left = 6
     Caption = 'btnRemove'
@@ -109,10 +144,10 @@ object EditorLinksOptionsFrame: TEditorLinksOptionsFrame
     AnchorSideTop.Control = btnAdd
     AnchorSideRight.Control = Owner
     AnchorSideRight.Side = asrBottom
-    Left = 494
+    Left = 507
     Height = 25
     Top = 369
-    Width = 100
+    Width = 87
     Anchors = [akTop, akRight]
     AutoSize = True
     BorderSpacing.Right = 6

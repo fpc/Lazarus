@@ -45,6 +45,8 @@ type
     btnDefaults: TButton;
     btnRemove: TButton;
     divLinks: TDividerBevel;
+    edStripTrailing: TEdit;
+    lblStripTrailing: TLabel;
     lblInfo: TLabel;
     LinkGrid: TStringGrid;
     procedure btnAddClick(Sender: TObject);
@@ -133,11 +135,13 @@ begin
   btnAdd.Caption := dlgExternalLinksAdd;
   btnRemove.Caption := lisRemove;
   btnDefaults.Caption := dlgExternalLinksDefaults;
+  lblStripTrailing.Caption := optEdCompleteStripCharsAtEndOfLink
 end;
 
 procedure TEditorLinksOptionsFrame.ReadSettings(AOptions: TAbstractIDEOptions);
 begin
   FillGrid((AOptions as TEditorOptions).ExternalLinkPatterns);
+  edStripTrailing.Text := (AOptions as TEditorOptions).ExternalLinkTrimTrailChars;
 end;
 
 procedure TEditorLinksOptionsFrame.WriteSettings(AOptions: TAbstractIDEOptions);
@@ -157,6 +161,7 @@ begin
   finally
     Patterns.Free;
   end;
+  (AOptions as TEditorOptions).ExternalLinkTrimTrailChars := edStripTrailing.Text;
 end;
 
 class function TEditorLinksOptionsFrame.SupportedOptionsClass: TAbstractIDEOptionsClass;
