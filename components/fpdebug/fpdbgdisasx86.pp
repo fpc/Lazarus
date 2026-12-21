@@ -2884,9 +2884,9 @@ begin
   if ModRM.Mode = 3
   then SetOpcode(OPnop)
   else case ModRM.Index of
-    0..4: begin SetOpcode(OPprefetch, OPS[ModRM.Index]); AddMb;          end;
-    6:    begin SetOpcode(OPprefetch, OPSp_it1        ); Check64; AddMb; end;
-    7:    begin SetOpcode(OPprefetch, OPSp_it0        ); Check64; AddMb; end;
+    0..4: begin SetOpcode(OPprefetch, OPS[ModRM.Index]); AddMb; end;
+    6:    begin SetOpcode(OPprefetch, OPSp_it1        ); AddMb; end;
+    7:    begin SetOpcode(OPprefetch, OPSp_it0        ); AddMb; end;
   else
     begin SetOpcode(OPnop); AddM; end;
   end;

@@ -1605,8 +1605,8 @@ begin
   TestDis('nop DWORD PTR ds:$0',                 #$0f#$18#$2d#$00#$00#$00#$00,      'nop DWORD PTR [$00000000]');
   TestDis('nop DWORD PTR [esp+$010]',            #$0f#$18#$ac#$24#$10#$00#$00#$00,  'nop DWORD PTR [esp+$010]');
   TestDis('prefetchrst2 BYTE PTR [ebp+$010]',    #$0f#$18#$65#$10,                  'prefetchrst2 BYTE PTR [ebp+$010]');
-  //TestDis('nop DWORD PTR [eax]',                 #$0f#$18#$30,                      'prefetchit1 BYTE PTR [eax]');
-  //TestDis('nop DWORD PTR ds:$012345678',         #$0f#$18#$3d#$78#$56#$34#$12,      'prefetchit0 BYTE PTR [$012345678]');
+  TestDis('nop DWORD PTR [eax]',                 #$0f#$18#$30,                      'prefetchit1 BYTE PTR [eax]');
+  TestDis('nop DWORD PTR ds:$012345678',         #$0f#$18#$3d#$78#$56#$34#$12,      'prefetchit0 BYTE PTR [$012345678]');
 
   {%endregion nop}
 
