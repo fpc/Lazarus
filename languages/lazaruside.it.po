@@ -19916,6 +19916,10 @@ msgstr ""
 msgid "Save all modified source files?"
 msgstr ""
 
+#: lazarusidestrconsts.optedcompletestripcharsatendoflink
+msgid "Strip chars at end of link:"
+msgstr ""
+
 #: lazarusidestrconsts.optedcompletetherearenostoredchoicesfo
 msgid "There are no stored choices for any dialogs."
 msgstr ""

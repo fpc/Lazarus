@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lazaruside\n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-07 23:37+0300\n"
+"PO-Revision-Date: 2026-12-21 23:15+0300\n"
 "Last-Translator: Maxim Ganetsky <maxkill@mail.ru>\n"
 "Language-Team: \n"
 "Language: ru\n"
@@ -19457,6 +19457,10 @@ msgstr "Сохранение всех изменённых файлов пере
 #: lazarusidestrconsts.optedcompletesaveallmodifiedsourcefile
 msgid "Save all modified source files?"
 msgstr "Сохранить все изменённые файлы исходного кода?"
+
+#: lazarusidestrconsts.optedcompletestripcharsatendoflink
+msgid "Strip chars at end of link:"
+msgstr "Обрезать символы в конце ссылки:"
 
 #: lazarusidestrconsts.optedcompletetherearenostoredchoicesfo
 msgid "There are no stored choices for any dialogs."
