@@ -52,12 +52,15 @@ type
 
   { TASyncLCLControlAdjustSizer }
 
-  TASyncLCLControlAdjustSizer = class
+  TASyncLCLControlAdjustSizer = class(TComponent)
   private
     _control: TWinControl;
     _doing: Boolean;
     procedure doAdjustSize(data: PtrInt);
+  protected
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
   public
+    destructor Destroy; override;
     procedure adjustSize(control: TWinControl);
   end;
 
@@ -260,24 +263,83 @@ class procedure TCocoaWSScrollingUtil.asyncAdjustSize(
 begin
   if NSScroller.preferredScrollerStyle = NSScrollerStyleOverlay then
     Exit;
-  ASyncLCLControlAdjustSizer.adjustSize(control);
+  if Assigned(ASyncLCLControlAdjustSizer) then
+    ASyncLCLControlAdjustSizer.adjustSize(control);
 end;
 
 { TASyncLCLControlAdjustSizer }
 
-procedure TASyncLCLControlAdjustSizer.doAdjustSize(data: PtrInt);
+destructor TASyncLCLControlAdjustSizer.Destroy;
 begin
-  _control.AdjustSize;
-  _doing:= False;
+  if Assigned(_control) then
+  begin
+    _control.RemoveFreeNotification(Self);
+    _control := nil;
+  end;
+  if _doing then
+  begin
+    _doing := False;
+    if Assigned(Application) and not (AppDoNotCallAsyncQueue in Application.Flags) then
+      Application.RemoveAsyncCalls(Self);
+  end;
+  inherited Destroy;
+end;
+
+procedure TASyncLCLControlAdjustSizer.Notification(AComponent: TComponent;
+  Operation: TOperation);
+begin
+  if (Operation = opRemove) and (AComponent = _control) then
+  begin
+    _control := nil;
+    if _doing then
+    begin
+      _doing := False;
+      if Assigned(Application) and not (AppDoNotCallAsyncQueue in Application.Flags) then
+        Application.RemoveAsyncCalls(Self);
+    end;
+  end;
+  inherited Notification(AComponent, Operation);
+end;
+
+procedure TASyncLCLControlAdjustSizer.doAdjustSize(data: PtrInt);
+var
+  Ctrl: TWinControl;
+begin
+  Ctrl := _control;
+  _control := nil;
+  _doing := False;
+  if Ctrl = nil then
+    Exit;
+  Ctrl.RemoveFreeNotification(Self);
+  if csDestroying in Ctrl.ComponentState then
+    Exit;
+  Ctrl.AdjustSize;
 end;
 
 procedure TASyncLCLControlAdjustSizer.adjustSize(control: TWinControl);
 begin
-  _control:= control;
+  if (control = nil) or (csDestroying in control.ComponentState) then
+    Exit;
+  if not Assigned(Application) or (AppDoNotCallAsyncQueue in Application.Flags) then
+    Exit;
+  if Assigned(_control) and (_control <> control) then
+    _control.RemoveFreeNotification(Self);
+  _control := control;
+  _control.FreeNotification(Self);
   _control.InvalidateClientRectCache(true);
-  if NOT _doing then
-    Application.QueueAsyncCall(@doAdjustSize, 0);
-  _doing:= True;
+  if (NOT _doing) and Assigned(_control) then
+  begin
+    _doing := True;
+    try
+      Application.QueueAsyncCall(@doAdjustSize, 0);
+    except
+      if Assigned(_control) then
+        _control.RemoveFreeNotification(Self);
+      _control := nil;
+      _doing := False;
+      raise;
+    end;
+  end;
 end;
 
 { TCocoaWSScrollingWinControl}
@@ -316,7 +378,7 @@ end;
 
 initialization
   CocoaScrollStyleManagerCreator:= @CocoaScrollStyleManagerCreatorImpl;
-  ASyncLCLControlAdjustSizer:= TASyncLCLControlAdjustSizer.Create;
+  ASyncLCLControlAdjustSizer:= TASyncLCLControlAdjustSizer.Create(nil);
 
 finalization
   FreeAndNil( ASyncLCLControlAdjustSizer );
