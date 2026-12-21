@@ -1991,8 +1991,15 @@ end;
 function TGtk3DeviceContext.GetOffset: TPoint;
 var
   dx,dy: Double;
+  ScaleX, ScaleY: Double;
 begin
   cairo_surface_get_device_offset(cairo_get_target(pcr), @dx, @dy);
+  if (FBackTarget <> nil) and (cairo_get_target(pcr) = CairoSurface) then
+  begin
+    cairo_surface_get_device_scale(cairo_get_target(pcr), @ScaleX, @ScaleY);
+    dx := dx + FBackOriginX * ScaleX;
+    dy := dy + FBackOriginY * ScaleY;
+  end;
   Result := Point(Round(dx), Round(dy));
 end;
 
@@ -2048,9 +2055,16 @@ end;
 procedure TGtk3DeviceContext.SetOffset(AValue: TPoint);
 var
   dx, dy: Double;
+  ScaleX, ScaleY: Double;
 begin
   dx := AValue.X;
   dy := AValue.Y;
+  if (FBackTarget <> nil) and (cairo_get_target(pcr) = CairoSurface) then
+  begin
+    cairo_surface_get_device_scale(cairo_get_target(pcr), @ScaleX, @ScaleY);
+    dx := dx - FBackOriginX * ScaleX;
+    dy := dy - FBackOriginY * ScaleY;
+  end;
   cairo_surface_set_device_offset(cairo_get_target(pcr), dx, dy);
 end;
 
@@ -2130,8 +2144,7 @@ begin
     cairo_get_matrix(FBackTarget, @BackMatrix);
     cairo_save(FCairo);
     cairo_set_source_surface(FCairo, cairo_get_target(FBackTarget),
-      FBackOriginX - Round(BackMatrix.x0),
-      FBackOriginY - Round(BackMatrix.y0));
+      -Round(BackMatrix.x0), -Round(BackMatrix.y0));
     cairo_set_operator(FCairo, CAIRO_OPERATOR_DEST_OVER);
     cairo_paint(FCairo);
     cairo_restore(FCairo);
@@ -2301,6 +2314,8 @@ var
   AMatrix: Tcairo_matrix_t;
   ReadOffsetX, ReadOffsetY: Double;
   DRect: TRect;
+  SrcDevOffX, SrcDevOffY: Double;
+  DstDevOffX, DstDevOffY: Double;
 begin
   DestSurface := cairo_get_target(FCairo);
   if DestSurface = nil then
@@ -2373,7 +2388,9 @@ begin
 
     cairo_surface_flush(SrcSurface);
 
-    if cairo_surface_get_type(SrcSurface) <> CAIRO_SURFACE_TYPE_IMAGE then
+    cairo_surface_get_device_offset(SrcSurface, @SrcDevOffX, @SrcDevOffY);
+    if (cairo_surface_get_type(SrcSurface) <> CAIRO_SURFACE_TYPE_IMAGE) or
+      (SrcDevOffX <> 0) or (SrcDevOffY <> 0) then
     begin
       SrcW := ASrcRect.Right - ASrcRect.Left;
       SrcH := ASrcRect.Bottom - ASrcRect.Top;
@@ -2430,7 +2447,9 @@ begin
   begin
     //wayland
     cairo_get_matrix(FCairo, @AMatrix);
+    cairo_surface_get_device_offset(DestSurface, @DstDevOffX, @DstDevOffY);
     if (AMatrix.x0 <> 0) or (AMatrix.y0 <> 0) or
+       (DstDevOffX <> 0) or (DstDevOffY <> 0) or
        (cairo_surface_get_type(DestSurface) <> CAIRO_SURFACE_TYPE_IMAGE) then
     begin
       ReadOffsetX := -(AMatrix.x0 + DRect.Left);
@@ -2927,6 +2946,7 @@ var
   W, H: Integer;
   ACanvasScale: gint;
   AMatrix: Tcairo_matrix_t;
+  ABackRect: TRect;
 begin
   {$ifdef VerboseGtk3DeviceContext}
     DebugLn('TGtk3DeviceContext.CreateFromCairo (',
@@ -2967,10 +2987,17 @@ begin
     FBackTarget  := ACairo;
     FBackOriginX := 0;
     FBackOriginY := 0;
+    if IntersectRect(ABackRect, FvClipRect, Rect(0, 0, W, H)) then
+    begin
+      FBackOriginX := ABackRect.Left;
+      FBackOriginY := ABackRect.Top;
+      W := ABackRect.Right - ABackRect.Left;
+      H := ABackRect.Bottom - ABackRect.Top;
+    end;
     CairoSurface := cairo_image_surface_create(CAIRO_FORMAT_ARGB32, W * ACanvasScale, H * ACanvasScale);
     cairo_surface_set_device_scale(CairoSurface, ACanvasScale, ACanvasScale);
+    cairo_surface_set_device_offset(CairoSurface, -FBackOriginX * ACanvasScale, -FBackOriginY * ACanvasScale);
     FCairo       := cairo_create(CairoSurface);
-    cairo_translate(FCairo, -FBackOriginX, -FBackOriginY);
     FOwnsCairo   := True;
     FOwnsSurface := True;
   end;
@@ -2996,7 +3023,7 @@ begin
   begin
     cairo_surface_flush(CairoSurface);
     cairo_save(FBackTarget);
-    cairo_set_source_surface(FBackTarget, CairoSurface, FBackOriginX, FBackOriginY);
+    cairo_set_source_surface(FBackTarget, CairoSurface, 0, 0);
     cairo_set_operator(FBackTarget, CAIRO_OPERATOR_OVER);
     cairo_paint(FBackTarget);
     cairo_restore(FBackTarget);
@@ -3211,11 +3238,15 @@ begin
   if st=CAIRO_SURFACE_TYPE_IMAGE then
   begin
     pixels := cairo_image_surface_get_data(CairoSurface);
-    if Assigned(pixels) then
+    r := fncOrigin.Y + LToDY(Y) - FBackOriginY;
+    c := fncOrigin.X + LToDX(X) - FBackOriginX;
+    if Assigned(pixels) and ((FBackTarget = nil) or
+      ((r >= 0) and (r < cairo_image_surface_get_height(CairoSurface)) and
+       (c >= 0) and (c < cairo_image_surface_get_width(CairoSurface)))) then
     begin
      stride := cairo_image_surface_get_stride(CairoSurface);
-     row:=pixels+(fncOrigin.Y+LToDY(Y))*stride;
-     inc(row,(fncOrigin.X+LToDX(X))*sizeof(longint));
+     row:=pixels+r*stride;
+     inc(row,c*sizeof(longint));
      APixelValue:=PLongInt(row)^;
     end;
   end;

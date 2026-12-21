@@ -117,6 +117,7 @@ type
     FWidgetMapped: boolean;
     FWidgetRGBA: array [0{GTK_STATE_NORMAL}..4{GTK_STATE_INSENSITIVE}] of TDefaultRGBA;
     function CanSendLCLMessage: Boolean;
+    function ClipCoveredByOpaqueChild(ASender: PGtkWidget; const AClip: TRect): Boolean;
     function GetCairoContext: Pcairo_t;
     function GetEnabled: Boolean;
     function GetFont: PPangoFontDescription;
@@ -2849,6 +2850,12 @@ begin
     ClipRect := @localClip;
   end;
 
+  if ClipCoveredByOpaqueChild(Sender, localClip) then
+  begin
+    Fillchar(FPaintData, SizeOf(FPaintData), 0);
+    exit;
+  end;
+
   FCairoContext := AContext;
   Msg.DC := BeginPaint(HWND(Self), AStruct);
   FContext := Msg.DC;
@@ -4304,6 +4311,54 @@ end;
 function TGtk3Widget.CanSendLCLMessage: Boolean;
 begin
   Result := IsWidgetOk and (LCLObject <> nil);
+end;
+
+function TGtk3Widget.ClipCoveredByOpaqueChild(ASender: PGtkWidget;
+  const AClip: TRect): Boolean;
+
+  function CoveredByChildOf(AParent: TWinControl; const ABounds: TRect): Boolean;
+  var
+    i: Integer;
+    AChild: TWinControl;
+    AChildWidget: PGtkWidget;
+    X, Y: gint;
+    AChildRect, AVisibleRect: TRect;
+  begin
+    Result := False;
+    for i := 0 to AParent.ControlCount - 1 do
+    begin
+      if not (AParent.Controls[i] is TWinControl) then
+        continue;
+      AChild := TWinControl(AParent.Controls[i]);
+      if not AChild.HandleAllocated then
+        continue;
+      AChildWidget := TGtk3Widget(AChild.Handle).GetContainerWidget;
+      if (AChildWidget = nil) or not gtk_widget_is_drawable(AChildWidget) then
+        continue;
+      if not gtk_widget_translate_coordinates(AChildWidget, ASender, 0, 0, @X, @Y) then
+        continue;
+      AChildRect := Bounds(X, Y, AChildWidget^.get_allocated_width,
+        AChildWidget^.get_allocated_height);
+      if not IntersectRect(AVisibleRect, AChildRect, ABounds) then
+        continue;
+      if (AClip.Left < AVisibleRect.Left) or (AClip.Top < AVisibleRect.Top) or
+        (AClip.Right > AVisibleRect.Right) or (AClip.Bottom > AVisibleRect.Bottom) then
+        continue;
+      if csOpaque in AChild.ControlStyle then
+        exit(True);
+      if CoveredByChildOf(AChild, AVisibleRect) then
+        exit(True);
+    end;
+  end;
+
+begin
+  Result := False;
+  if (LCLObject = nil) or (csDesigning in LCLObject.ComponentState) then
+    exit;
+  if (AClip.Right <= AClip.Left) or (AClip.Bottom <= AClip.Top) then
+    exit;
+  Result := CoveredByChildOf(LCLObject, Rect(0, 0, ASender^.get_allocated_width,
+    ASender^.get_allocated_height));
 end;
 
 function TGtk3Widget.GetCairoContext: Pcairo_t;

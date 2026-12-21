@@ -5871,6 +5871,7 @@ var
   ASrcSurface: Pcairo_surface_t;
   ATempSurface: Pcairo_surface_t;
   ATempCr: Pcairo_t;
+  SrcDevOffX, SrcDevOffY: Double;
 begin
   Result := False;
 
@@ -5895,7 +5896,11 @@ begin
 
   ASrcSurface := SrcContext.CairoSurface;
   ATempSurface := nil;
-  if (SrcDC = DestDC) and Assigned(ASrcSurface) and
+  SrcDevOffX := 0;
+  SrcDevOffY := 0;
+  if Assigned(ASrcSurface) then
+    cairo_surface_get_device_offset(ASrcSurface, @SrcDevOffX, @SrcDevOffY);
+  if ((SrcDC = DestDC) or (SrcDevOffX <> 0) or (SrcDevOffY <> 0)) and Assigned(ASrcSurface) and
      (cairo_surface_get_type(ASrcSurface) = CAIRO_SURFACE_TYPE_IMAGE) then
   begin
     SrcW := ASrcRect.Right - ASrcRect.Left;
@@ -5907,6 +5912,7 @@ begin
     end;
     ATempSurface := cairo_surface_create_similar(SrcContext.CairoSurface,
       CAIRO_CONTENT_COLOR_ALPHA, SrcW, SrcH);
+    cairo_surface_set_device_offset(ATempSurface, 0, 0);
     ATempCr := cairo_create(ATempSurface);
     cairo_set_operator(ATempCr, CAIRO_OPERATOR_SOURCE);
     cairo_set_source_surface(ATempCr, SrcContext.CairoSurface, -ASrcRect.Left, -ASrcRect.Top);
