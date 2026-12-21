@@ -18,6 +18,20 @@ unit UTF8Process;
   // can deadlock if another thread was converting strings (iconv lock)
   {$DEFINE ForkChDirWorkaround}
 {$ENDIF}
+{$IFDEF UNIX}
+  // FPC 3.2.x and 3.3.1 TProcess.Execute with an empty Environment calls after
+  // fpFork the RawByteString overload Unix.FpExecV(PName,...), which converts
+  // PName to DefaultFileSystemCodePage (allocating memory, iconv).
+  // If another thread held the heap or iconv lock during the fork, the child
+  // deadlocks. E.g. LANG=en_US: UTF-8 to ISO-8859-1.
+  // With a non empty Environment it calls fpexecve(PChar,...), which does not
+  // convert.
+  // Proper fix in FPC: convert PName before fork and call fpexecv(PAnsiChar(...)).
+  {$DEFINE ForkExecWorkaround}
+{$ENDIF}
+{$IF defined(ForkChDirWorkaround) or defined(ForkExecWorkaround)}
+  {$DEFINE ForkWorkaround}
+{$ENDIF}
 
 interface
 
@@ -40,7 +54,7 @@ type
     procedure ChDirForkEvent(Sender: TObject);
   {$ENDIF}
   public
-    {$IFDEF ForkChDirWorkaround}
+    {$IFDEF ForkWorkaround}
     procedure Execute; override;
     {$ENDIF}
     procedure ParseCmdLine(const CmdLine: string; ReadBackslash: boolean = false);
@@ -200,29 +214,55 @@ begin
   if Assigned(FOrigForkEvent) then
     FOrigForkEvent(Sender);
 end;
+{$ENDIF}
 
+{$IFDEF ForkWorkaround}
 procedure TProcessUTF8.Execute;
 var
+  {$IFDEF ForkChDirWorkaround}
   OldCurrentDir: TProcessString;
+  ChDirInFork: Boolean;
+  {$ENDIF}
+  {$IFDEF ForkExecWorkaround}
+  EnvFilled: Boolean;
+  i: Integer;
+  {$ENDIF}
 begin
-  if CurrentDirectory='' then begin
-    inherited Execute;
-    exit;
+  {$IFDEF ForkExecWorkaround}
+  // pass a copy of the current environment, so that the child uses
+  // fpexecve(PChar,...) without string conversion
+  EnvFilled:=Environment.Count=0;
+  if EnvFilled then
+    for i:=1 to GetEnvironmentVariableCount do
+      Environment.Add(GetEnvironmentString(i));
+  {$ENDIF}
+  {$IFDEF ForkChDirWorkaround}
+  ChDirInFork:=CurrentDirectory<>'';
+  if ChDirInFork then begin
+    // convert the directory before forking and change to it in the child
+    // via OnForkEvent without string conversion
+    OldCurrentDir:=CurrentDirectory;
+    FSysCurrentDir:=ToSingleByteFileSystemEncodedFileName(OldCurrentDir);
+    FOrigForkEvent:=OnForkEvent;
+    CurrentDirectory:='';
+    OnForkEvent:=@ChDirForkEvent;
   end;
-  // convert the directory before forking and change to it in the child
-  // via OnForkEvent without string conversion
-  OldCurrentDir:=CurrentDirectory;
-  FSysCurrentDir:=ToSingleByteFileSystemEncodedFileName(OldCurrentDir);
-  FOrigForkEvent:=OnForkEvent;
-  CurrentDirectory:='';
-  OnForkEvent:=@ChDirForkEvent;
+  {$ENDIF}
   try
     inherited Execute;
   finally
-    CurrentDirectory:=OldCurrentDir;
-    OnForkEvent:=FOrigForkEvent;
-    FOrigForkEvent:=nil;
-    FSysCurrentDir:='';
+    {$IFDEF ForkChDirWorkaround}
+    if ChDirInFork then begin
+      CurrentDirectory:=OldCurrentDir;
+      OnForkEvent:=FOrigForkEvent;
+      FOrigForkEvent:=nil;
+      FSysCurrentDir:='';
+    end;
+    {$ENDIF}
+    {$IFDEF ForkExecWorkaround}
+    if EnvFilled then
+      Environment.Clear;
+    {$ENDIF}
   end;
 end;
 {$ENDIF}
