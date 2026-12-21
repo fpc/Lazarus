@@ -360,6 +360,8 @@ end;
 function TGtk3DialogFactory.btn_coll_info(ndx:integer):longint;
 begin
   Result:=fButtons[ndx].ModalResult; // get modal result for button
+  if (Result>=Low(ButtonResults)) and (Result<=High(ButtonResults)) then
+    Result:=ButtonResults[Result];
 end;
 
 function TGtk3DialogFactory.btn_ptr_info(ndx:integer):longint;
@@ -403,7 +405,7 @@ end;
 procedure TGtk3DialogFactory.update_widget_list(const func:TBtnListFunction);
 var
   btn:PgtkButton;
-  BtnIdx,BtnID,BtnRes:integer;
+  BtnIdx,BtnID:integer;
   MainList,ChildList: PGList;
 begin
   MainList := gtk_container_get_children(PGtkContainer(Dialog^.get_action_area));
@@ -418,12 +420,7 @@ begin
       begin
         Btn := PGtkButton(ChildList^.Data);
 
-        BtnRes:=func(BtnIdx); // process button
-
-        if (BtnRes>=Low(ButtonResults)) and (BtnRes<=High(ButtonResults)) then
-          BtnID := ButtonResults[BtnRes]
-        else
-          BtnID := BtnRes;
+        BtnID:=func(BtnIdx); // process button
 
         if BtnID = idButtonCancel then
            g_object_set_data(PGObject(Dialog), 'modal_result', Pointer(idButtonCancel));
@@ -456,6 +453,8 @@ end;
 procedure TGtk3DialogFactory.run;
 var
   Title: string;
+  ATransient: PGtkWindow;
+  AGdkWindow: PGdkWindow;
 begin
   if not Assigned(Dialog) then exit;
 
@@ -471,9 +470,18 @@ begin
       idDialogConfirm : Title := rsMtConfirmation;
     end;
   end;
-  gtk_window_set_keep_above(PGtkWindow(Dialog), True);
+  { Keep the dialog above its owner only when the owner is above as well
+    (fsStayOnTop). Otherwise the dialog would get a higher WM layer than its
+    owner, and X11/xfwm4 would stop raising it together with the owner. }
+  ATransient := PGtkWindow(Dialog)^.get_transient_for;
+  AGdkWindow := nil;
+  if Assigned(ATransient) then
+    AGdkWindow := PGtkWidget(ATransient)^.get_window;
+  if (AGdkWindow = nil) or (GDK_WINDOW_STATE_ABOVE in gdk_window_get_state(AGdkWindow)) then
+    gtk_window_set_keep_above(PGtkWindow(Dialog), True);
   gtk_window_set_title(PGtkWindow(Dialog), PGChar(Title));
-  gtk_dialog_run(Dialog);
+  repeat
+  until (gtk_dialog_run(Dialog) <> Ord(GTK_RESPONSE_DELETE_EVENT)) or (DialogResult <> 0);
 end;
 
 class function TGtk3DialogFactory.tr(UseWidgetStr: boolean; const TranslatedStr, WidgetStr: String): string;
@@ -501,6 +509,10 @@ var
   DefaultID: Integer;
 begin
   DialogResult := EscapeResult;
+  if (DefaultIndex >= 0) and (DefaultIndex < ButtonCount) then
+    DefaultNdx := DefaultIndex
+  else
+    DefaultNdx := 0;
   fDialogType := DialogType;
   GtkDialogType := MessageType(fDialogType); // map LCLINTF -> GTK
   pButtons:=Buttons;
@@ -633,7 +645,7 @@ end;
 constructor TGtk3DialogFactory.CreateMsgBox(hWnd: HWND; lpText,
   lpCaption: PChar; uType: Cardinal);
 var
-  AType,AButtons,DefIndex:integer;
+  AType,AButtons,DefIndex,i,EscResult:integer;
   btns:array of integer;
 
   procedure AddBtn(btn_res:integer);
@@ -701,6 +713,14 @@ begin
     end;
   end;
   Self.CreatePrompt(lpCaption,lpText,AType,@btns[0],length(btns),DefIndex,0);
+  EscResult:=0;
+  if (length(btns)=1) and (btns[0]=idButtonOK) then
+    EscResult:=IDOK;
+  for i:=0 to high(btns) do
+    if btns[i]=idButtonCancel then
+      EscResult:=IDCANCEL;
+  g_object_set_data(PGObject(Dialog), 'modal_result',
+    {%H-}Pointer(PtrInt(EscResult)));
 end;
 
 

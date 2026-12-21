@@ -972,7 +972,9 @@ msgid "Catalan"
 msgstr "Català"
 
 #: ideconfstrconsts.rslanguagechinese
-msgid "Chinese"
+#, fuzzy
+#| msgid "Chinese"
+msgid "Chinese (simplified)"
 msgstr "Chinés"
 
 #: ideconfstrconsts.rslanguagecorsican
@@ -1066,6 +1068,10 @@ msgstr ""
 #: ideconfstrconsts.rslanguagespanish
 msgid "Spanish"
 msgstr "Espanyol"
+
+#: ideconfstrconsts.rslanguagetradchinese
+msgid "Chinese (traditional)"
+msgstr ""
 
 #: ideconfstrconsts.rslanguageturkish
 msgid "Turkish"

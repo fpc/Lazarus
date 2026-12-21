@@ -6204,7 +6204,7 @@ end;
 function TQtWidgetSet.SetForegroundWindow(HWnd: HWND): boolean;
 begin
   Result := False;
-  if HWND <> 0 then
+  if IsValidHandle(HWnd) then
   begin
     if (TQtWidget(Hwnd).getWindowState and QtWindowMinimized) = QtWindowMinimized then
       TQtWidget(Hwnd).ShowNormal;

@@ -1467,6 +1467,14 @@ msgctxt "lazarusidestrconsts.lisdbgitemenablehint"
 msgid "Enable"
 msgstr "Engedélyezés"
 
+#: idedebuggerstringconstants.lisdbgshowdataaddr
+msgid "Data addresses"
+msgstr ""
+
+#: idedebuggerstringconstants.lisdbgshowdataaddrhint
+msgid "Show/hide data addresses"
+msgstr ""
+
 #: idedebuggerstringconstants.lisdbgterminal
 msgctxt "lazarusidestrconsts.lisdbgterminal"
 msgid "Console In/Output"
@@ -1682,10 +1690,6 @@ msgstr "Fájlnév/Cím"
 msgctxt "lazarusidestrconsts.lisfunction"
 msgid "Function"
 msgstr "Függvény"
-
-#: idedebuggerstringconstants.lisgotoselected
-msgid "Goto selected"
-msgstr "Ugrás a kijelöltre"
 
 #: idedebuggerstringconstants.lisgroup
 msgctxt "idedebuggerstringconstants.lisgroup"
@@ -2074,6 +2078,10 @@ msgstr "Töréspont a forráskódban ..."
 msgctxt "idedebuggerstringconstants.lissrcline"
 msgid "Line"
 msgstr "Sor"
+
+#: idedebuggerstringconstants.lisstackgotoframe
+msgid "Show page starting at frame ..."
+msgstr ""
 
 #: idedebuggerstringconstants.lisstop
 msgctxt "lazarusidestrconsts.lisstop"

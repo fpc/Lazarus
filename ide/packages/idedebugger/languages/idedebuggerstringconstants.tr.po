@@ -1467,6 +1467,14 @@ msgctxt "lazarusidestrconsts.lisdbgitemenablehint"
 msgid "Enable"
 msgstr "Etkin"
 
+#: idedebuggerstringconstants.lisdbgshowdataaddr
+msgid "Data addresses"
+msgstr ""
+
+#: idedebuggerstringconstants.lisdbgshowdataaddrhint
+msgid "Show/hide data addresses"
+msgstr ""
+
 #: idedebuggerstringconstants.lisdbgterminal
 msgctxt "lazarusidestrconsts.lisdbgterminal"
 msgid "Console In/Output"
@@ -1682,10 +1690,6 @@ msgstr "Dosya adı/Adresi"
 msgctxt "lazarusidestrconsts.lisfunction"
 msgid "Function"
 msgstr "Fonksiyon"
-
-#: idedebuggerstringconstants.lisgotoselected
-msgid "Goto selected"
-msgstr "Seçiliye git"
 
 #: idedebuggerstringconstants.lisgroup
 msgctxt "idedebuggerstringconstants.lisgroup"
@@ -2071,6 +2075,10 @@ msgstr "&Kaynak Kesme Noktası ..."
 msgctxt "idedebuggerstringconstants.lissrcline"
 msgid "Line"
 msgstr "Satır"
+
+#: idedebuggerstringconstants.lisstackgotoframe
+msgid "Show page starting at frame ..."
+msgstr ""
 
 #: idedebuggerstringconstants.lisstop
 msgid "Stop"

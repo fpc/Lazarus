@@ -288,7 +288,8 @@ resourcestring
   rsLanguageUkrainian    = 'Ukrainian';
   rsLanguageDutch        = 'Dutch';
   rsLanguageJapanese     = 'Japanese';
-  rsLanguageChinese      = 'Chinese';
+  rsLanguageChinese      = 'Chinese (simplified)';
+  rsLanguageTradChinese  = 'Chinese (traditional)';
   rsLanguageIndonesian   = 'Indonesian';
   rsLanguageAfrikaans    = 'Afrikaans';
   rsLanguageLithuanian   = 'Lithuanian';

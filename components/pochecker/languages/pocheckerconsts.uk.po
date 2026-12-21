@@ -137,6 +137,10 @@ msgstr "Українська"
 msgid "Chinese, simplified"
 msgstr "Спрощена китайська"
 
+#: pocheckerconsts.rs_lang_zh_tw
+msgid "Chinese, traditional"
+msgstr ""
+
 #: pocheckerconsts.salllanguages
 msgid "All Languages"
 msgstr "Всі мови"

@@ -507,34 +507,53 @@ end;
 
 {- returns the string with & escapes expanded}
 procedure ExpandEscapes(var S: string);
+// Expands &name; &#123; &#x1F;
+// A '&' not followed by a valid entity, e.g. 'a && b', is kept literally.
 var
-  i, j : Integer;
+  i, j, StartP : Integer;
   Co : string;
-  Ch : AnsiChar;
   St : string;
+  IsNumeric : Boolean;
 begin
   i := Length(S);
   while i > 0 do begin
     if S[i] = '&' then begin
-      j := i;
-      while (j < length(S)) and not (S[j] in [';', ' ']) do
+      j := i + 1;
+      IsNumeric := (j <= Length(S)) and (S[j] = '#');
+      if IsNumeric then begin
         Inc(j);
-      Co := copy(S, i + 1, j - i - 1);
-      if Co <> '' then begin
-        if Co[1] = '#' then begin
-          Delete(Co, 1, 1);
-          if UpCase(Co[1]) = 'X' then begin
-            Delete(Co, 1, 1);
-            Insert('$', Co, 1);
-          end;
-        end;
-        Delete(S, i, j - i + 1);
-        if SystemCharSetIsUTF8 then begin
-          St := ParseConstant(Co, true);
-          Insert(St, S, i)
+        if (j <= Length(S)) and (S[j] in ['x', 'X']) then begin
+          Inc(j);
+          StartP := j;
+          while (j <= Length(S)) and (S[j] in ['0'..'9', 'a'..'f', 'A'..'F']) do
+            Inc(j);
+          if j > StartP then
+            Co := '$' + copy(S, StartP, j - StartP)
+          else
+            Co := '';
         end else begin
-          Ch := ParseConstant(Co)[1];
-          Insert(Ch, S, i);
+          StartP := j;
+          while (j <= Length(S)) and (S[j] in ['0'..'9']) do
+            Inc(j);
+          Co := copy(S, StartP, j - StartP);
+        end;
+      end else begin
+        StartP := j;
+        if (j <= Length(S)) and (S[j] in ['a'..'z', 'A'..'Z']) then
+          while (j <= Length(S)) and (S[j] in ['0'..'9', 'a'..'z', 'A'..'Z']) do
+            Inc(j);
+        Co := copy(S, StartP, j - StartP);
+      end;
+      if Co <> '' then begin
+        St := ParseConstant(Co, SystemCharSetIsUTF8);
+        // unknown named entities are kept literally
+        if (St <> '') and (IsNumeric or (St <> ' ')) then begin
+          if not SystemCharSetIsUTF8 then
+            St := St[1];
+          if (j <= Length(S)) and (S[j] = ';') then
+            Inc(j);
+          Delete(S, i, j - i);
+          Insert(St, S, i);
         end;
       end;
     end;

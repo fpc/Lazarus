@@ -61,6 +61,18 @@ begin
   if nat_width^ < min_width^ then nat_width^ := min_width^;
 end;
 
+// get_preferred_* run in the frame clock's LAYOUT phase; set_size_request,
+// set_vexpand and add_class queue another resize, so sync the shrink class
+// only when it really differs.
+procedure LCLGtkComboBoxSyncShrinkClass(widget: PGtkWidget);
+var
+  AControl: TGtk3Widget;
+begin
+  AControl := TGtk3Widget(HwndFromGtkWidget(widget));
+  if Assigned(AControl) and Assigned(AControl.LCLObject) then
+    LCLGtkComboBoxSetShrinkClassRecursive(widget, not AControl.LCLObject.AutoSize);
+end;
+
 procedure LCLGtkComboBoxGetPreferredHeight(widget: PGtkWidget; min_height, nat_height: Pgint); cdecl;
 var
   AControl:TGtk3Widget;
@@ -70,7 +82,6 @@ var
   aPangoLayout: PPangoLayout;
   ABorder, AMargin, APadding: TGtkBorder;
   w, h, xpad, ypad: gint;
-  SavedW, SavedH: gint;
   aList: PGList;
 begin
 
@@ -92,21 +103,15 @@ begin
   if not Assigned(ParentClass) then
   begin
     DebugLn('Error: LCLGtkComboBoxGetPreferredHeight cannot get ParentClass !');
-    exit;
+    Exit;
   end;
 
-  AControl := TGtk3Widget(HwndFromGtkWidget(widget));
-  if Assigned(AControl) and Assigned(AControl.LCLObject) then
-    LCLGtkComboBoxSetShrinkClassRecursive(widget, not AControl.LCLObject.AutoSize);
+  LCLGtkComboBoxSyncShrinkClass(widget);
 
-  if Assigned(AControl) and Assigned(AControl.LCLObject) and AControl.LCLObject.AutoSize then
-  begin
-    widget^.get_size_request(@SavedW, @SavedH);
-    widget^.set_size_request(-1, -1);
-    ParentClass^.get_preferred_height(widget, min_height, nat_height);
-    widget^.set_size_request(SavedW, SavedH);
-  end else
-    ParentClass^.get_preferred_height(widget, min_height, nat_height);
+  // The old code cleared and restored the size request around the parent
+  // measurement; both queued a resize and GTK clamps the preferred size to the
+  // size request anyway. Measurement is side-effect free now.
+  ParentClass^.get_preferred_height(widget, min_height, nat_height);
 
   AControl := TGtk3Widget(HwndFromGtkWidget(widget));
   if not Assigned(AControl) then
@@ -147,15 +152,18 @@ var
   AControl: TGtk3Widget;
   ParentClass: PGtkWidgetClass;
 begin
-  if not Assigned(min_height) or not Assigned(nat_height) then exit;
-  if not Gtk3IsWidget(widget) then exit;
+  if not Assigned(min_height) or not Assigned(nat_height) then
+    Exit;
+  if not Gtk3IsWidget(widget) then
+    Exit;
   ParentClass := PGtkWidgetClass(g_type_class_peek_parent(widget^.g_type_instance.g_class));
-  if not Assigned(ParentClass) or not Assigned(ParentClass^.get_preferred_height_for_width) then exit;
+  if not Assigned(ParentClass) or not Assigned(ParentClass^.get_preferred_height_for_width) then
+    Exit;
   AControl := TGtk3Widget(HwndFromGtkWidget(widget));
-  if Assigned(AControl) and Assigned(AControl.LCLObject) then
-    LCLGtkComboBoxSetShrinkClassRecursive(widget, not AControl.LCLObject.AutoSize);
+  LCLGtkComboBoxSyncShrinkClass(widget);
   ParentClass^.get_preferred_height_for_width(widget, width, min_height, nat_height);
-  if not Assigned(AControl) or not Assigned(AControl.LCLObject) then exit;
+  if not Assigned(AControl) or not Assigned(AControl.LCLObject) then
+    Exit;
 
   if not AControl.LCLObject.AutoSize then
   begin
@@ -260,6 +268,12 @@ const
     ' padding-bottom: 0px;' +
     ' margin-top: 0px;' +
     ' margin-bottom: 0px;' +
+    ' }' +
+    // LCL never animates combo internals; theme transitions there are harmful:
+    // in :disabled/:backdrop GTK3 restarts "transition: all" every frame and
+    // keeps a 50 Hz relayout loop alive.
+    'button.combo, entry.combo, button.combo *, entry.combo * {' +
+    ' transition: none;' +
     ' }';
 var
   Provider: PGtkCssProvider;
@@ -280,20 +294,24 @@ procedure LCLGtkComboBoxSetShrinkClassRecursive(W: PGtkWidget; AAdd: Boolean);
   var
     Ctx: PGtkStyleContext;
   begin
-    if not Gtk3IsWidget(AW) then exit;
+    if not Gtk3IsWidget(AW) then
+      Exit;
     Ctx := AW^.get_style_context;
-    if Ctx = nil then exit;
+    if Ctx = nil then
+      Exit;
     if AAdd then
     begin
       if not gtk_style_context_has_class(Ctx, LCL_COMBO_SHRINK_CLASS) then
         gtk_style_context_add_class(Ctx, LCL_COMBO_SHRINK_CLASS);
-      AW^.set_vexpand(True);
+      if not AW^.get_vexpand then
+        AW^.set_vexpand(True);
     end
     else
     begin
       if gtk_style_context_has_class(Ctx, LCL_COMBO_SHRINK_CLASS) then
         gtk_style_context_remove_class(Ctx, LCL_COMBO_SHRINK_CLASS);
-      AW^.set_vexpand(False);
+      if AW^.get_vexpand then
+        AW^.set_vexpand(False);
     end;
   end;
 

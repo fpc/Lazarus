@@ -1468,6 +1468,14 @@ msgctxt "lazarusidestrconsts.lisdbgitemenablehint"
 msgid "Enable"
 msgstr "Activer"
 
+#: idedebuggerstringconstants.lisdbgshowdataaddr
+msgid "Data addresses"
+msgstr ""
+
+#: idedebuggerstringconstants.lisdbgshowdataaddrhint
+msgid "Show/hide data addresses"
+msgstr ""
+
 #: idedebuggerstringconstants.lisdbgterminal
 msgctxt "lazarusidestrconsts.lisdbgterminal"
 msgid "Console In/Output"
@@ -1683,10 +1691,6 @@ msgstr "Nom de fichier/Adresse"
 msgctxt "lazarusidestrconsts.lisfunction"
 msgid "Function"
 msgstr "Fonction"
-
-#: idedebuggerstringconstants.lisgotoselected
-msgid "Goto selected"
-msgstr "Aller au sélectionné"
 
 #: idedebuggerstringconstants.lisgroup
 msgctxt "idedebuggerstringconstants.lisgroup"
@@ -2074,6 +2078,10 @@ msgstr "Point d'arrêt &source..."
 msgctxt "idedebuggerstringconstants.lissrcline"
 msgid "Line"
 msgstr "Ligne"
+
+#: idedebuggerstringconstants.lisstackgotoframe
+msgid "Show page starting at frame ..."
+msgstr ""
 
 #: idedebuggerstringconstants.lisstop
 msgctxt "lazarusidestrconsts.lisstop"

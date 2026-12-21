@@ -447,9 +447,10 @@ type
   protected
     function CreateWidget(const {%H-}Params: TCreateParams):PGtkWidget; override;
   public
-    class function Gtk3CalendarBtnPress(AWidget: PGtkWidget; AEvent: PGdkEvent;
-      AData: gpointer): gboolean; cdecl; static;
+    class procedure Gtk3CalendarDaySelected({%H-}AWidget: PGtkWidget;
+      AData: gpointer); cdecl; static;
     procedure InitializeWidget; override;
+    procedure OffsetMousePos(const aGlobalX, aGlobalY: double; APoint: PPoint); override;
     procedure GetDate(out AYear, AMonth, ADay: LongWord);
     procedure SetDate(const AYear, AMonth, ADay: LongWord);
     procedure SetDisplayOptions(const ADisplayOptions: TGtkCalendarDisplayOptions);
@@ -587,6 +588,7 @@ type
     constructor Create(const AMenu: TMenu; AMenuBar: PGtkMenuBar); virtual; overload;
     procedure Insert(AMenuShell: PGtkMenuShell; APosition: Integer);
     procedure InitializeWidget; override;
+    procedure DestroyWidget; override;
   end;
 
   { TGtk3MenuBar }
@@ -1160,6 +1162,7 @@ type
     FMDIArea: TGtk3MDIArea; //available only when LCLObject is fsMDIForm
     FWaylandIconified: Boolean;
     FWasActive: Boolean;
+    FInitialBackground: Boolean;
 
     {Deferred resize: when SetBounds is called from within the synchronous
      WindowSizeAllocate delivery, resize() is deferred to a g_idle_add callback
@@ -1190,6 +1193,7 @@ type
     class procedure WaylandPopupSetFocus(AWindow: PGtkWindow; AWidget: PGtkWidget;
       AData: gpointer); cdecl; static;
     class procedure WaylandAnnounceCSD(AWidget: PGtkWidget; AData: gpointer); cdecl; static;
+    class procedure WindowRealizeBackground(AWidget: PGtkWidget; AData: gpointer); cdecl; static;
     class function DeferredResizeCB(data: gpointer): gboolean; cdecl; static;
     class function MenuBarEnterNotify(AWidget: PGtkWidget; AEvent: PGdkEventCrossing; AData: gpointer): gboolean; cdecl; static;
   protected
@@ -1379,60 +1383,385 @@ const
 // Usage in gdb:  call eg (void) Gtk3DbgWidget((void*)0xfbe920)
 procedure Gtk3DbgWidget(AWidget: PGtkWidget); cdecl;
 procedure Gtk3UpdateNonModalOverModal(const AModalLevel: Integer; const AFocused: PGtkWidget);
+// On Wayland a borderless popup with a transient parent maps as wl_subsurface,
+// clipped to the parent. A device grab makes GDK create an unclipped
+// xdg_popup with an xdg_popup.grab instead (e.g. the TDateTimePicker calendar). (#42799)
+procedure Gtk3WaylandShowPopupForm(AWindow: PGtkWindow);
+// Release the pointer grab taken for a popup when the popup closes. (#42799)
+procedure Gtk3WaylandReleasePopupGrab(AWindow: PGtkWindow);
+// Show the popup later, when LCL has set the final position of the form. (#42799)
+procedure Gtk3WaylandScheduleShowPopupForm(AWindow: PGtkWindow);
 
 implementation
 
 uses {$IFDEF GTK3DEBUGKEYPRESS}TypInfo,{$ENDIF}gtk3int, gtk3caret, imglist,
   uriparser, lclproc, LazLogger, WSControls;
 
+procedure gdk_window_set_background_rgba(window: PGdkWindow; rgba: PGdkRGBA); cdecl; external LazGdk3_library name 'gdk_window_set_background_rgba';
+procedure gdk_window_set_background_pattern(window: PGdkWindow; pattern: Pcairo_pattern_t); cdecl; external LazGdk3_library name 'gdk_window_set_background_pattern';
+
+var
+  // The popup window that currently holds the pointer grab, see Gtk3WaylandGrabPointer. (#42799)
+  Gtk3WaylandPopupGrabWindow: PGtkWindow = nil;
+
+procedure Gtk3WaylandPopupGrabLost(AWidget: PGtkWidget; AData: gpointer); cdecl;
+begin
+  // The popup window was hidden or destroyed without TGtk3WSCustomForm.ShowHide
+  // (closed by Close/Release, e.g. the calendar on ESC): release the pointer
+  // grab; a delayed hide of an older popup must not release a newer grab. (#42799)
+  Gtk3WaylandReleasePopupGrab(PGtkWindow(AWidget));
+end;
+
+// The pointer grab is needed before the window is shown and only through
+// gdk_device_grab: gdk_seat_grab() does not set grab_input_seat, which GDK
+// checks in should_map_as_popup().
+procedure Gtk3WaylandGrabPointer(AWindow: PGtkWindow);
+var
+  ASeat: PGdkSeat;
+  APointer: PGdkDevice;
+begin
+  ASeat := gdk_display_get_default_seat(gdk_window_get_display(AWindow^.window));
+  if not Assigned(ASeat) then
+    Exit;
+  APointer := gdk_seat_get_pointer(ASeat);
+  if Assigned(APointer) then
+  begin
+    if Gtk3WaylandPopupGrabWindow <> nil then
+      Gtk3WaylandReleasePopupGrab(Gtk3WaylandPopupGrabWindow);
+    gdk_device_grab(APointer, AWindow^.window, GDK_OWNERSHIP_NONE, True,
+      GDK_ALL_EVENTS_MASK, nil, GDK_CURRENT_TIME);
+    Gtk3WaylandPopupGrabWindow := AWindow;
+    if g_object_get_data(PGObject(AWindow), 'lcl-wayland-popup-grab') = nil then
+    begin
+      g_object_set_data(PGObject(AWindow), 'lcl-wayland-popup-grab', {%H-}Pointer(1));
+      // A popup form may be closed with Close/Release and never get
+      // ShowHide(False); release the grab on the window's own signals. (#42799)
+      g_signal_connect_data(PGObject(AWindow), 'hide',    TGCallback(@Gtk3WaylandPopupGrabLost), nil, nil, G_CONNECT_DEFAULT);
+      g_signal_connect_data(PGObject(AWindow), 'destroy', TGCallback(@Gtk3WaylandPopupGrabLost), nil, nil, G_CONNECT_DEFAULT);
+    end;
+  end;
+end;
+
+procedure Gtk3WaylandReleasePopupGrab(AWindow: PGtkWindow);
+var
+  ASeat: PGdkSeat;
+  APointer: PGdkDevice;
+  ADisplay: PGdkDisplay;
+begin
+  if (Gtk3WaylandPopupGrabWindow = nil) or
+     // Only the window that owns the grab may release it: a delayed hide of an
+     // older popup must not cancel the grab of a newer one.
+     ((AWindow <> nil) and (Gtk3WaylandPopupGrabWindow <> AWindow)) then
+    Exit;
+  // The stored window may be destroyed already: prefer the display of the
+  // given window, fall back to the default one.
+  if (AWindow <> nil) and Gtk3IsGtkWindow(AWindow) and Gtk3IsGdkWindow(AWindow^.window) then
+    ADisplay := gdk_window_get_display(AWindow^.window)
+  else
+    ADisplay := gdk_display_get_default();
+  if ADisplay = nil then
+  begin
+    Gtk3WaylandPopupGrabWindow := nil;
+    Exit;
+  end;
+  ASeat := gdk_display_get_default_seat(ADisplay);
+  if Assigned(ASeat) then
+  begin
+    APointer := gdk_seat_get_pointer(ASeat);
+    if Assigned(APointer) then
+      gdk_device_ungrab(APointer, GDK_CURRENT_TIME);
+  end;
+  Gtk3WaylandPopupGrabWindow := nil;
+end;
+
+function Gtk3WaylandPopupLCLForm(AWindow: PGtkWindow): TCustomForm;
+var
+  AWidget: TGtk3Widget;
+begin
+  Result := nil;
+  if (AWindow = nil) or not Gtk3IsGtkWindow(AWindow) then
+    Exit;
+  AWidget := Gtk3WidgetFromGtkWidget(PGtkWidget(AWindow));
+  if Assigned(AWidget) and (AWidget.LCLObject is TCustomForm) then
+    Result := TCustomForm(AWidget.LCLObject);
+end;
+
+// Show the popup later: LCL may set the final position of the form after Show
+// (TCalendarPopupForm.KeepInView), and a mapped xdg_popup cannot be moved.
+// So the window stays hidden until the next message loop iteration. (#42799)
+type
+  TGtk3WaylandPopupAsync = class
+  public
+    procedure ShowLater(Data: PtrInt);
+  end;
+
+var
+  Gtk3WaylandPopupAsyncObj: TGtk3WaylandPopupAsync = nil;
+  // A non-modal window shown above a modal form that must get the activation
+  // back, see Gtk3UpdateNonModalOverModal. (#42799)
+  Gtk3PresentWindow: PGtkWindow = nil;
+  Gtk3PresentModalForm: TCustomForm = nil;
+  // Last form that received a mouse press. A focus change caused by a real click
+  // on the modal form is followed by such a press and must not be undone.
+  Gtk3LastPressForm: TCustomForm = nil;
+  Gtk3LastPressTick: QWord = 0;
+
+// A borderless popup form (calendar of TDateEdit/TTimeEdit/TDateTimePicker) is
+// visible. It is shown without activation on Wayland: the activation goes to
+// the active window, so presenting the form under the popup would close it.
+function Gtk3HasVisiblePopupForm: Boolean;
+var
+  i: Integer;
+  F: TCustomForm;
+  W: PGtkWindow;
+begin
+  Result := False;
+  if Screen = nil then
+    Exit;
+  for i := 0 to Screen.CustomFormCount - 1 do
+  begin
+    F := Screen.CustomForms[i];
+    if not F.HandleAllocated then
+      Continue;
+    W := PGtkWindow(TGtk3Widget(F.Handle).Widget);
+    if Gtk3IsGtkWindow(W) and PGtkWidget(W)^.get_visible and
+       (F.BorderStyle = bsNone) and
+       (F.PopupMode in [pmAuto, pmExplicit]) and
+       not (fsModal in F.FormState) then
+      Exit(True);
+  end;
+end;
+
+// A visible drop-down popup form that belongs to the same GtkWindowGroup as
+// AWindow: pressing the form below such a popup must close it, even when the
+// popup is not the LCL focused form (its activation can be lost on Wayland) (#42799)
+function Gtk3VisibleGroupPopupForm(AWindow: PGtkWindow): TCustomForm;
+var
+  i: Integer;
+  F: TCustomForm;
+  W: PGtkWindow;
+begin
+  Result := nil;
+  if (Screen = nil) or (AWindow = nil) or not Gtk3IsGtkWindow(AWindow) or
+    not AWindow^.has_group then
+    Exit;
+  for i := 0 to Screen.CustomFormCount - 1 do
+  begin
+    F := Screen.CustomForms[i];
+    if not F.HandleAllocated or not F.Visible or
+       not (F.BorderStyle = bsNone) or
+       not (F.PopupMode in [pmAuto, pmExplicit]) or
+      (fsModal in F.FormState) then
+        Continue;
+    W := PGtkWindow(TGtk3Widget(F.Handle).Widget);
+    if Gtk3IsGtkWindow(W) and (W <> AWindow) and
+       PGtkWidget(W)^.get_mapped and
+       (W^.get_group = AWindow^.get_group) then
+      Exit(F);
+  end;
+end;
+
+// A visible LCL drop-down popup form: borderless and shown as a GTK popup by its popup mode (#42799)
+function Gtk3IsVisiblePopupForm(AForm: TCustomForm): Boolean;
+begin
+  Result := Assigned(AForm) and
+    (AForm.BorderStyle = bsNone) and
+    (AForm.PopupMode in [pmAuto, pmExplicit]) and
+    not (fsModal in AForm.FormState) and AForm.Visible and
+    AForm.HandleAllocated and (TGtk3Widget(AForm.Handle) is TGtk3Window) and
+    Gtk3IsGtkWindow(TGtk3Widget(AForm.Handle).Widget) and
+    (PGtkWindow(TGtk3Widget(AForm.Handle).Widget)^.get_window_type = GTK_WINDOW_POPUP) and
+    PGtkWidget(TGtk3Widget(AForm.Handle).Widget)^.get_mapped;
+end;
+
+function Gtk3ActivePopupForm(AWindow: PGtkWindow): TCustomForm;
+begin
+  Result := Screen.FocusedForm;
+  if Gtk3IsVisiblePopupForm(Result) then
+    Exit;
+  Result := nil;
+  if (AWindow <> nil) and Gtk3IsGtkWindow(PGtkWidget(AWindow)) then
+    Result := Gtk3VisibleGroupPopupForm(AWindow);
+  if not Gtk3IsVisiblePopupForm(Result) then
+    Result := nil;
+end;
+
+procedure Gtk3DeactivatePopupForm(AForm: TCustomForm);
+begin
+  // The control that opened the popup still holds the LCL mouse capture: on
+  // Wayland the button release goes to the popup window, so the capture is
+  // never released and the next click would be delivered to the opener. (#42799)
+  SetCaptureControl(nil);
+  // Drop the pointer grab the popup took while showing, otherwise the pointer
+  // stays attached to the closed popup.
+  if AForm.HandleAllocated and (TGtk3Widget(AForm.Handle) is TGtk3Window) and
+     Gtk3IsGtkWindow(TGtk3Widget(AForm.Handle).Widget) then
+    Gtk3WaylandReleasePopupGrab(PGtkWindow(TGtk3Widget(AForm.Handle).Widget));
+  Gtk3WidgetSet.MsgActivationLevel := Gtk3WidgetSet.MsgActivationLevel + 1;
+  try
+    AForm.Perform(CM_DEACTIVATE, 0, 0);
+  finally
+    Gtk3WidgetSet.MsgActivationLevel := Gtk3WidgetSet.MsgActivationLevel - 1;
+  end;
+  // LCL picker popups are closed by the application deactivate handler, which
+  // does not fire while another window of the app is active. Hide first: the
+  // owner tracks Visible state (TTimeEdit.FDroppedDown); Close only releases.
+  if AForm.Visible and (AForm.PopupMode in [pmAuto, pmExplicit]) and
+    not (fsModal in AForm.FormState) then
+  begin
+    AForm.Hide;
+    AForm.Close;
+  end;
+end;
+
+// Present the non-modal window saved by Gtk3UpdateNonModalOverModal unless the
+// user clicked the modal form or a popup was opened in the meantime
+function Gtk3PresentTimeout({%H-}AData: gpointer): gboolean; cdecl;
+var
+  AWindow: PGtkWindow;
+begin
+  Result := False;
+  AWindow := Gtk3PresentWindow;
+  Gtk3PresentWindow := nil;
+  if (AWindow = nil) or not Gtk3IsGtkWindow(AWindow) or
+     not AWindow^.get_visible or not Gtk3IsGdkWindow(AWindow^.window) then
+    Exit;
+  if (Gtk3PresentModalForm <> nil) and
+    (Gtk3LastPressForm = Gtk3PresentModalForm) and
+    (GetTickCount64 - Gtk3LastPressTick < 400) then
+  begin
+    Gtk3PresentModalForm := nil;
+    Exit;
+  end;
+  Gtk3PresentModalForm := nil;
+  // The popup is mapped between the scheduling and this call. (#42799)
+  if Gtk3HasVisiblePopupForm then
+    Exit;
+  gtk_window_present(AWindow);
+end;
+
+procedure TGtk3WaylandPopupAsync.ShowLater(Data: PtrInt);
+var
+  AWindow: PGtkWindow;
+  AForm: TCustomForm;
+begin
+  AWindow := PGtkWindow(Data);
+  if (AWindow = nil) or not Gtk3IsGtkWindow(AWindow) then
+    Exit;
+  try
+    AForm := Gtk3WaylandPopupLCLForm(AWindow);
+    if (not Assigned(AForm)) or (not AForm.Visible) or
+       (not AForm.HandleAllocated) then
+      Exit;
+    Gtk3WaylandShowPopupForm(AWindow);
+  finally
+    g_object_unref(PGObject(AWindow));
+  end;
+end;
+
+procedure Gtk3WaylandScheduleShowPopupForm(AWindow: PGtkWindow);
+begin
+  if (AWindow = nil) or not Gtk3IsGtkWindow(AWindow) then
+    Exit;
+  if not Assigned(Gtk3WaylandPopupAsyncObj) then
+    Gtk3WaylandPopupAsyncObj := TGtk3WaylandPopupAsync.Create;
+  g_object_ref(PGObject(AWindow));
+  Application.QueueAsyncCall(@Gtk3WaylandPopupAsyncObj.ShowLater, PtrInt(AWindow));
+end;
+
+procedure Gtk3WaylandShowPopupForm(AWindow: PGtkWindow);
+var
+  AForm: TCustomForm;
+begin
+  if (AWindow = nil) or not Gtk3IsGtkWindow(AWindow) or
+     not Gtk3IsGdkWindow(AWindow^.window) then
+    Exit;
+  AForm := Gtk3WaylandPopupLCLForm(AWindow);
+  if not Assigned(AForm) then
+    Exit;
+
+  // Hide before grabbing: GDK picks the surface type when the window is shown,
+  // and the position of an xdg_popup cannot be changed after that. (#42799)
+  gtk_widget_hide(PGtkWidget(AWindow));
+  // The opener captured the mouse on button down, but the release goes to the
+  // popup, so the stale capture routes the next click in the group to the
+  // opener (TDateTimePicker reopens). Drop it before the popup takes the pointer.
+  if GetCaptureControl <> nil then
+    SetCaptureControl(nil);
+  Gtk3WaylandGrabPointer(AWindow);
+  gtk_widget_show(PGtkWidget(AWindow));
+  // No GTK grab is taken after the show: it would steal presses from the popup
+  // controls. WidgetEvent handles keyboard and outside clicks; the device grab
+  // above only makes GDK create an xdg_popup, and hide() releases the ShowHide grab.
+  gdk_display_sync(gdk_window_get_display(AWindow^.window));
+end;
+
 procedure Gtk3UpdateNonModalOverModal(const AModalLevel: Integer; const AFocused: PGtkWidget);
 var
-  I: Integer;
-  F: TCustomForm;
+  i, ALevel: Integer;
+  F, TopForm, ModalForm: TCustomForm;
+  W, TopW: PGtkWindow;
+  AW: TGtk3Widget;
+begin
+  // On Wayland a modal form can get activation while a non-modal form is shown
+  // above it, hiding it behind. Give activation back to the form above; the
+  // modal keeps its grab so the main window stays blocked. (#42799)
+  if not Gtk3WidgetSet.IsWayland or
+     (Screen = nil) or (AModalLevel <= 0) or (AFocused = nil) or
+     not Gtk3IsGtkWindow(AFocused) then
+    Exit;
+  AW := Gtk3WidgetFromGtkWidget(AFocused);
+  if (AW = nil) or not (AW.LCLObject is TCustomForm) then
+    Exit;
+  ModalForm := TCustomForm(AW.LCLObject);
+  if not (fsModal in ModalForm.FormState) or Gtk3HasVisiblePopupForm then
+    Exit;
+  TopForm := nil;
+  for i := 0 to Screen.CustomFormCount - 1 do
+  begin
+    F := Screen.CustomForms[i];
+    if (fsModal in F.FormState) or (not F.Visible) or (not F.HandleAllocated) or
+       (F.BorderStyle = bsNone) or (F is THintWindow) then
+      Continue;
+    W := PGtkWindow(TGtk3Widget(F.Handle).Widget);
+    if not Gtk3IsGtkWindow(W) then
+      Continue;
+    ALevel := {%H-}PtrInt(g_object_get_data(PGObject(W), 'lcl-modal-level'));
+    if ALevel > AModalLevel then
+      TopForm := F;
+  end;
+  if TopForm = nil then
+    Exit;
+  TopW := PGtkWindow(TGtk3Window(TopForm.Handle).Widget);
+  if not Gtk3IsGtkWindow(TopW) or not TopW^.get_visible then
+    Exit;
+  // Present in the next loop iteration: the mouse press that caused a real
+  // click on the modal form is dispatched right after the focus change and
+  // cancels the present (see Gtk3PresentTimeout).
+  Gtk3PresentWindow := TopW;
+  Gtk3PresentModalForm := ModalForm;
+  g_timeout_add(80, TGSourceFunc(@Gtk3PresentTimeout), nil);
+end;
+
+// Pressing a form below a modal form must do nothing. `lcl-modal-level` is
+// the modal level at show plus one; higher levels stay interactive. Returning
+// True in GtkEventMouse/GtkEventMouseMove stops LCL messages and GTK defaults.
+function Gtk3FormBlockedByModal(AForm: TCustomForm): Boolean;
+var
   W: PGtkWindow;
   ALevel: PtrInt;
 begin
-  if Screen = nil then
-    exit;
-  for I := 0 to Screen.CustomFormCount - 1 do
-  begin
-    F := Screen.CustomForms[I];
-    if not F.HandleAllocated or (fsModal in F.FormState) then
-      continue;
-    W := PGtkWindow(TGtk3Widget(F.Handle).Widget);
-    if not Gtk3IsGtkWindow(W) then
-      continue;
-    ALevel := {%H-}PtrInt(g_object_get_data(PGObject(W), 'lcl-modal-level'));
-    if ALevel = 0 then
-      continue;
-    if ALevel > AModalLevel + 1 then
-    begin
-      ALevel := AModalLevel + 1;
-      g_object_set_data(PGObject(W), 'lcl-modal-level', {%H-}Pointer(ALevel));
-    end;
-    if (AModalLevel > 0) and (ALevel > AModalLevel) then
-    begin
-      if AFocused = nil then
-        continue;
-      if PGtkWidget(W) = AFocused then
-      begin
-        if not W^.get_modal then
-          W^.set_modal(True)
-        else
-        if not PGtkWidget(W)^.has_grab then
-          gtk_grab_add(PGtkWidget(W));
-      end else
-      if W^.get_modal then
-        W^.set_modal(False);
-    end else
-    if (AModalLevel = 0) or Gtk3WidgetSet.IsKWinWM then
-    begin
-      if W^.get_modal then
-        W^.set_modal(False);
-    end else
-    if PGtkWidget(W)^.has_grab then
-      gtk_grab_remove(PGtkWidget(W));
-  end;
+  Result := False;
+  if (Application = nil) or (Application.ModalLevel <= 0) or (AForm = nil) or not AForm.HandleAllocated then
+    Exit;
+  W := PGtkWindow(TGtk3Widget(AForm.Handle).Widget);
+  if not Gtk3IsGtkWindow(W) or (W^.get_window_type = GTK_WINDOW_POPUP) then
+    Exit;
+  ALevel := {%H-}PtrInt(g_object_get_data(PGObject(W), 'lcl-modal-level'));
+  if fsModal in AForm.FormState then
+    Result := (ALevel > 0) and (ALevel < Application.ModalLevel)
+  else
+    Result := (ALevel > 0) and (ALevel <= Application.ModalLevel);
 end;
 
 
@@ -1446,6 +1775,20 @@ end;
 {$i gtk3lclmenuitem.inc}
 {$i gtk3lclscrolledwindow.inc}
 
+function Gtk3IsButtonEventFromOtherWindow(AGtk3Widget: TGtk3Widget; AWidget: PGtkWidget; AEvent: PGdkEvent): Boolean;
+var
+  AWindow: PGdkWindow;
+begin
+  Result := False;
+  if not (wtWindow in AGtk3Widget.WidgetType) or (AWidget <> AGtk3Widget.Widget) or
+    not Gtk3IsGtkWindow(AWidget) then
+    exit;
+  AWindow := AWidget^.get_window;
+  if (AWindow = nil) or (AEvent^.button.window = nil) then
+    exit;
+  Result := gdk_window_get_toplevel(AEvent^.button.window) <> AWindow;
+end;
+
 class function TGtk3Widget.WidgetEvent(widget: PGtkWidget; event: PGdkEvent; data: GPointer): gboolean; cdecl;
 var
   AForm: TCustomForm;
@@ -1456,10 +1799,31 @@ var
   AMsgActivate: TLMActivate;
   AHandled: Boolean;
   ABlockTreeViewHover: Boolean;
+  APopupForm: TCustomForm;
+  APopupWindow: PGdkWindow;
+  AX, AY: gint;
+  AInsidePopup: Boolean;
+
+  // A form below the active modal form must not react to the mouse at all:
+  // returning TRUE stops the LCL handler and GTK defaults, so no menu or
+  // drop-down opens. `lcl-modal-level` is the modal level at show plus one. (#42799)
+  function IsBlockedByModal: Boolean;
+  var
+    AForm: TCustomForm;
+  begin
+    if TGtk3Widget(Data).LCLObject is TCustomForm then
+      AForm := TCustomForm(TGtk3Widget(Data).LCLObject)
+    else if TGtk3Widget(Data).LCLObject is TControl then
+      AForm := GetParentForm(TControl(TGtk3Widget(Data).LCLObject))
+    else
+      Exit(False);
+    Result := Gtk3FormBlockedByModal(AForm);
+  end;
+
 begin
   Result := gtk_false;
   if (Data = nil) or (TGtk3Widget(Data).LCLObject = nil) then
-    exit;
+    Exit;
   {$IFDEF GTK3DEBUGCOMBOBOX}
   if (Data <> nil) and (wtComboBox in TGtk3Widget(Data).WidgetType) and
     (event^.type_ <> GDK_MOTION_NOTIFY) then
@@ -1494,7 +1858,13 @@ begin
   {$ENDIF}
   Result := gtk_false;
   if Assigned(Application) and Application.Terminated then
-      exit;
+      Exit;
+  if IsBlockedByModal then
+    case event^.type_ of
+      GDK_BUTTON_PRESS, GDK_2BUTTON_PRESS, GDK_3BUTTON_PRESS,
+      GDK_BUTTON_RELEASE, GDK_SCROLL:
+        Exit(gtk_true);
+    end;
   case event^.type_ of
   GDK_DELETE:
     begin
@@ -1550,6 +1920,59 @@ begin
     end;
   GDK_BUTTON_PRESS:
     begin
+      // After a popup was closed GDK may still deliver the next press to the
+      // toplevel although the event window belongs to a child control. Give
+      // the message to the real target; otherwise this click is lost. (#42799)
+      if Gtk3WidgetSet.IsWayland and (wtWindow in TGtk3Widget(Data).WidgetType) then
+      begin
+        AEventWidget := gtk_get_event_widget(event);
+        if Assigned(AEventWidget) then
+        begin
+          ATargetWidget := TGtk3Widget(Gtk3WidgetFromGtkWidget(AEventWidget));
+          if (ATargetWidget <> nil) and (ATargetWidget <> TGtk3Widget(Data)) and
+             Assigned(ATargetWidget.LCLObject) and (ATargetWidget.LCLObject is TControl) then
+          begin
+            Result := ATargetWidget.GtkEventMouse(AEventWidget, event);
+            Exit(gtk_true);
+          end;
+        end;
+      end;
+      // On Wayland a GTK_WINDOW_POPUP gets no keyboard focus and outside clicks may
+      // go to the window below, so neither compositor nor GTK deactivates it.
+      // Deactivate for any press outside; inside presses go to popup controls.
+      if Gtk3WidgetSet.IsWayland and (Gtk3WidgetSet.MsgActivationLevel = 0) then
+      begin
+        APopupForm := Gtk3ActivePopupForm(PGtkWindow(TGtk3Widget(Data).Widget));
+        if Assigned(APopupForm) then
+        begin
+          AEventWidget := gtk_get_event_widget(event);
+          if Assigned(AEventWidget) then
+          begin
+            // The press is redirected to the popup window by the grab, but
+            // its LCL coordinates may belong to the window below, so compare
+            // the pointer position with the popup rectangle on the screen.
+            AInsidePopup := False;
+            APopupWindow := gtk_widget_get_window(TGtk3Widget(APopupForm.Handle).Widget);
+            if Gtk3SafeWindowOrigin(APopupWindow, @AX, @AY) then
+              AInsidePopup :=
+                (event^.button.x_root >= AX) and
+                (event^.button.x_root < AX + PGtkWidget(TGtk3Widget(APopupForm.Handle).Widget)^.get_allocated_width) and
+                (event^.button.y_root >= AY) and
+                (event^.button.y_root < AY + PGtkWidget(TGtk3Widget(APopupForm.Handle).Widget)^.get_allocated_height)
+            else
+              AInsidePopup :=
+                (event^.button.x >= 0) and (event^.button.y >= 0) and
+                (event^.button.x < PGtkWidget(TGtk3Widget(APopupForm.Handle).Widget)^.get_allocated_width) and
+                (event^.button.y < PGtkWidget(TGtk3Widget(APopupForm.Handle).Widget)^.get_allocated_height);
+            if not AInsidePopup then
+            begin
+              Gtk3DeactivatePopupForm(APopupForm);
+              Exit(gtk_true);
+            end;
+          end;
+        end;
+      end;
+
       // issue #42545
       if Gtk3WidgetSet.IsWayland and (wtWindow in TGtk3Widget(Data).WidgetType) and
         not (wtHintWindow in TGtk3Widget(Data).WidgetType) and
@@ -1585,6 +2008,9 @@ begin
           exit(gtk_true);
         end;
       end;
+
+      if Gtk3IsButtonEventFromOtherWindow(TGtk3Widget(Data), Widget, Event) then
+        exit;
 
       // set focus before gtk does that, so we have same behaviour as other ws
       if TGtk3Widget(Data).GetFocusableByMouse and
@@ -1622,6 +2048,9 @@ begin
     end;
   GDK_2BUTTON_PRESS:
     begin
+      if Gtk3IsButtonEventFromOtherWindow(TGtk3Widget(Data), Widget, Event) then
+        exit;
+
       // set focus before gtk does that, so we have same behaviour as other ws
       if TGtk3Widget(Data).GetFocusableByMouse and
         not TGtk3Widget(Data).LCLObject.Focused and
@@ -1633,6 +2062,9 @@ begin
     end;
   GDK_3BUTTON_PRESS:
     begin
+      if Gtk3IsButtonEventFromOtherWindow(TGtk3Widget(Data), Widget, Event) then
+        exit;
+
       // set focus before gtk does that, so we have same behaviour as other ws
       if TGtk3Widget(Data).GetFocusableByMouse and
         not TGtk3Widget(Data).LCLObject.Focused and
@@ -1649,15 +2081,44 @@ begin
       {if not ((csClickEvents in TGtk3Widget(Data).LCLObject.ControlStyle) and
          (csClicked in TGtk3Widget(Data).LCLObject.ControlState)) then }
 
+      if Gtk3IsButtonEventFromOtherWindow(TGtk3Widget(Data), Widget, Event) then
+        exit;
+
       if TGtk3Widget(Data).LCLObject is TButtonControl then exit;
 
       Result := TGtk3Widget(Data).GtkEventMouse(Widget , Event);
     end;
   GDK_KEY_PRESS:
     begin
+      // On Wayland the drop-down popup does not get the keyboard focus, so
+      // ESC reaches the window below. Close the popup from here instead. (#42799)
+      if Gtk3WidgetSet.IsWayland and (Event^.key.keyval = GDK_KEY_Escape) and
+        (Gtk3WidgetSet.MsgActivationLevel = 0) then
+      begin
+        APopupForm := Gtk3ActivePopupForm(PGtkWindow(TGtk3Widget(Data).Widget));
+        if Assigned(APopupForm) then
+        begin
+          // The opener took the pointer grab on mouse down and never got the
+          // button release (it went to the popup). Release it here: the popup
+          // closes itself, so Gtk3DeactivatePopupForm is not reached.
+          SetCaptureControl(nil);
+          if APopupForm.HandleAllocated and
+             (TGtk3Widget(APopupForm.Handle) is TGtk3Window) and
+             Gtk3IsGtkWindow(TGtk3Widget(APopupForm.Handle).Widget) then
+            Gtk3WaylandReleasePopupGrab(PGtkWindow(TGtk3Widget(APopupForm.Handle).Widget));
+          // Deliver the key to the popup's focused control: the popup handles
+          // ESC itself (calendar/time grids), so the window is closed through
+          // its normal code path, not only hidden from here.
+          if Assigned(APopupForm.ActiveControl) then
+            APopupForm.ActiveControl.Perform(LM_KEYDOWN, VK_ESCAPE, 0);
+          if APopupForm.Visible then
+            Gtk3DeactivatePopupForm(APopupForm);
+          Exit(gtk_true);
+        end;
+      end;
       if (wtSpinEdit in TGtk3Widget(Data).WidgetType) and
          Gtk3IsArrowKey(Event^.key.keyval) then
-        exit(gtk_false);
+        Exit(gtk_false);
       if (wtComboBox in TGtk3Widget(Data).WidgetType) and
          (TGtk3Widget(Data) is TGtk3ComboBox) and
          Gtk3IsComboBox(TGtk3Widget(Data).Widget) and
@@ -2232,6 +2693,9 @@ var
   {$ENDIF}
 begin
   Result := False;
+  if Assigned(LCLObject) and (LCLObject is TControl) and
+     Gtk3FormBlockedByModal(GetParentForm(TControl(LCLObject))) then
+    Exit(True);
 
   {$IFDEF GTK3DEBUGEVENTS}
   R := GetClientBounds;
@@ -3159,6 +3623,15 @@ var
 
 begin
   Result := gtk_false;
+  if Assigned(LCLObject) and (LCLObject is TControl) and
+     Gtk3FormBlockedByModal(GetParentForm(TControl(LCLObject))) then
+    Exit(gtk_true);
+  if (Event^.type_ = GDK_BUTTON_PRESS) and Assigned(LCLObject) and
+    (LCLObject is TControl) then
+  begin
+    Gtk3LastPressForm := GetParentForm(TControl(LCLObject));
+    Gtk3LastPressTick := GetTickCount64;
+  end;
   {$IF DEFINED(GTK3DEBUGEVENTS) OR DEFINED(GTK3DEBUGMOUSE)}
   writeLn('TGtk3Widget.GtkEventMouse ',dbgsName(LCLObject),
     ' propagate=',dbgs(not (Event^.button.send_event = NO_PROPAGATION_TO_PARENT)),' Exit ? ',Event^.button.send_event = NO_PROPAGATION_TO_PARENT,
@@ -4308,7 +4781,7 @@ begin
     FWidget^.set_allocation(@ARect);
 
     if Assigned(LCLObject) and not LCLObject.HandleObjectShouldBeVisible and
-      ([wtLayout] * WidgetType <> []) and not (LCLObject is TCustomForm) then
+      ([wtNotebook, wtWindow] * WidgetType = []) and not (LCLObject is TCustomForm) then
     begin
       FWidget^.set_no_show_all(True);
       FWidget^.hide;
@@ -4428,6 +4901,12 @@ end;
 
 destructor TGtk3Widget.Destroy;
 begin
+  // The widget drops its GTK grab itself when it is destroyed, so the stored
+  // pointer must not survive it: gtk_grab_remove on a destroyed widget gives
+  // "gtk_widget_get_toplevel: assertion 'GTK_IS_WIDGET (widget)' failed" and
+  // crashes in gtk_window_group_remove_window.
+  if Gtk3WidgetSet.FLCLCaptureWidget = FWidget then
+    Gtk3WidgetSet.FLCLCaptureWidget := nil;
   Gtk3WidgetSet.RemoveHandle(Self);
   DestroyWidget;
   inherited Destroy;
@@ -8423,8 +8902,13 @@ procedure TGtk3Calendar.SetDate(const AYear, AMonth, ADay: LongWord);
 begin
   if IsWidgetOK then
   begin
-    PGtkCalendar(GetContainerWidget)^.select_month(AMonth, AYear);
-    PGtkCalendar(GetContainerWidget)^.select_day(ADay);
+    BeginUpdate;
+    try
+      PGtkCalendar(GetContainerWidget)^.select_month(AMonth, AYear);
+      PGtkCalendar(GetContainerWidget)^.select_day(ADay);
+    finally
+      EndUpdate;
+    end;
   end;
 end;
 
@@ -8435,33 +8919,44 @@ begin
     PGtkCalendar(GetContainerWidget)^.set_display_options(ADisplayOptions);
 end;
 
-class function TGtk3Calendar.Gtk3CalendarBtnPress(AWidget: PGtkWidget;
-  AEvent: PGdkEvent; AData: gpointer): gboolean; cdecl;
+procedure TGtk3Calendar.OffsetMousePos(const aGlobalX, aGlobalY: double;
+  APoint: PPoint);
 var
-  Inst: TGtk3Calendar;
-  Msg: TLMMouse;
+  AToplevel: PGtkWidget;
+  OfsX, OfsY, WinX, WinY: gint;
 begin
-  Result := False;
-  if (AData = nil) or (AEvent = nil) then
-    exit;
-  if AEvent^.type_ <> GDK_2BUTTON_PRESS then
-    exit;
-  if AEvent^.button.button <> 1 then
-    exit;
-  Inst := TGtk3Calendar(AData);
-  if not Inst.IsWidgetOk then
-    exit;
-  FillChar(Msg{%H-}, SizeOf(Msg), #0);
-  Msg.Msg := LM_LBUTTONDBLCLK;
-  Msg.Keys := MK_LBUTTON;
-  Inst.DeliverMessage(Msg);
+  if not IsWidgetOK then
+    Exit;
+  AToplevel := GetContainerWidget^.get_toplevel;
+  if Assigned(AToplevel) and Gtk3IsGdkWindow(AToplevel^.get_window) and
+    GetContainerWidget^.translate_coordinates(AToplevel, 0, 0, @OfsX, @OfsY) and
+    Gtk3SafeWindowOrigin(AToplevel^.get_window, @WinX, @WinY) then
+  begin
+    APoint^.X := Trunc(aGlobalX) - (WinX + OfsX);
+    APoint^.Y := Trunc(aGlobalY) - (WinY + OfsY);
+  end
+  else
+    inherited OffsetMousePos(aGlobalX, aGlobalY, APoint);
+end;
+
+class procedure TGtk3Calendar.Gtk3CalendarDaySelected({%H-}AWidget: PGtkWidget;
+  AData: gpointer); cdecl;
+var
+  Msg: TLMessage;
+begin
+  if (AData = nil) or TGtk3Widget(AData).InUpdate then
+    Exit;
+  FillChar(Msg{%H-}, SizeOf(Msg), 0);
+  Msg.Msg := LM_CHANGED;
+  TGtk3Widget(AData).DeliverMessage(Msg, False);
 end;
 
 procedure TGtk3Calendar.InitializeWidget;
 begin
   inherited InitializeWidget;
-  g_signal_connect_data(GetContainerWidget, 'button-press-event',
-    TGCallback(@Gtk3CalendarBtnPress), Self, nil, G_CONNECT_DEFAULT);
+  if not IsDesigning then
+    g_signal_connect_data(GetContainerWidget, 'day-selected',
+      TGCallback(@Gtk3CalendarDaySelected), Self, nil, G_CONNECT_DEFAULT);
 end;
 
 { TGtk3StaticText }
@@ -10035,11 +10530,25 @@ end;
 procedure TGtk3MenuShell.InitializeWidget;
 begin
   if FOwnWidget then
+  begin
     FWidget := CreateWidget(FParams);
+    g_object_ref_sink(PGObject(FWidget));
+  end;
 
   LCLIntf.SetProp(HWND(Self),'lclwidget',Self);
 end;
 
+procedure TGtk3MenuShell.DestroyWidget;
+var
+  AOwned: PGtkWidget;
+begin
+  AOwned := nil;
+  if FOwnWidget then
+    AOwned := FWidget;
+  inherited DestroyWidget;
+  if AOwned <> nil then
+    g_object_unref(PGObject(AOwned));
+end;
 
 { TGtk3MenuBar }
 
@@ -13597,6 +14106,8 @@ procedure TGtk3ComboBox.SetSelLength(const ANewLength: integer);
 var
   AStartPos, AEndPos: gint;
 begin
+  if not PGtkComboBox(Widget)^.has_entry then
+    Exit;
   if PGtkEditable(PGtkComboBox(Widget)^.get_child)^.get_selection_bounds(@AStartPos, @AEndPos) then
   begin
     PGtkEditable(PGtkComboBox(Widget)^.get_child)^.select_region(AStartPos, AStartPos + ANewLength);
@@ -14043,6 +14554,8 @@ var
   AValue: TGValue;
   ComboBox: TCustomComboBox;
   APopup: PGtkWidget;
+  AHintHidden: Boolean;
+  i: Integer;
 begin
   if pspec^.name = 'popup-shown' then
   begin
@@ -14061,12 +14574,25 @@ begin
       if TGtk3ComboBox(AData).FDropDownRePopup then
       begin
         TGtk3ComboBox(AData).FDropDownRePopup := False;
-        exit;
+        Exit;
       end;
       TGtk3ComboBox(AData).FDropDownModelChanged := False;
       ComboBox.IntfGetItems;
       LCLSendDropDownMsg(ComboBox);
-      if TGtk3ComboBox(AData).FDropDownModelChanged then
+      // On Wayland a visible hint is an xdg_popup, and GDK refuses to map the
+      // drop-down list while it is mapped ("Tried to map a popup with a non-top
+      // most parent"). Hide the hint and ask GTK to pop up the list again. (#42815)
+      AHintHidden := False;
+      if Gtk3WidgetSet.IsWayland and Assigned(Screen) then
+        for i := Screen.CustomFormCount - 1 downto 0 do
+          if Screen.CustomForms[i].Visible and (Screen.CustomForms[i] is THintWindow) then
+          begin
+            AHintHidden := True;
+            Break;
+          end;
+      if AHintHidden and Assigned(Application) then
+        Application.CancelHint;
+      if TGtk3ComboBox(AData).FDropDownModelChanged or AHintHidden then
       begin
         APopup := PGtkComboBoxPrivate(PGtkComboBox(AObject)^.priv3)^.popup_widget;
         if Gtk3IsMenu(PGObject(APopup)) then
@@ -15760,11 +16286,11 @@ begin
     end;
   end;
 
-  //Drop ShowHide save data on first WSA after show. KDE Plasma Wayland uses it
+  //Drop ShowHide save data on first WSA after show. KDE Plasma 5 Wayland uses it
   //below as kwin-override protect target (cleared after absorb/timeout).On
   //other compositors it's just stale.
   if Gtk3IsGtkWindow(AWidget) and
-     not Gtk3WidgetSet.IsKDEPlasmaWaylandSession and
+     not Gtk3WidgetSet.IsKDEPlasma5WaylandSession and
      (AGdkRect^.width > 1) and (AGdkRect^.height > 1) and
      (g_object_get_data(PGObject(AWidget), 'lcl-form-last-w') <> nil) then
   begin
@@ -15772,9 +16298,9 @@ begin
     g_object_set_data(PGObject(AWidget), 'lcl-form-last-h', nil);
   end;
 
-  //KDE Plasma Wayland: kwin overrides our resize() with its remembered geometry
+  //KDE Plasma 5 Wayland: kwin overrides our resize() with its remembered geometry
   //on every show after hide.
-  if Gtk3WidgetSet.IsKDEPlasmaWaylandSession and Gtk3IsGtkWindow(AWidget) and
+  if Gtk3WidgetSet.IsKDEPlasma5WaylandSession and Gtk3IsGtkWindow(AWidget) and
      Assigned(ACtl.LCLObject) and AWidget^.get_mapped and
      (g_object_get_data(PGObject(AWidget), 'lcl-form-last-w') <> nil) then
   begin
@@ -16193,6 +16719,12 @@ var
   NColor: TColor;
 begin
   inherited DoBeforeLCLPaint;
+  if FInitialBackground then
+  begin
+    FInitialBackground := False;
+    if Gtk3IsGtkWindow(FWidget) and Gtk3IsGdkWindow(FWidget^.get_window) then
+      gdk_window_set_background_pattern(FWidget^.get_window, nil);
+  end;
   if not Visible then
     exit;
 
@@ -16415,6 +16947,9 @@ var
   AForm: TCustomForm;
   ABorderStyle: TFormBorderStyle;
   decor: TGdkWMDecoration;
+  ActiveWin: PGtkWindow;
+  ActiveW: TGtk3Widget;
+  OtherPopup: Boolean;
 begin
   FIcon := nil;
   FFirstMapRect := Rect(0, 0, 0, 0);
@@ -16432,14 +16967,40 @@ begin
     if FWidgetType = [wtHintWindow] then
       Result := TGtkWindow.new(GTK_WINDOW_POPUP)
     else
+    // On Wayland GTK_WINDOW_POPUP is a subsurface or an xdg_popup without
+    // keyboard focus, so only drop-down forms may use it; other borderless forms
+    // are ordinary undecorated toplevels. (#42799)
     if (ABorderStyle = bsNone) and
-       (Gtk3WidgetSet.IsWayland or (csNoFocus in AForm.ControlStyle)) then
+       ((not Gtk3WidgetSet.IsWayland and (csNoFocus in AForm.ControlStyle)) or
+        (Gtk3WidgetSet.IsWayland and (AForm.PopupMode in [pmAuto, pmExplicit]))) then
     begin
-      Result := TGtkWindow.new(GTK_WINDOW_POPUP);
-      if not (csNoFocus in AForm.ControlStyle) then
+      // Wayland allows only one xdg_popup at a time, parented to the topmost popup;
+      // a second calendar/time popup is refused by GDK. Use an ordinary undecorated
+      // toplevel then: the old popup closes on deactivation and the new one works.
+      OtherPopup := False;
+      if Gtk3WidgetSet.IsWayland then
       begin
-        PGtkWindow(Result)^.set_accept_focus(True);
-        PGtkWindow(Result)^.set_focus_on_map(True);
+        ActiveWin := GetActiveGtkWindow;
+        if ActiveWin <> nil then
+        begin
+          ActiveW := Gtk3WidgetFromGtkWidget(PGtkWidget(ActiveWin));
+          OtherPopup := (ActiveW <> nil) and (ActiveW.LCLObject is TCustomForm) and
+             (TCustomForm(ActiveW.LCLObject) <> AForm) and
+             (TCustomForm(ActiveW.LCLObject).BorderStyle = bsNone) and
+             TCustomForm(ActiveW.LCLObject).Visible and
+             (TCustomForm(ActiveW.LCLObject).PopupMode <> pmNone);
+        end;
+      end;
+      if OtherPopup then
+        Result := TGtkWindow.new(GTK_WINDOW_TOPLEVEL)
+      else
+      begin
+        Result := TGtkWindow.new(GTK_WINDOW_POPUP);
+        if not (csNoFocus in AForm.ControlStyle) then
+        begin
+          PGtkWindow(Result)^.set_accept_focus(True);
+          PGtkWindow(Result)^.set_focus_on_map(True);
+        end;
       end;
     end else
       Result := TGtkWindow.new(GTK_WINDOW_TOPLEVEL);
@@ -16540,7 +17101,22 @@ begin
     // has a parent surface to anchor the popup to.
     if GTK3WidgetSet.IsWayland and (ABorderStyle = bsNone) and
        not (wtHintWindow in FWidgetType) then
-      PGtkWindow(Result)^.set_transient_for(GetActiveGtkWindow);
+    begin
+      // An explicit popup belongs to the form it was opened from, not the active
+      // window: a click on a blocked window can activate it, and a recreated popup
+      // would anchor there (same as the bsNone branch in ShowHide). (#42799)
+      if AForm.PopupMode = pmExplicit then
+      begin
+        if Assigned(AForm.PopupParent) and AForm.PopupParent.HandleAllocated and
+           Gtk3IsGtkWindow(PGtkWindow(TGtk3Widget(AForm.PopupParent.Handle).Widget)) then
+          PGtkWindow(Result)^.set_transient_for(Gtk3GetPopupRoot(
+            PGtkWindow(TGtk3Widget(AForm.PopupParent.Handle).Widget)));
+        // without a usable PopupParent the window stays unparented here;
+        // ShowHide sets the transient parent later if it can
+      end
+      else
+        PGtkWindow(Result)^.set_transient_for(Gtk3GetPopupRoot(GetActiveGtkWindow));
+    end;
     if (LCLObject.Width > 0) and (LCLObject.Height > 0) then
       PGtkWindow(Result)^.set_default_size(LCLObject.Width, LCLObject.Height);
     gtk_widget_realize(Result);
@@ -17156,6 +17732,25 @@ begin
   end;
 end;
 
+class procedure TGtk3Window.WindowRealizeBackground(AWidget: PGtkWidget; AData: gpointer); cdecl;
+var
+  AWindow: PGdkWindow;
+  AColor: TColor;
+  ARGBA: TGdkRGBA;
+begin
+  if (AData = nil) or (TGtk3Window(AData).LCLObject = nil) then
+    exit;
+  AWindow := AWidget^.get_window;
+  if not Gtk3IsGdkWindow(AWindow) then
+    exit;
+  AColor := TGtk3Window(AData).LCLObject.Color;
+  if (AColor = clDefault) or (AColor = clNone) then
+    AColor := clForm;
+  ARGBA := TColortoTGdkRGBA(ColorToRGB(AColor));
+  gdk_window_set_background_rgba(AWindow, @ARGBA);
+  TGtk3Window(AData).FInitialBackground := True;
+end;
+
 class procedure TGtk3Window.WaylandAnnounceCSD(AWidget: PGtkWidget;
   AData: gpointer); cdecl;
 var
@@ -17180,6 +17775,16 @@ begin
       TGCallback(@WaylandAnnounceCSD), Self, nil, [G_CONNECT_AFTER]);
     if FWidget^.get_realized then
       WaylandAnnounceCSD(PGtkWidget(FWidget), Self);
+  end;
+  if not GTK3WidgetSet.IsWayland and (wtWindow in FWidgetType) and
+    not (wtHintWindow in FWidgetType) and not IsDesigning and
+    Gtk3IsGtkWindow(FWidget) and (LCLObject is TCustomForm) and
+    (TCustomForm(LCLObject).BorderStyle <> bsNone) then
+  begin
+    g_signal_connect_data(PGtkWidget(FWidget), 'realize',
+      TGCallback(@WindowRealizeBackground), Self, nil, [G_CONNECT_AFTER]);
+    if FWidget^.get_realized then
+      WindowRealizeBackground(PGtkWidget(FWidget), Self);
   end;
   if not IsDesigning then
   begin

@@ -69,6 +69,9 @@ type
     procedure TestExceptionStepOutEx_NextOnlyFalse;
     procedure TestExceptionStepOverEx_NextOnlyFalse;
     procedure TestStepTryBlocks_NextOnlyFalse;
+
+    procedure TestStepThreadsIgnoreOther;
+
   end;
 
 implementation
@@ -80,6 +83,7 @@ var
 
   ControlTest_NextOnly, ControlTestStepOver_NextOnly, ControlTestStepOverInstr_NextOnly,
   ControlTestExceptionStepOutEx_NextOnly, ControlTestExceptionStepOverEx_NextOnly, ControlTestStepTryBlocks_NextOnly: Pointer;
+  ControlTestStepThreads: Pointer;
 
 function TTestStepping.TestLocation(ATestName, ABrkName: String;
   ABreakHitCount: Integer; AnAcceptLinesBefore: integer): Boolean;
@@ -398,6 +402,48 @@ begin
   if SkipTest then exit;
   if not TestControlCanTest(ControlTestStepTryBlocks_NextOnly) then exit;
   DoTestStepTryBlocks(False);
+end;
+
+procedure TTestStepping.TestStepThreadsIgnoreOther;
+var
+  ExeName, TstName: String;
+  L1, L2, Cur, i: Integer;
+  Got: TDBGLocationRec;
+begin
+  if SkipTest then exit;
+  if not TestControlCanTest(ControlTestStepThreads) then exit;
+  Src := GetCommonSourceFor(AppDir + 'BreakPointThread2Prg.pas');
+  TestCompile(Src, ExeName);
+
+  TestTrue('Start debugger', Debugger.StartDebugger(AppDir, ExeName));
+  dbg := Debugger.LazDebugger;
+
+  try
+    Debugger.SetBreakPoint(Src, 'BrkLoopBefore');
+    L1 := Src.BreakPoints['BrkLoopStart'];
+    L2 := Src.BreakPoints['BrkLoopEnd'];
+
+    AssertDebuggerNotInErrorState;
+    Debugger.RunToNextPause(dcRun);
+    AssertDebuggerState(dsPause, 'main init');
+
+    Cur := L1;
+    for i := 1 to 700 do begin
+      RunToNextPauseNoLoopBreak(TestName, dcStepOver);
+      AssertDebuggerState(dsPause, 'in loop');
+      Got := Debugger.LazDebugger.GetLocation;
+      TestEquals(Cur, Got.SrcLine);
+      inc(Cur);
+      if Cur > L2 then Cur := L1;
+    end;
+
+    dbg.Stop;
+  finally
+    Debugger.ClearDebuggerMonitors;
+    Debugger.FreeDebugger;
+
+    AssertTestErrors;
+  end;
 end;
 
 procedure TTestStepping.DoTestStepOverInstr(ANextOnlyStopOnStartLine: Boolean);
@@ -1221,5 +1267,6 @@ initialization
   ControlTestExceptionStepOverEx_NextOnly := TestControlRegisterTest('TTestExceptionStepOverEx_NextOnly=False', ControlTest_NextOnly);
   ControlTestStepTryBlocks_NextOnly := TestControlRegisterTest('TTestStepTryBlocks_NextOnly=False', ControlTest_NextOnly);
 
+  ControlTestStepThreads := TestControlRegisterTest('TestStepThreadsIgnoreOther', ControlTest);
 end.
 

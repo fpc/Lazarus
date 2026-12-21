@@ -1455,6 +1455,14 @@ msgctxt "lazarusidestrconsts.lisdbgitemenablehint"
 msgid "Enable"
 msgstr "Включить"
 
+#: idedebuggerstringconstants.lisdbgshowdataaddr
+msgid "Data addresses"
+msgstr "Адреса данных"
+
+#: idedebuggerstringconstants.lisdbgshowdataaddrhint
+msgid "Show/hide data addresses"
+msgstr "Показывать/скрывать адреса данных"
+
 #: idedebuggerstringconstants.lisdbgterminal
 msgctxt "lazarusidestrconsts.lisdbgterminal"
 msgid "Console In/Output"
@@ -1669,10 +1677,6 @@ msgstr "Имя файла/Адрес"
 msgctxt "lazarusidestrconsts.lisfunction"
 msgid "Function"
 msgstr "Функция"
-
-#: idedebuggerstringconstants.lisgotoselected
-msgid "Goto selected"
-msgstr "Перейти к выделенному"
 
 #: idedebuggerstringconstants.lisgroup
 msgctxt "idedebuggerstringconstants.lisgroup"
@@ -2055,6 +2059,10 @@ msgstr "Точка останова в &исходном коде ..."
 msgctxt "idedebuggerstringconstants.lissrcline"
 msgid "Line"
 msgstr "Строка"
+
+#: idedebuggerstringconstants.lisstackgotoframe
+msgid "Show page starting at frame ..."
+msgstr "Показать страницу, начиная с фрейма ..."
 
 #: idedebuggerstringconstants.lisstop
 msgctxt "lazarusidestrconsts.lisstop"

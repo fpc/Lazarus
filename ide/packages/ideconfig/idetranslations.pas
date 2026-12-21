@@ -144,6 +144,8 @@ begin
     Result:=rsLanguageJapanese
   else if CompareText(ID,'zh_CN')=0 then
     Result:=rsLanguageChinese
+  else if CompareText(ID,'zh_TW')=0 then
+    Result:=rsLanguageTradChinese
   else if CompareText(ID,'id')=0 then
     Result:=rsLanguageIndonesian
   else if CompareText(ID,'af_ZA')=0 then

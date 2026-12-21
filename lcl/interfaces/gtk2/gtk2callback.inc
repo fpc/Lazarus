@@ -3530,13 +3530,13 @@ begin
   {$ENDIF}
   if (c^.Data.Data<>nil)
   and (c^.Data.Length>0) then begin
-    {$IFDEF CPU64}
-    i:=c^.Data.Length shl 1;  // * 2
-    {$ELSE}
+    // Length is the size of the data in bytes, also for a list of atoms on
+    // 64-bit; reading more runs past the end of GTK's buffer. Keep a zero
+    // after the data, as GTK does.
     i:=c^.Data.Length;
-    {$ENDIF}
-    GetMem(TempBuf,i);
+    GetMem(TempBuf,i+1);
     Move(c^.Data.Data^,TempBuf^,i);
+    PByte(TempBuf)[i]:=0;
     c^.Data.Data:=TempBuf;
     {$IFDEF DEBUG_CLIPBOARD}
     DebugLn('[ClipboardSelectionReceivedHandler] C FirstCharacter=',dbgs(ord(PChar(c^.Data.Data)[0])));

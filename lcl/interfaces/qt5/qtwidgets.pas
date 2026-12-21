@@ -17364,6 +17364,16 @@ begin
   if (QEvent_type(Event) = QEventFontChange) then
     AssignQtFont(FWidgetDefaultFont.FHandle, QWidget_font(QWidgetH(Sender)));
 
+  if (QEvent_type(Event) = QEventPaletteChange) and not Palette.InReload then
+  begin
+    Palette.ReloadPaletteBegin;
+    try
+      setDefaultColor(dctFont);
+    finally
+      Palette.ReloadPaletteEnd;
+    end;
+  end;
+
   {$IFNDEF DARWIN}
   if (QEvent_type(Event) = QEventResize) then
   begin

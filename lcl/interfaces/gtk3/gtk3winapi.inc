@@ -4410,6 +4410,22 @@ begin
   {$ENDIF}
   AWidget := TGtk3Widget(GetCapture);
   Result := AWidget <> nil;
+  // TGtk3Widget.SetCapture grabbed FLCLCaptureWidget. GetCapture does not see
+  // that grab while the grab of a modal GtkWindow is on top (gtk_grab_get_current
+  // points to that window then), so remove it here: otherwise the grab of our
+  // widget stays in the window group of its GtkWindow, GTK keeps sending every
+  // click of that group to it (in a TTimeEdit popup only the first click reached
+  // the grid, all following ones went to it whatever was clicked). The widget
+  // that holds gtk_grab_get_current is never removed: LCL can set the capture on
+  // a window itself, and its grab must stay (nested modal forms).
+  if (not Result) and (FLCLCaptureWidget <> nil) and
+     (FLCLCaptureWidget <> gtk_grab_get_current) then
+  begin
+    gtk_grab_remove(FLCLCaptureWidget);
+    FLCLCaptureWidget := nil;
+    Result := True;
+  end
+  else
   if Result then
   begin
     aCurrentGrab := gtk_grab_get_current;

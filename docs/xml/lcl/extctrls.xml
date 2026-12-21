@@ -9256,6 +9256,16 @@ icon model in GTK2. This feature applies to the GTK2 platform only, and any
 related code should be wrapped with <b>{$ifdef gtk2}</b>.
 </p>
 <p>
+On the GTK3 platform, the tray icon uses an XAppStatusIcon when libxapp is 
+installed and a panel that shows XApp status icons is running, as on the 
+Cinnamon, MATE, and Xfce desktops in Linux Mint. The OnClick, OnDblClick, 
+OnMouseDown, and OnMouseUp events are signalled, and PopUpMenu is displayed by 
+the panel when the icon is right-clicked. Otherwise, the AppIndicator library 
+is used. It displays PopUpMenu when the icon is clicked, but the mouse events 
+are not signalled. No code is needed in the application to select either 
+model.
+</p>
+<p>
 For an in-depth exploration of using TTrayIcon on GTK2, see the wiki page at:
 </p>
 <p>
@@ -10376,6 +10386,16 @@ the value in the project .LPR file is recommended. Or, create your TrayIcon
 later in the startup process.  The fallback is to use the standard system tray 
 icon model in GTK2. This feature applies to the GTK2 platform only, and any 
 related code should be wrapped with <b>{$ifdef gtk2}</b>.
+</p>
+<p>
+On the GTK3 platform, the tray icon uses an XAppStatusIcon when libxapp is 
+installed and a panel that shows XApp status icons is running, as on the 
+Cinnamon, MATE, and Xfce desktops in Linux Mint. The OnClick, OnDblClick, 
+OnMouseDown, and OnMouseUp events are signalled, and PopUpMenu is displayed by 
+the panel when the icon is right-clicked. Otherwise, the AppIndicator library 
+is used. It displays PopUpMenu when the icon is clicked, but the mouse events 
+are not signalled. No code is needed in the application to select either 
+model.
 </p>
 <p>
 For an in-depth exploration of using TTrayIcon on GTK2, see the wiki page at:

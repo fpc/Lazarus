@@ -1466,6 +1466,14 @@ msgctxt "idedebuggerstringconstants.lisdbgitemenablehint"
 msgid "Enable"
 msgstr "Povoliť"
 
+#: idedebuggerstringconstants.lisdbgshowdataaddr
+msgid "Data addresses"
+msgstr ""
+
+#: idedebuggerstringconstants.lisdbgshowdataaddrhint
+msgid "Show/hide data addresses"
+msgstr ""
+
 #: idedebuggerstringconstants.lisdbgterminal
 msgid "Console In/Output"
 msgstr ""
@@ -1681,10 +1689,6 @@ msgstr "Meno súboru/adresa"
 msgctxt "lazarusidestrconsts.lisfunction"
 msgid "Function"
 msgstr "Funkcia"
-
-#: idedebuggerstringconstants.lisgotoselected
-msgid "Goto selected"
-msgstr "Choď na vybraté"
 
 #: idedebuggerstringconstants.lisgroup
 msgctxt "idedebuggerstringconstants.lisgroup"
@@ -2064,6 +2068,10 @@ msgstr "&Zdrojový bod prerušenia ..."
 msgctxt "idedebuggerstringconstants.lissrcline"
 msgid "Line"
 msgstr "Riadok"
+
+#: idedebuggerstringconstants.lisstackgotoframe
+msgid "Show page starting at frame ..."
+msgstr ""
 
 #: idedebuggerstringconstants.lisstop
 msgctxt "lazarusidestrconsts.lisstop"

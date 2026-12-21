@@ -13,17 +13,25 @@ unit UTF8Process;
 
 {$mode objfpc}{$H+}
 
-{$IF defined(UNIX) and (FPC_FULLVERSION<30301)}
-  // FPC 3.2.x TProcess.Execute converts CurrentDirectory after fpFork, which
-  // can deadlock if another thread was converting strings (iconv lock)
-  {$DEFINE ForkChDirWorkaround}
+{$IFDEF UNIX}
+  // TProcess.Execute of FPC 3.2.x and 3.3.1 converts strings in the child after
+  // fpFork: ChDir(CurrentDirectory) (3.2.x), FileOpen('/dev/null') (3.2.x,
+  // poNoConsole) and FpExecve/FpExecv(PName,...), whose RawByteString
+  // overloads convert PName to DefaultFileSystemCodePage (e.g. LANG=en_US:
+  // UTF-8 to ISO-8859-1). This allocates memory and uses iconv. If another
+  // thread held such a lock during the fork, the child deadlocks, because
+  // only the forking thread exists in the child.
+  // Workaround: convert everything before the fork and do chdir and exec in
+  // OnForkEvent with PAnsiChar only.
+  // Proper fix in FPC: do the same in TProcess.Execute.
+  {$DEFINE ForkWorkaround}
 {$ENDIF}
 
 interface
 
 uses
   Classes, SysUtils, Process,
-  {$IFDEF ForkChDirWorkaround}
+  {$IFDEF ForkWorkaround}
   BaseUnix,
   {$ENDIF}
   // LazUtils
@@ -33,14 +41,23 @@ uses
 
 type
   TProcessUTF8 = class(TProcess)
-  {$IFDEF ForkChDirWorkaround}
+  {$IFDEF ForkWorkaround}
   private
-    FSysCurrentDir: RawByteString;
     FOrigForkEvent: TProcessForkEvent;
-    procedure ChDirForkEvent(Sender: TObject);
+    FSysCurrentDir: RawByteString;
+    FSysDevNull: boolean;
+    FSysExec: boolean;
+    FSysExe: RawByteString;
+    FSysArgs: array of RawByteString;
+    FSysArgv: array of PAnsiChar;
+    FSysEnvs: array of RawByteString;
+    FSysEnvp: array of PAnsiChar;
+    procedure SysForkEvent(Sender: TObject);
+    procedure SysPrepareExec;
+    procedure SysClear;
   {$ENDIF}
   public
-    {$IFDEF ForkChDirWorkaround}
+    {$IFDEF ForkWorkaround}
     procedure Execute; override;
     {$ENDIF}
     procedure ParseCmdLine(const CmdLine: string; ReadBackslash: boolean = false);
@@ -189,40 +206,131 @@ begin
   RegisterComponents('System',[TProcessUTF8]);
 end;
 
-{$IFDEF ForkChDirWorkaround}
-procedure TProcessUTF8.ChDirForkEvent(Sender: TObject);
+{$IFDEF ForkWorkaround}
+procedure TProcessUTF8.SysForkEvent(Sender: TObject);
+const
+  DevNull: PAnsiChar = '/dev/null';
+var
+  fd: LongInt;
 begin
   // Note: this runs in the forked child, where only the forking thread exists.
   // Do not convert strings or allocate memory here, the locks may be held by
   // threads which do not exist in the child.
-  if FpChdir(PAnsiChar(FSysCurrentDir))<>0 then
-    FpExit(127);
+  if FSysDevNull then begin
+    fd:=FpOpen(DevNull,O_RdWr);
+    FpDup2(fd,0);
+    FpDup2(fd,1);
+    FpDup2(fd,2);
+  end;
+  if FSysCurrentDir<>'' then begin
+    if FpChdir(PAnsiChar(FSysCurrentDir))<>0 then
+      FpExit(127);
+  end;
   if Assigned(FOrigForkEvent) then
     FOrigForkEvent(Sender);
+  if not FSysExec then exit;
+  if poRunSuspended in Options then
+    FpKill(FpGetPid,SIGSTOP);
+  FpExecve(PAnsiChar(FSysExe),@FSysArgv[0],@FSysEnvp[0]);
+  FpExit(127);
+end;
+
+procedure TProcessUTF8.SysPrepareExec;
+// prepare executable, arguments and environment like TProcess, but convert
+// before the fork
+var
+  Exe: RawByteString;
+  i: Integer;
+begin
+  FSysExec:=false;
+  {$Push}
+  {$WARN SYMBOL_DEPRECATED OFF}
+  if (ApplicationName<>'') or (CommandLine<>'') then exit;
+  {$Pop}
+  if Executable='' then exit;
+  if poNewConsole in Options then exit;
+  if [suoUseSize,suoUsePosition]*StartupOptions<>[] then exit;
+
+  Exe:=Executable;
+  if not FileExists(Exe) then begin
+    Exe:=ExeSearch(Exe,GetEnvironmentVariable('PATH'));
+    if Exe='' then exit; // let TProcess raise the exception
+  end;
+  FSysExe:=ToSingleByteFileSystemEncodedFileName(Exe);
+
+  // TProcess passes arguments and environment without conversion
+  SetLength(FSysArgs,Parameters.Count+1);
+  SetLength(FSysArgv,Parameters.Count+2);
+  FSysArgs[0]:=Executable;
+  for i:=0 to Parameters.Count-1 do
+    FSysArgs[i+1]:=Parameters[i];
+  for i:=0 to length(FSysArgs)-1 do
+    FSysArgv[i]:=PAnsiChar(FSysArgs[i]);
+  FSysArgv[length(FSysArgs)]:=nil;
+
+  if Environment.Count>0 then begin
+    SetLength(FSysEnvs,Environment.Count);
+    for i:=0 to Environment.Count-1 do
+      FSysEnvs[i]:=Environment[i];
+  end else begin
+    // inherit the current environment
+    SetLength(FSysEnvs,GetEnvironmentVariableCount);
+    for i:=0 to length(FSysEnvs)-1 do
+      FSysEnvs[i]:=GetEnvironmentString(i+1);
+  end;
+  SetLength(FSysEnvp,length(FSysEnvs)+1);
+  for i:=0 to length(FSysEnvs)-1 do
+    FSysEnvp[i]:=PAnsiChar(FSysEnvs[i]);
+  FSysEnvp[length(FSysEnvs)]:=nil;
+  FSysExec:=true;
+end;
+
+procedure TProcessUTF8.SysClear;
+begin
+  FOrigForkEvent:=nil;
+  FSysCurrentDir:='';
+  FSysDevNull:=false;
+  FSysExec:=false;
+  FSysExe:='';
+  FSysArgs:=nil;
+  FSysArgv:=nil;
+  FSysEnvs:=nil;
+  FSysEnvp:=nil;
 end;
 
 procedure TProcessUTF8.Execute;
 var
   OldCurrentDir: TProcessString;
+  OldOptions: TProcessOptions;
 begin
-  if CurrentDirectory='' then begin
-    inherited Execute;
-    exit;
-  end;
-  // convert the directory before forking and change to it in the child
-  // via OnForkEvent without string conversion
+  SysClear;
   OldCurrentDir:=CurrentDirectory;
-  FSysCurrentDir:=ToSingleByteFileSystemEncodedFileName(OldCurrentDir);
+  OldOptions:=Options;
   FOrigForkEvent:=OnForkEvent;
-  CurrentDirectory:='';
-  OnForkEvent:=@ChDirForkEvent;
   try
+    SysPrepareExec;
+    if OldCurrentDir<>'' then begin
+      // change directory in the child via SysForkEvent
+      FSysCurrentDir:=ToSingleByteFileSystemEncodedFileName(OldCurrentDir);
+      CurrentDirectory:='';
+    end;
+    {$IF FPC_FULLVERSION<30301}
+    if (poNoConsole in OldOptions) and not (poUsePipes in OldOptions) then begin
+      // redirect to /dev/null in the child via SysForkEvent
+      FSysDevNull:=true;
+      Options:=OldOptions-[poNoConsole];
+    end;
+    {$ENDIF}
+    OnForkEvent:=@SysForkEvent;
     inherited Execute;
   finally
     CurrentDirectory:=OldCurrentDir;
+    // Note: only restore Options if changed. FPC 3.3.1+ raises an exception
+    // when setting Options while the process is running.
+    if FSysDevNull then
+      Options:=OldOptions;
     OnForkEvent:=FOrigForkEvent;
-    FOrigForkEvent:=nil;
-    FSysCurrentDir:='';
+    SysClear;
   end;
 end;
 {$ENDIF}

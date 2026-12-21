@@ -889,6 +889,10 @@ begin
       end;
     end;
 
+    // The hint window is reused for different controls. On Wayland the hint is
+    // anchored to the window of the control it belongs to, so keep this
+    // reference up to date (see TGtk3WSHintWindow.ShowHide). (#42816)
+    FHintWindow.HintControl := FHintControl;
     // make the hint have the same BiDiMode as the activating control
     FHintWindow.BiDiMode := FHintControl.BiDiMode;
     // calculate the width of the hint based on HintStr and MaxWidth

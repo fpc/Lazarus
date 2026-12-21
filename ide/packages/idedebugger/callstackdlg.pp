@@ -75,6 +75,7 @@ type
     popShowDisass: TMenuItem;
     popToggle: TMenuItem;
     Separator1: TMenuItem;
+    ToolButton1: TToolButton;
     ToolButtonUp: TToolButton;
     ToolButtonDown: TToolButton;
     ToolButtonPower: TToolButton;
@@ -886,7 +887,7 @@ begin
   actViewUp.Caption := lisCSUp;
   actViewDown.Caption := lisCSDown;
   actViewBottom.Caption := lisCSBottom;
-  actViewGoto.Caption := lisGotoSelected;
+  actViewGoto.Caption := lisStackGotoFrame;
   actShow.Caption := lisViewSource;
   actShowDisass.Caption := lisViewSourceDisass;
   actToggleBreakPoint.Caption := uemToggleBreakpoint;
@@ -899,7 +900,7 @@ begin
   actViewUp.Hint := lisCSUp;
   actViewDown.Hint := lisCSDown;
   actViewBottom.Hint := lisCSBottom;
-  actViewGoto.Hint := lisGotoSelected;
+  actViewGoto.Hint := lisStackGotoFrame;
   actShow.Hint := lisViewSource;
   actShowDisass.Hint := lisViewSourceDisass;
   actToggleBreakPoint.Hint := uemToggleBreakpoint;
@@ -935,6 +936,7 @@ begin
   ToolButtonUp.ImageIndex := IDEImages.LoadImage('NavArrow_U');
   ToolButtonDown.ImageIndex := IDEImages.LoadImage('NavArrow_D');
   ToolButtonBottom.ImageIndex := IDEImages.LoadImage('NavArrow_B');
+  txtGoto.Hint := lisStackGotoFrame;
   ToolButtonGoto.ImageIndex := IDEImages.LoadImage('callstack_goto');
   ToolButtonCopyAll.ImageIndex := IDEImages.LoadImage('laz_copy');
   ToolButtonCurrent.ImageIndex := IDEImages.LoadImage('debugger_current_line');

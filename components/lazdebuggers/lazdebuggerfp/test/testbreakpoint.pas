@@ -1094,9 +1094,10 @@ end;
 
 procedure TTestBreakPoint.TestBreakThreadsIgnoreOther;
 var
-  ExeName: String;
-  i, j, ThreadIdMain: Integer;
-  Brk: array [0..9] of TDBGBreakPoint;
+  ExeName, TstName, CurBrkName, PrevBrkName: String;
+  i, j, t, ThreadIdMain, RetHitCount: Integer;
+  Brk: array [0..13] of TDBGBreakPoint;
+  BrkSub: TDBGBreakPoint;
 begin
   if SkipTest then exit;
   if not TestControlCanTest(ControlTestThreadIgnoreOther) then exit;
@@ -1108,30 +1109,48 @@ begin
 
   try
     Debugger.SetBreakPoint(Src, 'BrkMainBegin');
-    for i := 0 to 9 do
+    Debugger.SetBreakPoint(Src, 'BrkNever');  // if we hit this then the line number will be wrong
+    for i := 0 to 13 do
       Brk[i] := Debugger.SetBreakPoint(Src, 'BrkMain'+IntToStr(i));
+    BrkSub := Debugger.SetBreakPoint(Src, 'BrkSub1');
     AssertDebuggerNotInErrorState;
     Debugger.RunToNextPause(dcRun);
     AssertDebuggerState(dsPause, 'main init');
 
     ThreadIdMain := dbg.Threads.CurrentThreads.CurrentThreadId;
 
-
+    RetHitCount := 0;
+    CurBrkName := '';
     for j := 1 to 70 do begin
-      for i := 0 to 9 do begin
+      for i := 0 to 13 do begin
+        PrevBrkName := CurBrkName;
+        CurBrkName := 'BrkMain'+IntToStr(i);
+        TstName := 'Loop: '+IntToStr(j) + '-' + CurBrkName;
 
-        Debugger.RunToNextPause(dcRun, 90000);
+        Debugger.RunToNextPause(dcRun, 30000);
         AssertDebuggerState(dsPause, 'in loop');
         TestEquals('ThreadId', ThreadIdMain, dbg.Threads.CurrentThreads.CurrentThreadId);
-        TestLocation('loop '+IntToStr(j)+', '+IntToStr(i), 'BrkMain'+IntToStr(i), j);
+        // Line and hitcount
+        TestLocation(TstName, CurBrkName, j);
 
-        if i > 0 then
-          TestEquals('prev brk hitcnt '+IntToStr(j)+', '+IntToStr(i),
-                     j, Debugger.BreakPointByName('BrkMain'+IntToStr(i)).HitCount)
-          else
-          TestEquals('prev brk hitcnt '+IntToStr(j)+', '+IntToStr(i),
-                     j-1, Debugger.BreakPointByName('BrkMain9').HitCount);
+        // Prev brk not increased when leaving it
+        t := j;
+        if i = 0 then dec(t); // Break13 has been hit j-1 times
+        if PrevBrkName <> '' then
+          TestEquals(TstName+' prev brk hitcnt', t, Debugger.BreakPointByName(PrevBrkName).HitCount);
       end;
+
+      // Hit the break on "RET" from sub: 3 times
+      for i := 0 to 2 do begin
+        TstName := 'Loop: '+IntToStr(j) + '-BrkSub' + IntToStr(i);
+        Debugger.RunToNextPause(dcRun, 90000);
+        AssertDebuggerState(dsPause, 'on ret');
+        TestEquals('ThreadId', ThreadIdMain, dbg.Threads.CurrentThreads.CurrentThreadId);
+        // Line and hitcount
+        inc(RetHitCount);
+        TestLocation(TstName, 'BrkSub1', RetHitCount);
+      end;
+
     end;
 
 

@@ -114,6 +114,8 @@ resourcestring
   // Debugger Dialogs
   lisDbgWinPower = 'On/Off';
   lisDbgWinPowerHint = 'Disable/Enable updates for the entire window';
+  lisDbgShowDataAddr = 'Data addresses';
+  lisDbgShowDataAddrHint = 'Show/hide data addresses';
 
   lisDbgItemEnable          = 'Enable';
   lisDbgItemEnableHint      = 'Enable';
@@ -198,7 +200,7 @@ resourcestring
   lisViewSource = 'View Source';
   lisViewSourceDisass = 'View Assembler';
   lisMaxS = 'Max %d';
-  lisGotoSelected = 'Goto selected';
+  lisStackGotoFrame = 'Show page starting at frame ...';
   lisCopyLine = 'Copy Line';
   lisCopyAll = 'Copy All';
   lisIndex = 'Index';

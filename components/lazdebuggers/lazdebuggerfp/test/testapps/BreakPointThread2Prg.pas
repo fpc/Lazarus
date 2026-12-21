@@ -4,6 +4,7 @@ uses
   {$IFDEF UNIX}
   cthreads,
   {$ENDIF}
+  {$IFDEF Linux} BaseUnix, {$ENDIF}
   sysutils, Classes;
 
 type
@@ -52,7 +53,45 @@ begin
   //
 end;
 
+procedure CallMe(a: integer);
 begin
+  BreakDummy := a;
+end;
+
+// Signal handler must use the cdecl calling convention
+{$IFnDEF Linux}
+type cint = integer;
+{$ENDIF}
+procedure HandleSignal(sig: cint); cdecl;
+begin
+  inc(BreakDummy); // TEST_BREAKPOINT=BrkNever
+end;
+
+procedure SetupSignals;
+{$IFDEF Linux}
+var
+  NewAction, OldAction: SigActionRec;
+{$ENDIF}
+begin
+{$IFDEF Linux}
+  FillChar(NewAction, SizeOf(NewAction), 0);
+  NewAction.sa_Handler := SigActionHandler(@HandleSignal);
+  FpSigEmptySet(NewAction.sa_Mask);
+  NewAction.sa_Flags := 0;
+  NewAction.sa_Restorer := nil;
+
+  if fpSigAction(SIGCONT, @NewAction, @OldAction) <> 0 then
+    Writeln(StdErr, 'Failed to register SIGINT handler: ', fpgeterrno);
+{$ENDIF}
+end;
+
+
+label
+  testasmbl1, testasmlbl2, testasmlbl3;
+
+
+begin
+  SetupSignals;
   TTestThread.Create(False);
   TTestThread.Create(False);
   TTestThread.Create(False);
@@ -67,9 +106,9 @@ begin
     nop  // TEST_BREAKPOINT=BrkMainBegin
     xor eax, eax
     xor ebx, ebx
-    add eax, 20
+    add eax, 20 // TEST_BREAKPOINT=BrkLoopBefore
 testasmlbl1:
-    sub eax, 20
+    sub eax, 20 // TEST_BREAKPOINT=BrkLoopStart
     add eax, 1 // TEST_BREAKPOINT=BrkMain0
     add eax, 1
     add eax, 1 // TEST_BREAKPOINT=BrkMain1
@@ -89,14 +128,36 @@ testasmlbl1:
     add eax, 1 // TEST_BREAKPOINT=BrkMain8
     add eax, 1
     add eax, 1 // TEST_BREAKPOINT=BrkMain9
+    add eax, 1 // TEST_BREAKPOINT=BrkMain10
+    nop        // TEST_BREAKPOINT=BrkMain11
+    nop        // TEST_BREAKPOINT=BrkMain12
+    add eax, 1 // TEST_BREAKPOINT=BrkMain13
     add eax, 1
-
+    xor ecx, ecx
+    add ecx, 1
+    add ecx, 1
+    call testasmlbl2
     add ebx, 1
-    jmp testasmlbl1
+  end; Inc(BreakDummy); if BreakDummy > 5 then inc(BreakDummy);
+  inc(BreakDummy); CallMe(Random(5) * Random(5));  asm  // keep all on one line
+    jmp testasmlbl1  // TEST_BREAKPOINT=BrkLoopEnd
+
+    align 16
+testasmlbl2:
+    nop
+    test ecx, ecx
+    jz  testasmlbl3
+
+    sub ecx, 1
+    call testasmlbl2
+
+testasmlbl3:
+    ret       // TEST_BREAKPOINT=BrkSub1
 
     nop
     nop  // TEST_BREAKPOINT=BrkMainEnd
   end;
 
+  HandleSignal(1); // never reached / just ensure code is included
 end.
 

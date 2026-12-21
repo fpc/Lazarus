@@ -84,9 +84,9 @@ type
     FIMInFilter: Boolean;
     FIMTarget: TObject;
     FWaitHandles: PWaitHandleEventHandler;
+    FOverlayScrolling:gboolean;
     {$IFDEF UNIX}
     FChildSignalHandlers: PChildSignalEventHandler;
-    FOverlayScrolling:gboolean;
     {$ELSE}
     {$IFDEF VerboseGtkToDos}{$warning no declaration of FChildSignalHandlers for this OS}{$ENDIF}
     {$ENDIF}
@@ -142,7 +142,7 @@ type
     FDragGrabBrokenHandlerID: gulong;
     FLCLCaptureWidget: PGtkWidget;
     function IsWayland: boolean;
-    function IsKDEPlasmaWaylandSession: boolean;
+    function IsKDEPlasma5WaylandSession: boolean;
     function GetWMName: string;
     function IsMarcoWM: boolean;
     function IsKWinWM: boolean;
@@ -242,6 +242,12 @@ var
 
 
 function GetActiveGtkWindow: PGtkWindow;
+
+// Returns the window a popup should be attached to. A borderless popup is not
+// a valid transient parent for another popup on Wayland (nested xdg_popup
+// warns "Tried to unmap the parent of a popup"); walk up to a real window. (#42799)
+function Gtk3GetPopupRoot(AWindow: PGtkWindow): PGtkWindow;
+
 function Gtk3WidgetFromGtkWidget(const AWidget: PGtkWidget): TGtk3Widget;
 function HwndFromGtkWidget(AWidget: PGtkWidget): HWND;
 
@@ -313,6 +319,14 @@ begin
   end;
 
   g_list_free(Toplevels);
+end;
+
+function Gtk3GetPopupRoot(AWindow: PGtkWindow): PGtkWindow;
+begin
+  Result := AWindow;
+  while Assigned(Result) and (not Result^.get_decorated) and
+    Assigned(Result^.get_transient_for) do
+    Result := Result^.get_transient_for;
 end;
 
 function Gtk3WidgetFromGtkWidget(const AWidget: PGtkWidget): TGtk3Widget;

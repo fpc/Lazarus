@@ -47,6 +47,33 @@ begin
   end;
 end;
 
+// On Wayland a visible hint is an xdg_popup; GDK refuses to map another
+// popup (combo drop-down, menu) and warns "Tried to map a popup with a
+// non-top most parent". Hide the hint before the press reaches GTK. (#42815)
+procedure Gtk3HideHintsBeforePress;
+var
+  i: Integer;
+  AHint: THintWindow;
+  AHintHidden: Boolean;
+begin
+  if (Screen = nil) or (Application = nil) then
+    Exit;
+  AHintHidden := False;
+  for i := 0 to Screen.CustomFormCount - 1 do
+  begin
+    if not (Screen.CustomForms[i] is THintWindow) then
+      Continue;
+    AHint := THintWindow(Screen.CustomForms[i]);
+    if AHint.Visible and AHint.HandleAllocated then
+    begin
+      AHint.Hide;
+      AHintHidden := True;
+    end;
+  end;
+  if AHintHidden then
+    Application.CancelHint;
+end;
+
 {hook into gtk3 main event loop, used for testing purposes only atm.}
 procedure Gtk3MainEventLoop(AEvent: PGdkEvent; {%H-}AData: gPointer); cdecl;
 var
@@ -57,6 +84,9 @@ begin
   DebugLn('** TGtk3WidgetSet.Gtk3MainEventLoop **');
   {$ENDIF}
   AWS := TGtk3WidgetSet(AData);
+
+  if (AEvent^.type_ = GDK_BUTTON_PRESS) and AWS.IsWayland then
+    Gtk3HideHintsBeforePress;
 
   if (AEvent^.type_ in [GDK_KEY_PRESS, GDK_BUTTON_PRESS, GDK_TOUCH_BEGIN, GDK_SCROLL]) then
   begin
@@ -194,17 +224,12 @@ begin
   Result := FIsWayland;
 end;
 
-function TGtk3WidgetSet.IsKDEPlasmaWaylandSession: boolean;
-var
-  s: string;
+function TGtk3WidgetSet.IsKDEPlasma5WaylandSession: boolean;
 begin
-  //NOTE: this is hack for Qt5 KDE Plasma wayland, so might
-  //be unnecessary with KDE Plasma 6.
-  Result := False;
-  if not FIsWayland then
-    exit;
-  s := SysUtils.GetEnvironmentVariable('XDG_CURRENT_DESKTOP');
-  Result := SameText(s, 'KDE') or SameText(s, 'PLASMA') or SameText(s, 'KDE-Plasma');
+  // The workaround is only needed on KDE Plasma 5 Wayland; Plasma 6 does not
+  // need it, and both report the same XDG_CURRENT_DESKTOP. (#42813)
+  Result := IsWayland
+    and (SysUtils.GetEnvironmentVariable('KDE_SESSION_VERSION') = '5');
 end;
 
 function TGtk3WidgetSet.GetWMName: string;

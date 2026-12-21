@@ -1962,10 +1962,7 @@ begin
       ParseMAP(AParent, EndTokens);
     IpHtmlTagText:
       begin
-        if FInPre > 0 then
-          TIpHtmlNodeText.Create(AParent).ANSIText := GetTokenString
-        else
-          TIpHtmlNodeText.Create(AParent).EscapedText := GetTokenString;
+        TIpHtmlNodeText.Create(AParent).EscapedText := GetTokenString;
         NextToken;
       end;
     IpHtmlTagINPUT,
