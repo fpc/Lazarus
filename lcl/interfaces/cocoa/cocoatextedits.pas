@@ -59,6 +59,7 @@ type
     function acceptsFirstResponder: LCLObjCBoolean; override;
     function lclGetCallback: ICommonCallback; override;
     procedure lclClearCallback; override;
+    procedure lclExpectedKeys(var wantTabs, wantArrows, wantReturn, wantAll: Boolean); override;
     // key
     procedure textDidChange(notification: NSNotification); override;
     function textView_shouldChangeTextInRange_replacementString (textView: NSTextView; affectedCharRange: NSRange; replacementString: NSString): ObjCBOOL; message 'textView:shouldChangeTextInRange:replacementString:';
@@ -85,6 +86,7 @@ type
     function acceptsFirstResponder: LCLObjCBoolean; override;
     function lclGetCallback: ICommonCallback; override;
     procedure lclClearCallback; override;
+    procedure lclExpectedKeys(var wantTabs, wantArrows, wantReturn, wantAll: Boolean); override;
     // key
     procedure textDidChange(notification: NSNotification); override;
     // mouse
@@ -794,6 +796,15 @@ begin
   callback := nil;
 end;
 
+procedure TCocoaTextField.lclExpectedKeys(var wantTabs, wantArrows, wantReturn,
+  wantAll: Boolean);
+begin
+  wantTabs := false;
+  wantArrows := True;
+  wantReturn := false;
+  wantAll := false;
+end;
+
 procedure TCocoaTextField.textDidChange(notification: NSNotification);
 begin
   if (maxLength>0) and Assigned(stringValue) and (stringValue.length > maxLength) then
@@ -1056,6 +1067,15 @@ end;
 procedure TCocoaSecureTextField.lclClearCallback;
 begin
   callback := nil;
+end;
+
+procedure TCocoaSecureTextField.lclExpectedKeys(var wantTabs, wantArrows,
+  wantReturn, wantAll: Boolean);
+begin
+  wantTabs := false;
+  wantArrows := True;
+  wantReturn := false;
+  wantAll := false;
 end;
 
 procedure TCocoaSecureTextField.textDidChange(notification: NSNotification);
