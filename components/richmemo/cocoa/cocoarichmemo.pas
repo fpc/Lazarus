@@ -9,8 +9,7 @@ interface
 uses
   CocoaAll, Classes, SysUtils,
   LCLType, Graphics, Controls, StdCtrls,
-  CocoaPrivate, CocoaScrolling, CocoaTextEdits, CocoaCommonCallback,
-  CocoaUtils, CocoaWSStdCtrls,
+  CocoaPrivate, CocoaScrolling, CocoaTextEdits, CocoaCommonCallback, CocoaUtils,
   WSRichMemo, RichMemo;
 
 type
@@ -32,6 +31,10 @@ type
           { Returns with the range (in 0 based bytes) of the style that TextStart is in }
     class function GetStyleRange(const AWinControl: TWinControl; TextStart: Integer;
                                        out RangeStart, RangeLen: Integer): Boolean; override;
+
+    class function GetParaRange(const AWinControl: TWinControl; TextStart: Integer;
+                                       out PRange : TParaRange): Boolean; override;
+
     class procedure SetTextAttributes(const AWinControl: TWinControl; TextStart, TextLen: Integer;
       const Params: TIntFontParams); override;
 
@@ -286,7 +289,7 @@ end;
 
 
 class function TCocoaWSCustomRichMemo.FPisEqual(const FP, FPRef : TFontParams) : boolean;
-begin                        // DRB - an addition function to help GetStyleRange()
+begin
   Result :=
   (FP.name = FPRef.name) and (FP.size = FPRef.size) and (FP.style = FPRef.style) and
   (FP.bkColor = FPRef.bkcolor) and (FP.HasBkClr = FPRef.HasBkClr) and
@@ -299,7 +302,7 @@ var
   txt : TCocoaTextView;
   TextLength : integer;       // all text, in bytes (2 byte line endings)
   FPRef, FP : TIntFontParams;
-begin                         // DRB - new method to implement GetStypeRange() on Cocoa.
+begin
   Result := False;
   txt:=MemoTextView(AWinControl);
   TextLength := txt.textStorage.string_.length;
@@ -319,6 +322,22 @@ begin                         // DRB - new method to implement GetStypeRange() o
         if not GetTextAttributes(AWinControl, RangeStart + RangeLen, FP) then exit;
   until not FPisEqual(FP, FPRef);
   Result:=true;
+end;
+
+class function TCocoaWSCustomRichMemo.GetParaRange(
+  const AWinControl: TWinControl; TextStart: Integer; out PRange: TParaRange
+  ): Boolean;
+var
+  txt : TCocoaTextView;
+  ARange : NSRange;
+begin
+  Result := True;
+  txt := MemoTextView(AWinControl);
+  ARange.location := TextStart;
+  ARange.length   := 0;
+  ARange := txt.selectionRangeForProposedRange_granularity(ARange, NSselectByParagraph);
+  PRange.start := ARange.location;
+  PRange.length:= ARange.length;
 end;
 
 function FindFont(const FamilyName: String; astyle: TFontStyles): NSFontDescriptor;
