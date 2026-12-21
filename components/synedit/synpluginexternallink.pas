@@ -307,7 +307,7 @@ procedure TSynPluginExternalLink.DoSearchLinkInfo(ASender: TObject; ALogXY: TLog
 const
   MAX_LINK_LEN = 300;
 var
-  aLinkStart, aLinkLength: integer;
+  aLinkStart, tmpLinkStart, aLinkLength: integer;
   Len: integer;
   Ch, ChPrefix: pchar;
   Index: integer;
@@ -324,6 +324,7 @@ begin
   Len := Length(Line);
   PosX := ALogXY.X;
   aLinkStart := 0;
+  tmpLinkStart := 0;
   aLinkLength := 0;
   if (Len < 4) or (PosX > Len) or (PosX < 1) then
     Exit;
@@ -332,8 +333,13 @@ begin
   if Lim < 1 then
     Lim := 1;
   Ch := @Line[PosX];
-
   while (aLinkStart = 0) and (Index >= Lim) do begin
+    // Don't start mid-word
+    if (Index > 1) and (ch[-1] in ['a'..'z', 'A'..'Z', '0'..'9',  '_']) then begin
+      Dec(Index);
+      Dec(Ch);
+      continue;
+    end;
     // http://  https:// file://  www.
     if (Ch^ = 'h') or (Ch^ = 'H') then
     begin
@@ -368,9 +374,22 @@ begin
         end
       end;
     end;
+    if (aLinkStart > 0) and (tmpLinkStart = 0) and (Index > 1) and not (ch[-1] in [' ', #9])
+    then begin
+      // "https" can occur inside a link. Search for an earlier start
+      tmpLinkStart := aLinkStart;
+      aLinkStart := 0;
+    end;
     Dec(Index);
     Dec(Ch);
   end;
+  if (aLinkStart = 0) and (tmpLinkStart > 0) then begin
+    aLinkStart := tmpLinkStart;
+    Index := tmpLinkStart - 1;
+    Ch := @Line[tmpLinkStart];
+    dec(Ch);
+  end;
+
   if aLinkStart > 0 then begin
     if (Index >= 1) and ((Ch^ = '"') or (Ch^ = '''')) then
       EndChars := Ch^ + #9#0
