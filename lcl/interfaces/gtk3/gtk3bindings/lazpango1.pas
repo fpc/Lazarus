@@ -779,6 +779,7 @@ type
     function get_language: PPangoLanguage; cdecl; inline;
     function get_matrix: PPangoMatrix; cdecl; inline;
     function get_metrics(desc: PPangoFontDescription; language: PPangoLanguage): PPangoFontMetrics; cdecl; inline;
+    function get_serial: guint; cdecl; inline;
     procedure list_families(families: PPPPangoFontFamily; n_families: Pgint); cdecl; inline;
     function load_font(desc: PPangoFontDescription): PPangoFont; cdecl; inline;
     function load_fontset(desc: PPangoFontDescription; language: PPangoLanguage): PPangoFontset; cdecl; inline;
@@ -1354,6 +1355,7 @@ function pango_context_get_gravity_hint(context: PPangoContext): TPangoGravityHi
 function pango_context_get_language(context: PPangoContext): PPangoLanguage; cdecl; external LazPango1_library name 'pango_context_get_language';
 function pango_context_get_matrix(context: PPangoContext): PPangoMatrix; cdecl; external LazPango1_library name 'pango_context_get_matrix';
 function pango_context_get_metrics(context: PPangoContext; desc: PPangoFontDescription; language: PPangoLanguage): PPangoFontMetrics; cdecl; external LazPango1_library name 'pango_context_get_metrics';
+function pango_context_get_serial(context: PPangoContext): guint; cdecl; external LazPango1_library name 'pango_context_get_serial';
 function pango_context_get_type: TGType; cdecl; external LazPango1_library name 'pango_context_get_type';
 function pango_context_load_font(context: PPangoContext; desc: PPangoFontDescription): PPangoFont; cdecl; external LazPango1_library name 'pango_context_load_font';
 function pango_context_load_fontset(context: PPangoContext; desc: PPangoFontDescription; language: PPangoLanguage): PPangoFontset; cdecl; external LazPango1_library name 'pango_context_load_fontset';
@@ -2085,6 +2087,11 @@ end;
 function TPangoContext.get_metrics(desc: PPangoFontDescription; language: PPangoLanguage): PPangoFontMetrics; cdecl;
 begin
   Result := LazPango1.pango_context_get_metrics(@self, desc, language);
+end;
+
+function TPangoContext.get_serial: guint; cdecl;
+begin
+  Result := LazPango1.pango_context_get_serial(@self);
 end;
 
 procedure TPangoContext.list_families(families: PPPPangoFontFamily; n_families: Pgint); cdecl;

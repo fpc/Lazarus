@@ -70,6 +70,11 @@ type
     FHandle: PPangoFontDescription;
     FInternalLeading: Integer; //pango logical top to ink top offset
     FMetricsHeight: Integer; //tmAscent+tmDescent from pango_context_get_metrics, no line spacing
+    FAppliedQuality: Integer;
+    FAppliedSerial: guint;
+    FTextMetric: TTextMetric;
+    FTextMetricSerial: guint;
+    FHasTextMetric: Boolean;
   public
     constructor Create(ACairo: Pcairo_t; AWidget: PGtkWidget = nil);
     constructor Create(ALogFont: TLogFont; const ALongFontName: String);
@@ -78,6 +83,8 @@ type
     destructor Destroy; override;
     procedure UpdateLogFont;
     function IsMonospace: boolean;
+    function GetCachedTextMetric(out ATM: TTextMetric): Boolean;
+    procedure SetCachedTextMetric(const ATM: TTextMetric);
     property FontName: String read FFontName write FFontName;
     property Handle: PPangoFontDescription read FHandle;
     property Layout: PPangoLayout read FLayout;
@@ -295,6 +302,7 @@ type
     FHasTransf: Boolean;
     FOpacity: Byte;
     function GetBkColor:TColorRef;
+    function GetCurrentFont: TGtk3Font;
     function GetOffset: TPoint;
     function GetRasterOp: integer;
     procedure setBrush(AValue: TGtk3Brush);
@@ -390,7 +398,7 @@ type
     property BgBrush: TGtk3Brush read FBgBrush; {bgBrush is created when SetBk is called, otherwise is nil}
     property CanRelease: Boolean read FCanRelease write FCanRelease;
     property CurrentBrush: TGtk3Brush read FCurrentBrush write FCurrentBrush;
-    property CurrentFont: TGtk3Font read FCurrentFont write FCurrentFont;
+    property CurrentFont: TGtk3Font read GetCurrentFont write FCurrentFont;
     property CurrentImage: TGtk3Image read FCurrentImage write FCurrentImage;
     property CurrentPen: TGtk3Pen read FCurrentPen write FCurrentPen;
     property CurrentRegion: TGtk3Region read FCurrentRegion;
@@ -1209,6 +1217,25 @@ begin
   end;
 end;
 
+function TGtk3Font.GetCachedTextMetric(out ATM: TTextMetric): Boolean;
+begin
+  Result := FHasTextMetric and Assigned(FLayout) and
+    (FTextMetricSerial = pango_context_get_serial(FLayout^.get_context));
+  if Result then
+    ATM := FTextMetric
+  else
+    FillChar(ATM, SizeOf(ATM), 0);
+end;
+
+procedure TGtk3Font.SetCachedTextMetric(const ATM: TTextMetric);
+begin
+  if not Assigned(FLayout) then
+    exit;
+  FTextMetric := ATM;
+  FTextMetricSerial := pango_context_get_serial(FLayout^.get_context);
+  FHasTextMetric := True;
+end;
+
 constructor TGtk3Font.Create(ACairo: Pcairo_t; AWidget: PGtkWidget);
 var
   AContext: PPangoContext;
@@ -1218,6 +1245,7 @@ var
   APangoMetrics: PPangoFontMetrics;
 begin
   inherited Create;
+  FAppliedQuality := -1;
   AOwnsContext := not Gtk3IsWidget(AWidget);
   if not AOwnsContext then
   begin
@@ -1285,6 +1313,7 @@ var
   APx: Integer;
 begin
   inherited Create;
+  FAppliedQuality := -1;
   FLogFont := ALogFont;
   FFontName := ALogFont.lfFaceName;
 
@@ -1422,7 +1451,7 @@ begin
       AIter.Free;
     end;
   end;
-  if Assigned(fContext) and (fContext.CurrentFont = Self) then
+  if Assigned(fContext) and (fContext.FCurrentFont = Self) then
     fContext.CurrentFont := nil;
   if Assigned(FLayout) then
   begin
@@ -1996,6 +2025,17 @@ begin
   FBgBrush.Context := Self;
   FBgBrush.Style := BS_SOLID;
   FBgBrush.Color := ColorToRGB(LongInt(FBkColor));
+end;
+
+function TGtk3DeviceContext.GetCurrentFont: TGtk3Font;
+begin
+  if FCurrentFont = nil then
+  begin
+    if FFont = nil then
+      FFont := TGtk3Font.Create(FCairo, Parent);
+    FCurrentFont := FFont;
+  end;
+  Result := FCurrentFont;
 end;
 
 procedure TGtk3DeviceContext.SetFont(AValue: TGtk3Font);
@@ -3027,8 +3067,8 @@ begin
   FPen.Color := clBlack;
   FCurrentPen := FPen;
   FCurrentBrush := FBrush;
-  FFont := TGtk3Font.Create(FCairo, Parent);
-  FCurrentFont := FFont;
+  FFont := nil;
+  FCurrentFont := nil;
   FvImage := TGtk3Image.Create(nil, 1, 1, 8, CAIRO_FORMAT_ARGB32);
   FCurrentImage := FvImage;
 
@@ -3045,7 +3085,10 @@ begin
   if FFont <> AFont then
     AReplacement := FFont
   else
+  begin
     AReplacement := nil;
+    FFont := nil;
+  end;
   if FCurrentFont = AFont then
     FCurrentFont := AReplacement;
   if Assigned(FSavedStateStack) then
@@ -3218,10 +3261,15 @@ procedure TGtk3DeviceContext.ApplyFontQualityToLayout(ALayout: PPangoLayout);
 var
   AFontOpts: Pcairo_font_options_t;
   APangoContext: PPangoContext;
+  IsFontLayout: Boolean;
 begin
   if not Assigned(ALayout) or not Assigned(FCurrentFont) then
     Exit;
   APangoContext := ALayout^.get_context;
+  IsFontLayout := ALayout = FCurrentFont.Layout;
+  if IsFontLayout and (FCurrentFont.FAppliedQuality = FCurrentFont.FLogFont.lfQuality) and
+    (FCurrentFont.FAppliedSerial = pango_context_get_serial(APangoContext)) then
+    Exit;
   AFontOpts := cairo_font_options_create;
   case FCurrentFont.FLogFont.lfQuality of
     DRAFT_QUALITY:
@@ -3256,6 +3304,11 @@ begin
   pango_cairo_context_set_font_options(APangoContext, AFontOpts);
   cairo_font_options_destroy(AFontOpts);
   ALayout^.context_changed;
+  if IsFontLayout then
+  begin
+    FCurrentFont.FAppliedQuality := FCurrentFont.FLogFont.lfQuality;
+    FCurrentFont.FAppliedSerial := pango_context_get_serial(APangoContext);
+  end;
 end;
 
 procedure TGtk3DeviceContext.drawText(x, y: Integer; AText: PChar; ALen: Integer;
@@ -3276,6 +3329,8 @@ var
   ScaledH: Integer;
   NeedFontScale: Boolean;
 begin
+  if GetCurrentFont = nil then
+    exit;
   SavedXorMode := FXorMode;
   SavedXorROP := FXorROP;
   FlushPendingXor;
