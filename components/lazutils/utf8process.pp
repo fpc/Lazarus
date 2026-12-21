@@ -325,7 +325,10 @@ begin
     inherited Execute;
   finally
     CurrentDirectory:=OldCurrentDir;
-    Options:=OldOptions;
+    // Note: only restore Options if changed. FPC 3.3.1+ raises an exception
+    // when setting Options while the process is running.
+    if FSysDevNull then
+      Options:=OldOptions;
     OnForkEvent:=FOrigForkEvent;
     SysClear;
   end;
