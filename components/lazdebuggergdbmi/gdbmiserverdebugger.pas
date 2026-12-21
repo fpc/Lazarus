@@ -80,14 +80,14 @@ type
 
   TGDBMIServerGdbEventProperties = class(TGDBMIDebuggerGdbEventPropertiesBase)
   private
-    FAfterConnect: TXmlConfStringList;
-    procedure SetAfterConnect(AValue: TXmlConfStringList);
+    FAfterConnect: TDbgConfStringList;
+    procedure SetAfterConnect(AValue: TDbgConfStringList);
   public
     constructor Create; override;
     destructor Destroy; override;
     procedure Assign(Source: TPersistent); override;
   published
-    property AfterConnect: TXmlConfStringList read FAfterConnect write SetAfterConnect;
+    property AfterConnect: TDbgConfStringList read FAfterConnect write SetAfterConnect;
     property AfterInit;
   end;
 
@@ -182,7 +182,7 @@ type
 { TGDBMIServerGdbEventProperties }
 
 procedure TGDBMIServerGdbEventProperties.SetAfterConnect(
-  AValue: TXmlConfStringList);
+  AValue: TDbgConfStringList);
 begin
   FAfterConnect.Assign(AValue);
 end;
@@ -201,7 +201,7 @@ end;
 
 constructor TGDBMIServerGdbEventProperties.Create;
 begin
-  FAfterConnect := TXmlConfStringList.Create;
+  FAfterConnect := TDbgConfStringList.Create;
   inherited Create;
 end;
 

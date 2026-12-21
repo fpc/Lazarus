@@ -998,6 +998,15 @@ type
     function GetAttributes: TPropertyAttributes; override;
   end;
 
+{ TStringsPreviewPropertyEditor
+  Same as TStringsPropertyEditor, but shows the lines in the value column.
+  It is not registered for any type. Register it for a TStrings descendant. }
+
+  TStringsPreviewPropertyEditor = class(TStringsPropertyEditor)
+  public
+    function GetValue: ansistring; override;
+  end;
+
 
 { TValueListPropertyEditor
   PropertyEditor editor for the TStrings property of TValueListEditor.
@@ -6749,6 +6758,23 @@ end;
 function TStringsPropertyEditor.GetAttributes: TPropertyAttributes;
 begin
   Result := [paMultiSelect, paDialog, paRevertable, paReadOnly];
+end;
+
+{ TStringsPreviewPropertyEditor }
+
+function TStringsPreviewPropertyEditor.GetValue: ansistring;
+var
+  s: TStrings;
+  i: Integer;
+begin
+  Result := '';
+  s := TStrings(GetObjectValue);
+  if s = nil then
+    exit;
+  for i := 0 to s.Count - 1 do begin
+    if i > 0 then Result := Result + ' / ';
+    Result := Result + s[i];
+  end;
 end;
 
 { TValueListPropertyEditor }

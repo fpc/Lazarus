@@ -5,51 +5,18 @@ unit DebuggerPropertiesBase;
 interface
 
 uses
-  Classes, PropEdits;
+  Laz2_XMLCfg;
 
 type
-  { TXmlConfStringList }
+  { TDbgConfStringList }
 
-  TXmlConfStringList = class(TStringList)
-  private
-    function TextStored: boolean;
-  published
-    property Text stored TextStored;
+  // A string list that can be used as a property of debugger properties.
+  // It is a subclass, so that the IDE can register its own property editor for it.
+  TDbgConfStringList = class(TRttiXmlConfStringList)
   end;
 
-  { TXmlConfStringsPropertyEditor }
-
-  TXmlConfStringsPropertyEditor = class(TStringsPropertyEditor)
-  public
-    function GetValue: ansistring; override;
-  end;
+  TXmlConfStringList = TDbgConfStringList deprecated 'Use TDbgConfStringList. To be removed in Lazarus 7.99';
 
 implementation
 
-{ TXmlConfStringList }
-
-function TXmlConfStringList.TextStored: boolean;
-begin
-  Result := Text <> '';
-end;
-
-{ TXmlConfStringsPropertyEditor }
-
-function TXmlConfStringsPropertyEditor.GetValue: ansistring;
-var
-  s: TStrings;
-  i: Integer;
-begin
-  Result := '';
-  s := TStrings(GetObjectValue);
-  for i := 0 to s.Count - 1 do begin
-    if i > 0 then Result := Result + ' / ';
-    Result := Result + s[i];
-  end;
-end;
-
-initialization
-  RegisterPropertyEditor(TypeInfo(TXmlConfStringList), nil, '', TXmlConfStringsPropertyEditor);
-
 end.
-
