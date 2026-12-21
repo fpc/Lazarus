@@ -884,8 +884,8 @@ begin
   while Count > 0 do
   begin
     Dec(Count);
-    DX := P^.X + DevCtx.fncOrigin.x;
-    DY := P^.Y + DevCtx.fncOrigin.y;
+    DX := P^.X * DevCtx.CanvasScaleFactor + DevCtx.fncOrigin.x;
+    DY := P^.Y * DevCtx.CanvasScaleFactor + DevCtx.fncOrigin.y;
     cairo_device_to_user(cr, @dx, @dy);
     P^.X := DevCtx.DToLX(Round(DX));
     P^.Y := DevCtx.DToLY(Round(DY));
@@ -4056,8 +4056,8 @@ begin
     DX := DevCtx.LToDX(P^.X);
     DY := DevCtx.LToDY(P^.Y);
     cairo_user_to_device(cr, @dx, @dy);
-    P^.X := Round(DX) - DevCtx.fncOrigin.x;
-    P^.Y := Round(DY) - DevCtx.fncOrigin.y;
+    P^.X := Round((Round(DX) - DevCtx.fncOrigin.x) / DevCtx.CanvasScaleFactor);
+    P^.Y := Round((Round(DY) - DevCtx.fncOrigin.y) / DevCtx.CanvasScaleFactor);
     Inc(P);
   end;
   Result := True;
