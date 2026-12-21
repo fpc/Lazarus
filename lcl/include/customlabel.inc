@@ -72,9 +72,11 @@ begin
       Flags := Flags or DT_RTLREADING;
 
     DoDrawText(R, Flags);
-    SelectObject(DC, OldFont);
     NeededWidth := R.Right - R.Left;
     NeededHeight := R.Bottom - R.Top;
+    if NeededWidth > MaxWidth then NeededWidth := MaxWidth;
+    if NeededHeight > cMaxLabelSize then NeededHeight := cMaxLabelSize;
+    SelectObject(DC, OldFont);
     Canvas.Handle := OldHandle;
     //DebugLn(['TCustomLabel.CalculatePreferredSize ',DbgSName(Self),' R=',dbgs(R),' MaxWidth=',MaxWidth,' DT_WORDBREAK=',(DT_WORDBREAK and Flags)>0,' LabelText="',LabelText,'"']);
   finally
