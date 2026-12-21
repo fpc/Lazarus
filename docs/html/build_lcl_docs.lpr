@@ -533,13 +533,14 @@ begin
     WriteLn(Params.Text);
     exit;
   end;
-  FPDocExe := ChangeFileExt(FPDocExe, GetExeExt);
+
   if not FileInEnvPATH(FPDocExe) then
   begin
     WriteLn('Error: fpdoc ('+FPDocExe+') cannot be found. Please add its location to the PATH ',
             'or set it with --fpdoc path',PathDelim,'to',PathDelim,'fpdoc'{$IFDEF MSWINDOWS},'.exe'{$ENDIF});
     Halt(1);
   end;
+
   Process := TProcessUTF8.Create(nil);
   try
     Process.Options := Process.Options + [poWaitOnExit];
