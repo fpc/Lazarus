@@ -5263,20 +5263,24 @@ procedure TLazReaderDIB.ReadScanLine(Row: Integer);
     Head: array[0..1] of Byte;
     Value, NibbleCount, ByteCount: Byte;
     WriteNibble: Boolean;       // Set when only lower nibble needs to be written
-    BufPtr, DstPtr: PByte;
+    BufPtr, DstPtr, EndPtr: PByte;
     Buf: array[0..127] of Byte; // temp buffer to read nibbles
   begin
     DstPtr := @LineBuf[0];
+    EndPtr := DstPtr + ReadSize;
     WriteNibble := False;
     while True do
     begin
-      TheStream.Read(Head[0], 2);
+      if TheStream.Read(Head[0], 2) <> 2 then
+        break;
       NibbleCount := Head[0];
 
       if NibbleCount > 0 then
       begin
         if WriteNibble
         then begin
+          if DstPtr >= EndPtr then
+            raise FPImageException.Create('RLE4 data exceeds scanline buffer');
           // low nibble needs to be written
           // swap pixels so that they are in order after this nibble
           Value := (Head[1] shl 4) or (Head[1] shr 4);
@@ -5289,7 +5293,10 @@ procedure TLazReaderDIB.ReadScanLine(Row: Integer);
           Value := Head[1];
         end;
         ByteCount := (NibbleCount + 1) div 2;
-        FillChar(DstPtr^, ByteCount , Value);
+        if ByteCount > EndPtr - DstPtr then
+          raise FPImageException.Create('RLE4 data exceeds scanline buffer');
+        if ByteCount > 0 then
+          FillChar(DstPtr^, ByteCount , Value);
         // if we have written an odd number of nibbles we still have to write one
         WriteNibble := NibbleCount and 1 = 1;
         Inc(DstPtr, ByteCount);
@@ -5306,10 +5313,15 @@ procedure TLazReaderDIB.ReadScanLine(Row: Integer);
 
           if WriteNibble
           then begin
+            if ((NibbleCount div 2) + 1) > EndPtr - DstPtr then
+              raise FPImageException.Create('RLE4 data exceeds scanline buffer');
             // we cannot read directly into destination, so use temp buf
-            TheStream.Read(Buf[0], ByteCount);
+            if TheStream.Read(Buf[0], ByteCount) <> ByteCount then
+              raise FPImageException.Create('Unexpected end of RLE4 stream');
             BufPtr := @Buf[0];
             repeat
+              if DstPtr >= EndPtr then
+                raise FPImageException.Create('RLE4 data exceeds scanline buffer');
               DstPtr^ := (DstPtr^ and $F0) or (BufPtr^ shr 4);
               Inc(DstPtr);
               Dec(NibbleCount);
@@ -5319,13 +5331,18 @@ procedure TLazReaderDIB.ReadScanLine(Row: Integer);
                 WriteNibble := False;
                 Break;
               end;
+              if DstPtr >= EndPtr then
+                raise FPImageException.Create('RLE4 data exceeds scanline buffer');
               DstPtr^ := (BufPtr^ shl 4);
               Inc(BufPtr);
               Dec(NibbleCount);
             until NibbleCount = 0;
           end
           else begin
-            TheStream.Read(DstPtr^, ByteCount);
+            if ByteCount > EndPtr - DstPtr then
+              raise FPImageException.Create('RLE4 data exceeds scanline buffer');
+            if TheStream.Read(DstPtr^, ByteCount) <> ByteCount then
+              raise FPImageException.Create('Unexpected end of RLE4 stream');
             // if we have written an odd number of nibbles we still have to write one
             WriteNibble := NibbleCount and 1 = 1;
             Inc(DstPtr, ByteCount);
@@ -5346,15 +5363,19 @@ procedure TLazReaderDIB.ReadScanLine(Row: Integer);
   var
     Head: array[0..1] of Byte;
     Value, Count: Byte;
-    DstPtr: PByte;
+    DstPtr, EndPtr: PByte;
   begin
     DstPtr := @LineBuf[0];
+    EndPtr := DstPtr + ReadSize;
     while True do
     begin
-      TheStream.Read(Head[0], 2);
+      if TheStream.Read(Head[0], 2) <> 2 then
+        break;
       Count := Head[0];
       if Count > 0
       then begin
+        if Count > EndPtr - DstPtr then
+          raise FPImageException.Create('RLE8 data exceeds scanline buffer');
         Value := Head[1];
         FillChar(DstPtr^, Count, Value);
       end
@@ -5364,7 +5385,10 @@ procedure TLazReaderDIB.ReadScanLine(Row: Integer);
           0, 1: break;       // End of scanline or end of bitmap
           2: raise FPImageException.Create('RLE code #2 is not supported');
         else
-          TheStream.Read(DstPtr^, Count);
+          if Count > EndPtr - DstPtr then
+            raise FPImageException.Create('RLE8 data exceeds scanline buffer');
+          if TheStream.Read(DstPtr^, Count) <> Count then
+            raise FPImageException.Create('Unexpected end of RLE8 stream');
           // keep stream at word boundary
           if Count and 1 = 1
           then TheStream.Seek(1, soCurrent);
