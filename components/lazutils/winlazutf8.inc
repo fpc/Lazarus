@@ -62,11 +62,12 @@ end;
 {$endif}
 
 procedure SetupCommandlineParametersWide;
+const
+  MaxLongPath = 32768; // 32767 characters + #0
 var
-  ArgLen, BufLen, Start, CmdLen, i, j: SizeInt;
+  ArgLen, Start, CmdLen, i, j: SizeInt;
   Quote   : Boolean;
   Buf: array[0..MAX_PATH - 1] of WChar;
-  LongBuf: array of WChar;
   PCmdLineW: PWideChar;
   CmdLineW: WideString;
 
@@ -90,18 +91,9 @@ begin
   end
   else
   begin
-    LongBuf := nil;
-    BufLen := Length(Buf);
-    repeat
-      BufLen := BufLen * 2;
-      SetLength(LongBuf, BufLen);
-      ArgLen := GetModuleFileNameW(0, @LongBuf[0], BufLen);
-    until (ArgLen < BufLen) or (BufLen >= 32768);
-    if ArgLen > BufLen then
-      ArgLen := BufLen;
-    AllocArg(0, ArgLen);
-    if ArgLen > 0 then
-      Move(LongBuf[0], ArgsW[0][1], ArgLen * SizeOf(WChar));
+    AllocArg(0, MaxLongPath);
+    ArgLen := GetModuleFileNameW(0, @ArgsW[0][1], MaxLongPath);
+    SetLength(ArgsW[0], ArgLen);
   end;
 
   //writeln('ArgsW[0] = ',ArgsW[0]);
