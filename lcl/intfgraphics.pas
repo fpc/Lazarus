@@ -6458,8 +6458,12 @@ var
 begin
   FImage := TheImage as TLazIntfImage;
 
-  Stream.Read(Element, SizeOf(Element));
+  if Stream.Read(Element, SizeOf(Element)) <> SizeOf(Element) then
+    raise FPImageException.Create('Truncated ICNS element header');
   Element.elementSize := BEtoN(Element.elementSize);
+  if (LongWord(Element.elementSize) < SizeOf(Element)) or
+     (Int64(LongWord(Element.elementSize) - SizeOf(Element)) > Stream.Size - Stream.Position) then
+    raise FPImageException.Create('Invalid ICNS element size');
   FIconType := GetIcnsIconType(Element.elementType);
   FIconInfo := icnsIconTypeInfo[FIconType];
   IsMask := FIconType in icnsMaskTypes;
@@ -6487,7 +6491,8 @@ begin
 
   GetMem(FData, FDataSize);
   try
-    Stream.Read(FData^, FDataSize);
+    if (FDataSize > 0) and (Stream.Read(FData^, FDataSize) <> FDataSize) then
+      raise FPImageException.Create('Truncated ICNS element data');
     if FIconType in icnsWithAlpha then
       DoReadJpeg2000
     else
@@ -6552,6 +6557,8 @@ var
   shift: byte;
   b: PByte;
 begin
+  if FDataSize < FCalcSize then
+    raise FPImageException.Create('Truncated ICNS raw element data');
   // only 4 and 8 are stored as raw image format
   case FIconInfo.Depth of
     4 :
@@ -6592,65 +6599,80 @@ var
   PixelCount, j, l: Integer;
   RepeatValue: DWord;
   SourcePtr: PByte;
+  SourceEnd: PByte;
   DestPtr: PDWord;
+  DestEnd: PDWord;
 begin
   // only 24 bit RGB is RLE encoded the same way as TIFF or TGA RLE
   // data is encoded channel by channel:
   // high bit = 0 => length = low 0..6 bits + 1; read length times next value
   // high bit = 1 => length = value - 125      ; read one value and repeat length times
 
-  ADecompData := AllocMem(FCalcSize);
-  DestPtr := ADecompData;
-
   if FIconType = iitThumbnail32BitData
-  then SourcePtr := @FData[4]
+  then begin
+    if FDataSize < 4 then
+      raise FPImageException.Create('Truncated ICNS thumbnail RLE header');
+    SourcePtr := @FData[4];
+  end
   else SourcePtr := FData;
 
+  SourceEnd := FData + FDataSize;
   PixelCount := FIconInfo.Height * FIconInfo.Width;
+  ADecompData := AllocMem(FCalcSize);
+  try
+    DestEnd := ADecompData + PixelCount;
 
-  for Component := 0 to 2 do
-  begin
-    DestPtr := ADecompData;
-    Shift := (2 - Component) * 8;
-    while DestPtr - ADecompData < PixelCount do
+    for Component := 0 to 2 do
     begin
-      l := SourcePtr^;
-      inc(SourcePtr);
-      if (l and $80) = 0 then // high bit = 0
+      DestPtr := ADecompData;
+      Shift := (2 - Component) * 8;
+      while DestPtr < DestEnd do
       begin
-        for j := 0 to l do
-        begin
-          DestPtr^ := DestPtr^ or (DWord(SourcePtr^) shl Shift);
-          inc(SourcePtr);
-          inc(DestPtr);
-        end;
-      end
-      else
-      begin                   // high bit = 1
-        l := l - 126;
-        RepeatValue := DWord(SourcePtr^) shl Shift;
+        if SourcePtr >= SourceEnd then
+          raise FPImageException.Create('Truncated ICNS RLE stream');
+        l := SourcePtr^;
         inc(SourcePtr);
-        for j := 0 to l do
+        if (l and $80) = 0 then // high bit = 0
         begin
-          DestPtr^ := DestPtr^ or RepeatValue;
-          inc(DestPtr);
+          if (SourceEnd - SourcePtr < l + 1) or (DestEnd - DestPtr < l + 1) then
+            raise FPImageException.Create('ICNS RLE literal run out of bounds');
+          for j := 0 to l do
+          begin
+            DestPtr^ := DestPtr^ or (DWord(SourcePtr^) shl Shift);
+            inc(SourcePtr);
+            inc(DestPtr);
+          end;
+        end
+        else
+        begin                   // high bit = 1
+          l := l - 126;
+          if (SourcePtr >= SourceEnd) or (DestEnd - DestPtr < l + 1) then
+            raise FPImageException.Create('ICNS RLE repeat run out of bounds');
+          RepeatValue := DWord(SourcePtr^) shl Shift;
+          inc(SourcePtr);
+          for j := 0 to l do
+          begin
+            DestPtr^ := DestPtr^ or RepeatValue;
+            inc(DestPtr);
+          end;
         end;
       end;
     end;
-  end;
 
-  ARGBAData := PRGBAQuad(ADecompData);
-  for l := 0 to FIconInfo.Height - 1 do
-    for j := 0 to FIconInfo.Width - 1 do
-    begin
-      FImage.Colors[j, l] :=
-        FPColor(ARGBAData^.Red shl 8 or ARGBAData^.Red,
-                ARGBAData^.Green shl 8 or ARGBAData^.Green,
-                ARGBAData^.Blue shl 8 or ARGBAData^.Blue,
-                alphaOpaque);
-      inc(ARGBAData);
-    end;
-  FreeMem(ADecompData);
+    ARGBAData := PRGBAQuad(ADecompData);
+    for l := 0 to FIconInfo.Height - 1 do
+      for j := 0 to FIconInfo.Width - 1 do
+      begin
+        FImage.Colors[j, l] :=
+          FPColor(ARGBAData^.Red shl 8 or ARGBAData^.Red,
+                  ARGBAData^.Green shl 8 or ARGBAData^.Green,
+                  ARGBAData^.Blue shl 8 or ARGBAData^.Blue,
+                  alphaOpaque);
+        inc(ARGBAData);
+      end;
+  finally
+    FreeMem(ADecompData);
+  end;
 end;
 
 procedure TLazReaderIcnsPart.DoReadJpeg2000;
@@ -6664,6 +6686,8 @@ var
   shift: byte;
   b: PByte;
 begin
+  if FDataSize < FCalcSize then
+    raise FPImageException.Create('Truncated ICNS mask element data');
   case FIconInfo.Depth of
     1:
       begin

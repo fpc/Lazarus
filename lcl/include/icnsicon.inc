@@ -112,15 +112,17 @@ begin
     for i := 0 to FMaskList.Count - 1 do
     begin
       ImagesForMask := icnsMaskToImageMap[FMaskList[i]^.IconType];
-      for AIndex := 0 to FImageList.Count - 1 do
-        if FImageList[AIndex]^.IconType in ImagesForMask then
-          MergeMask(FImageList[AIndex]^.RawImage, FMaskList[i]^.RawImage);
+      if FImageList <> nil then
+        for AIndex := 0 to FImageList.Count - 1 do
+          if FImageList[AIndex]^.IconType in ImagesForMask then
+            MergeMask(FImageList[AIndex]^.RawImage, FMaskList[i]^.RawImage);
       // dispose RawImage since no more needed
       FMaskList[i]^.RawImage.FreeData;
     end;
     FreeAndNil(FMaskList);
   end;
 
+  if FImageList = nil then Exit;
   for i := 0 to FImageList.Count - 1 do
   begin
     if FImageList[i]^.IconType in icnsWithAlpha then
@@ -188,7 +190,8 @@ var
   LazReader: ILazImageReader;
   RawImg: TRawImage;
 begin
-  AStream.Read(Resource, SizeOf(Resource));
+  if AStream.Read(Resource, SizeOf(Resource)) <> SizeOf(Resource) then
+    raise EInvalidGraphic.Create('Stream is not an ICNS type');
 
   if (Resource.resourceType <> kIconFamilyType) then
     raise EInvalidGraphic.Create('Stream is not an ICNS type');
@@ -197,32 +200,41 @@ begin
   ImgReader := nil;
 
   Resource.resourceSize := BEtoN(Resource.resourceSize);
+  if Resource.resourceSize < SizeOf(Resource) then
+    raise EInvalidGraphic.Create('Invalid ICNS resource size');
 
   if ASize > Resource.resourceSize then
     ASize := Resource.resourceSize;
-
-  while AStream.Position < ASize do
-  begin
-    if IntfImage = nil
-    then IntfImage := TLazIntfImage.Create(0,0,[])
-    else IntfImage.SetSize(0,0);
-
-    if ImgReader = nil
-    then ImgReader := TLazReaderIcnsPart.Create;
-
-    if Supports(ImgReader, ILazImageReader, LazReader)
-    then LazReader.UpdateDescription := True
-    else IntfImage.DataDescription := QueryDescription([riqfRGB, riqfAlpha, riqfMask]); // fallback to default
-
-    ImgReader.ImageRead(AStream, IntfImage);
-    IntfImage.GetRawImage(RawImg, True);
-
-    IcnsAdd(ImgReader.IconType, RawImg);
-  end;
+  if ASize > AStream.Size then
+    raise EInvalidGraphic.Create('ICNS stream is truncated');
+  if ASize < AStream.Position then
+    raise EInvalidGraphic.Create('Invalid ICNS stream size');
 
   LazReader := nil;
-  IntfImage.Free;
-  ImgReader.Free;
+  try
+    while AStream.Position < ASize do
+    begin
+      if IntfImage = nil
+      then IntfImage := TLazIntfImage.Create(0,0,[])
+      else IntfImage.SetSize(0,0);
+
+      if ImgReader = nil
+      then ImgReader := TLazReaderIcnsPart.Create;
+
+      if Supports(ImgReader, ILazImageReader, LazReader)
+      then LazReader.UpdateDescription := True
+      else IntfImage.DataDescription := QueryDescription([riqfRGB, riqfAlpha, riqfMask]); // fallback to default
+
+      ImgReader.ImageRead(AStream, IntfImage);
+      IntfImage.GetRawImage(RawImg, True);
+
+      IcnsAdd(ImgReader.IconType, RawImg);
+    end;
+  finally
+    LazReader := nil;
+    IntfImage.Free;
+    ImgReader.Free;
+  end;
 
   IcnsProcess;
 end;
