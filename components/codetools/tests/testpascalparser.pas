@@ -97,6 +97,7 @@ type
     procedure TestBuildSubTreeForProcHead_GenericProc;
     procedure TestVarTypeSectionEndAtGenericProc;
     procedure TestVarWithClassOf;
+    procedure TestReadPriorAtom;
   end;
 
 procedure CheckNodeTree(Name: String; Tool: TCodeTool; Test: TTestCase; UnfinishedSource: boolean = False);
@@ -1526,6 +1527,140 @@ begin
   'end.'
   ]);
   ParseModule;
+end;
+
+procedure TTestPascalParser.TestReadPriorAtom;
+var
+  Tool: TCodeTool;
+  ForwardAtoms: array of TAtomPosition;
+  AtomCount, i, OrigRootStartPos: Integer;
+  Expected: TAtomPosition;
+  AtomText: String;
+
+  procedure CheckSnippetFirstAtom(const Snippet, ExpectedText: string;
+    ExpectedFlag: TCommonAtomFlag);
+  var
+    SubTool: TCodeTool;
+  begin
+    FCode.Source := Snippet;
+    CodeToolBoss.Explore(FCode, SubTool, False);
+    AssertNotNull('SubTool for snippet: ' + Snippet, SubTool);
+    SubTool.CurNode := nil;
+    SubTool.MoveCursorToCleanPos(Length(ExpectedText) + 1);
+    SubTool.ReadPriorAtom;
+    AssertEquals('Snippet [' + Snippet + '] StartPos', 1, SubTool.CurPos.StartPos);
+    AssertEquals('Snippet [' + Snippet + '] EndPos', Length(ExpectedText) + 1, SubTool.CurPos.EndPos);
+    AssertEquals('Snippet [' + Snippet + '] Atom', ExpectedText, SubTool.GetAtom);
+    AssertEquals('Snippet [' + Snippet + '] Flag',
+      CommonAtomFlagNames[ExpectedFlag], CommonAtomFlagNames[SubTool.CurPos.Flag]);
+  end;
+
+begin
+  Add([
+    'program TestPrior;',
+    '{$mode objfpc}{$H+}',
+    '{$modeswitch underscoreisseparator}',
+    'type',
+    '  TRange = 0..255;',
+    '  TRec = record',
+    '    e: Integer;',
+    '    e2: Integer;',
+    '  end;',
+    'const',
+    '  F1 = 0.5;',
+    '  F2 = 1.25;',
+    '  F3 = 1e-5;',
+    '  F4 = 1e+5;',
+    '  F5 = 1e-10;',
+    '  F6 = 12.5e-5;',
+    '  F7 = 1.25e+03;',
+    '  F8 = 1_000;',
+    '  F9 = 1_0.3_4E-5_6;',
+    '  F10 = 1_0.3_4E+5_6;',
+    '  H1 = $1A2F;',
+    '  H2 = $DEAD;',
+    '  B1 = %1010;',
+    '  O1 = &077;',
+    '  C1 = #10;',
+    '  C2 = #$0A;',
+    '  S1 = ''hi''#13#10;',
+    '  S2 = ''hi''#$0D#$0A;',
+    '  S3 = `multi`;',
+    'var',
+    '  Foo1, A_B_, _Lead, &end, &type, &var1: Integer;',
+    '  Rec1: TRec;',
+    '  P: Pointer;',
+    'begin',
+    '  Foo1 := 1 + 2;',
+    '  &end := Rec1.e + Rec1.e2;',
+    '  &var1 := &type;',
+    '  P := @Foo1;',
+    '  P := @&end;',
+    'end.'
+  ]);
+  DoParseModule(Code, Tool);
+  AssertNotNull('Tool parsed', Tool);
+  AssertNotNull('Tree.Root', Tool.Tree.Root);
+
+  // Collect all atoms forward
+  AtomCount := 0;
+  ForwardAtoms := nil;
+  Tool.MoveCursorToCleanPos(1);
+  repeat
+    Tool.ReadNextAtom;
+    if Tool.CurPos.StartPos > Tool.SrcLen then
+      Break;
+    if AtomCount = Length(ForwardAtoms) then
+      SetLength(ForwardAtoms, AtomCount * 2 + 32);
+    ForwardAtoms[AtomCount] := Tool.CurPos;
+    Inc(AtomCount);
+  until False;
+  AssertTrue('Collected atoms', AtomCount > 50);
+
+  // 1) Continuous backward scan from EOF with CurNode = nil (used not to crash on floats/exponents)
+  Tool.CurNode := nil;
+  Tool.MoveCursorToCleanPos(Tool.SrcLen + 1);
+  for i := AtomCount - 1 downto 0 do
+  begin
+    Expected := ForwardAtoms[i];
+    AtomText := Tool.GetAtom(Expected);
+    Tool.ReadPriorAtom;
+    AssertEquals('Backward[' + IntToStr(i) + ' "' + AtomText + '"] StartPos',
+      Expected.StartPos, Tool.CurPos.StartPos);
+    AssertEquals('Backward[' + IntToStr(i) + ' "' + AtomText + '"] EndPos',
+      Expected.EndPos, Tool.CurPos.EndPos);
+    if Tool.CurPos.Flag <> cafOtherOperator then
+      AssertEquals('Backward[' + IntToStr(i) + ' "' + AtomText + '"] Flag',
+        CommonAtomFlagNames[Expected.Flag], CommonAtomFlagNames[Tool.CurPos.Flag]);
+  end;
+
+  // 2) Fresh random-access backward read at every atom with CurNode <> nil (must not mutate CurNode.StartPos)
+  Tool.CurNode := Tool.Tree.Root;
+  OrigRootStartPos := Tool.Tree.Root.StartPos;
+  for i := AtomCount - 1 downto 0 do
+  begin
+    Expected := ForwardAtoms[i];
+    AtomText := Tool.GetAtom(Expected);
+    Tool.MoveCursorToCleanPos(Expected.EndPos);
+    Tool.ReadPriorAtom;
+    AssertEquals('NodeStartPos preserved at [' + AtomText + ']',
+      OrigRootStartPos, Tool.Tree.Root.StartPos);
+    AssertEquals('RandomPrior[' + IntToStr(i) + ' "' + AtomText + '"] StartPos',
+      Expected.StartPos, Tool.CurPos.StartPos);
+    AssertEquals('RandomPrior[' + IntToStr(i) + ' "' + AtomText + '"] EndPos',
+      Expected.EndPos, Tool.CurPos.EndPos);
+    if Tool.CurPos.Flag <> cafOtherOperator then
+      AssertEquals('RandomPrior[' + IntToStr(i) + ' "' + AtomText + '"] Flag',
+        CommonAtomFlagNames[Expected.Flag], CommonAtomFlagNames[Tool.CurPos.Flag]);
+  end;
+
+  // 3) Edge cases at byte 1 and incomplete live-edit literals
+  CheckSnippetFirstAtom('end.', 'end', cafEnd);
+  CheckSnippetFirstAtom('&end;', '&end', cafWord);
+  CheckSnippetFirstAtom('Foo1;', 'Foo1', cafWord);
+  CheckSnippetFirstAtom('1.25;', '1.25', cafNone);
+  CheckSnippetFirstAtom('1.5e', '1.5e', cafNone);
+  CheckSnippetFirstAtom('''', '''', cafNone);
 end;
 
 initialization

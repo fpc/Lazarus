@@ -145,6 +145,7 @@ type
     procedure NotifyAboutProgress;
     procedure FetchScannerSource; virtual;
     function InternalAtomIsIdentifier: boolean; inline;
+    procedure InternalReadNextAtom;
   public
     Tree: TCodeTree;
 
@@ -1086,27 +1087,12 @@ end;
 
 {$IFOPT R+}{$DEFINE RangeChecking}{$ENDIF}
 {$R-}
-procedure TCustomCodeTool.ReadNextAtom;
+procedure TCustomCodeTool.InternalReadNextAtom;
 var
   c1, c2: char;
   CommentLvl: integer;
   p: PChar;
 begin
-  if LastAtoms.HasNext then begin
-    //debugln(['TCustomCodeTool.ReadNextAtom HASNEXT ',LastAtoms.NextCount]);
-    LastAtoms.MoveToNext(CurPos);
-    //debugln(['TCustomCodeTool.ReadNextAtom ',GetAtom,' ',CurPos.StartPos,'-',CurPos.EndPos,' ',SrcLen]);
-    exit;
-  end;
-
-  CurPos.StartPos:=CurPos.EndPos;
-  CurPos.Flag:=cafNone;
-  if CurPos.StartPos>SrcLen then begin
-    if (not LastAtoms.Empty) and (LastAtoms.GetPriorAtom.StartPos<CurPos.StartPos)
-    then
-      LastAtoms.Add(CurPos);
-    exit;
-  end;
   // Skip all spaces and comments
   p:=@Src[CurPos.StartPos];
   while true do begin
@@ -1463,9 +1449,29 @@ begin
       until (CurPos.EndPos>SrcLen) or (not IsIdentChar[Src[CurPos.EndPos]]);
     end;
   end;
-  LastAtoms.Add(CurPos);
 end;
 {$IFDEF RangeChecking}{$R+}{$UNDEF RangeChecking}{$ENDIF}
+
+procedure TCustomCodeTool.ReadNextAtom;
+begin
+  if LastAtoms.HasNext then begin
+    //debugln(['TCustomCodeTool.ReadNextAtom HASNEXT ',LastAtoms.NextCount]);
+    LastAtoms.MoveToNext(CurPos);
+    //debugln(['TCustomCodeTool.ReadNextAtom ',GetAtom,' ',CurPos.StartPos,'-',CurPos.EndPos,' ',SrcLen]);
+    exit;
+  end;
+
+  CurPos.StartPos:=CurPos.EndPos;
+  CurPos.Flag:=cafNone;
+  if CurPos.StartPos>SrcLen then begin
+    if (not LastAtoms.Empty) and (LastAtoms.GetPriorAtom.StartPos<CurPos.StartPos)
+    then
+      LastAtoms.Add(CurPos);
+    exit;
+  end;
+  InternalReadNextAtom;
+  LastAtoms.Add(CurPos);
+end;
 
 procedure TCustomCodeTool.ReadPriorAtom;
 var
@@ -1483,6 +1489,10 @@ var
           repeat
             dec(CurPos.StartPos);
           until (CurPos.StartPos<1) or (Src[CurPos.StartPos] in [#0,#10,#13,'''']);
+          if (CurPos.StartPos<1) or (Src[CurPos.StartPos] in [#0,#10,#13]) then begin
+            inc(CurPos.StartPos);
+            break;
+          end;
         end;
       '`':
         begin
@@ -1490,6 +1500,10 @@ var
           repeat
             dec(CurPos.StartPos);
           until (CurPos.StartPos<1) or (Src[CurPos.StartPos] in [#0,'`']);
+          if (CurPos.StartPos<1) or (Src[CurPos.StartPos]=#0) then begin
+            inc(CurPos.StartPos);
+            break;
+          end;
         end;
       '0'..'9','A'..'Z','a'..'z':
         begin
@@ -1516,13 +1530,13 @@ var
   procedure ReadeNumberBackward;
   var
     FoundExponent, FoundFloat: Boolean;
-    LastChar, c: Char;
-    p, AtomStart, StartP: PChar;
-    MaxP: Pointer;
+    c: Char;
+    TargetEndPos: Integer;
+    LastAtom: TAtomPosition;
   begin
+    TargetEndPos:=CurPos.EndPos;
     FoundExponent:=false;
     FoundFloat:=false;
-    LastChar:=#0;
     while (CurPos.StartPos>1) do begin
       c:=Src[CurPos.StartPos-1];
       case c of
@@ -1532,23 +1546,23 @@ var
             and (not FoundFloat)
             and (CurPos.StartPos>3)
             and (Src[CurPos.StartPos-2] in ['e','E'])
-            and (LastChar in ['+','-','0'..'9'])
-            and (Src[CurPos.StartPos-3] in ['0'..'9']) then
+            and (Src[CurPos.StartPos] in ['0'..'9','_'])
+            and (Src[CurPos.StartPos-3] in ['0'..'9','_']) then
         begin
           // exponent
           FoundExponent:=true;
-          dec(CurNode.StartPos,3);
+          dec(CurPos.StartPos,3);
         end else
           break;
       '.':
         if (not FoundFloat)
             and (CurPos.StartPos>2)
-            and (LastChar in ['0'..'9','e','E'])
-            and (Src[CurPos.StartPos-2] in ['0'..'9']) then
+            and (Src[CurPos.StartPos] in ['0'..'9','_','e','E'])
+            and (Src[CurPos.StartPos-2] in ['0'..'9','_']) then
         begin
           // float
           FoundFloat:=true;
-          dec(CurNode.StartPos,2);
+          dec(CurPos.StartPos,2);
         end else
           break;
       '&','$','%':
@@ -1564,23 +1578,26 @@ var
         end;
       '#':
         begin
+          dec(CurPos.StartPos);
           ReadStringConstantBackward;
           break;
         end
       else
         break;
       end;
-      LastChar:=c;
     end;
 
-    StartP:=PChar(Src);
-    p:=StartP+CurPos.StartPos-1;
-    MaxP:=StartP+CurPos.EndPos-1;
-    repeat
-      ReadRawNextPascalAtom(p,AtomStart);
-      if AtomStart<MaxP then
-        CurPos.StartPos:=AtomStart-StartP+1;
-    until (p>MaxP) or (p=AtomStart);
+    LastAtom:=CurPos;
+    while (CurPos.StartPos<=SrcLen) and (CurPos.StartPos<TargetEndPos) do begin
+      CurPos.Flag:=cafNone;
+      InternalReadNextAtom;
+      if CurPos.StartPos<TargetEndPos then
+        LastAtom:=CurPos
+      else
+        break;
+      CurPos.StartPos:=CurPos.EndPos;
+    end;
+    CurPos:=LastAtom;
   end;
 
   procedure ReadBackTilCodeLineEnd;
@@ -1790,7 +1807,7 @@ begin
   case c2 of
     'A'..'Z','a'..'z':
       begin
-        // identifier or keyword or hexnumber
+        // identifier or keyword or hexnumber or hex char constant
         while (CurPos.StartPos>1) do begin
           if (IsIdentChar[Src[CurPos.StartPos-1]]) then
             dec(CurPos.StartPos)
@@ -1802,24 +1819,34 @@ begin
                 // assembler label
                 dec(CurPos.StartPos,2);
             '$':
-              // hex number
-              dec(CurPos.StartPos);
+              begin
+                // hex number or hex char constant (#$0A)
+                dec(CurPos.StartPos);
+                if (CurPos.StartPos>1) and (Src[CurPos.StartPos-1]='#') then begin
+                  dec(CurPos.StartPos);
+                  ReadStringConstantBackward;
+                end;
+              end;
             '&': // &-identifier
               if IsIdentStartChar[Src[CurPos.StartPos]] then
                 dec(CurPos.StartPos);
-            else
-              case UpChars[Src[CurPos.StartPos]] of
-              'E':
-                if CompareSrcIdentifiers(CurPos.StartPos,'END') then
-                  CurPos.Flag:=cafEnd
-                else
-                  CurPos.Flag:=cafWord;
-              else
-                CurPos.Flag:=cafWord;
-              end;
             end;
             break;
           end;
+        end;
+        if (CurPos.StartPos>2) and (Src[CurPos.StartPos] in ['0'..'9'])
+        and (Src[CurPos.StartPos-1] in ['.','+','-']) then begin
+          // incomplete float/exponent ending in 'e'/'E', e.g. '1.5e'
+          ReadeNumberBackward;
+        end else if Src[CurPos.StartPos]='&' then
+          CurPos.Flag:=cafWord
+        else if IsIdentStartChar[Src[CurPos.StartPos]] then begin
+          if (UpChars[Src[CurPos.StartPos]]='E')
+          and ((CurPos.StartPos=1) or (Src[CurPos.StartPos-1]<>'@'))
+          and CompareSrcIdentifiers(CurPos.StartPos,'END') then
+            CurPos.Flag:=cafEnd
+          else
+            CurPos.Flag:=cafWord;
         end;
       end;
     '''','`':
