@@ -3640,7 +3640,18 @@ procedure TLazIntfImage.SetRawImage(const ARawImage: TRawImage; ADataOwner: Bool
 var
   Desc: TRawImageDescription absolute ARawImage.Description;
 begin
-  if FRawImage.IsEqual(ARawImage) then Exit;
+  if FRawImage.IsEqual(ARawImage) then
+  begin
+    // Same content: the current data stays. A copy handed over to be owned
+    // would never be freed otherwise.
+    if ADataOwner then
+    begin
+      if ARawImage.Data <> FRawImage.Data then FreeMem(ARawImage.Data);
+      if ARawImage.Mask <> FRawImage.Mask then FreeMem(ARawImage.Mask);
+      if ARawImage.Palette <> FRawImage.Palette then FreeMem(ARawImage.Palette);
+    end;
+    Exit;
+  end;
 
   BeginUpdate;
   try
