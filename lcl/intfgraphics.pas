@@ -5235,12 +5235,19 @@ end;
 { TLazReaderDIB }
 
 procedure TLazReaderDIB.InitLineBuf;
+var
+  RowSize: Int64;
 begin
   FreeLineBuf;
 
   if Info.BitCount < 8
-  then FReadSize := ((Info.BitCount * Info.Width + 31) shr 5) shl 2
-  else FReadSize := (((Info.BitCount shr 3) * Info.Width + 3) shr 2) shl 2;
+  then RowSize := ((Int64(Info.BitCount) * Int64(Info.Width) + 31) shr 5) shl 2
+  else RowSize := (((Int64(Info.BitCount shr 3) * Int64(Info.Width)) + 3) shr 2) shl 2;
+
+  if (RowSize < 0) or (RowSize > High(Integer) - 3)
+  then raise FPImageException.CreateFmt('Bitmap row size out of range: %d', [RowSize]);
+
+  FReadSize := Integer(RowSize);
 
   // allocate 3 bytes more so we can always use a cardinal to read (in case of bitfields)
   GetMem(FLineBuf, FReadSize+3);
@@ -5418,46 +5425,31 @@ begin
 end;
 
 function TLazReaderDIB.BitfieldsToFPColor(const AColor: Cardinal): TFPcolor;
-var
-  V: Word;
-begin
-  //--- red ---
-  V := ((AColor and Info.PixelMasks.R) shl (32 - Info.MaskShift.R - Info.MaskSize.R)) shr 16;
-  Result.Red := V;
-  repeat
-    V := V shr Info.MaskSize.R;
-    Result.Red := Result.Red or V;
-  until V = 0;
 
-  //--- green ---
-  V := ((AColor and Info.PixelMasks.G) shl (32 - Info.MaskShift.G - Info.MaskSize.G)) shr 16;
-  Result.Green := V;
-  repeat
-    V := V shr Info.MaskSize.G;
-    Result.Green := Result.Green or V;
-  until V = 0;
-
-  //--- blue ---
-  V := ((AColor and Info.PixelMasks.B) shl (32 - Info.MaskShift.B - Info.MaskSize.B)) shr 16;
-  Result.Blue := V;
-  repeat
-    V := V shr Info.MaskSize.B;
-    Result.Blue := Result.Blue or V;
-  until V = 0;
-
-  //--- alpha ---
-  if Info.MaskSize.A = 0
-  then begin
-    Result.Alpha := AlphaOpaque;
-  end
-  else begin
-    V := ((AColor and Info.PixelMasks.A) shl (32 - Info.MaskShift.A - Info.MaskSize.A)) shr 16;
-    Result.Alpha := V;
-    repeat
-      V := V shr Info.MaskSize.A;
-      Result.Alpha := Result.Alpha or V;
-    until V = 0;
+  function ScaleChannel(AMask: LongWord; AShift, ASize: Byte): Word;
+  var
+    V: Word;
+  begin
+    if (AMask = 0) or (ASize = 0) or (AShift + ASize > 32) then
+      Exit(0);
+    V := ((AColor and AMask) shl (32 - AShift - ASize)) shr 16;
+    Result := V;
+    // Skip replication loop for ASize >= 16: all 16 bits are already populated,
+    // and ASize = 32 (mask $FFFFFFFF) wraps `shr 32` to `shr 0` on x86/x86_64.
+    if ASize < 16 then
+      repeat
+        V := V shr ASize;
+        Result := Result or V;
+      until V = 0;
   end;
+
+begin
+  Result.Red   := ScaleChannel(Info.PixelMasks.R, Info.MaskShift.R, Info.MaskSize.R);
+  Result.Green := ScaleChannel(Info.PixelMasks.G, Info.MaskShift.G, Info.MaskSize.G);
+  Result.Blue  := ScaleChannel(Info.PixelMasks.B, Info.MaskShift.B, Info.MaskSize.B);
+  if Info.MaskSize.A = 0
+  then Result.Alpha := AlphaOpaque
+  else Result.Alpha := ScaleChannel(Info.PixelMasks.A, Info.MaskShift.A, Info.MaskSize.A);
 end;
 
 function TLazReaderDIB.RGBToFPColor(const AColor: TColorRGB): TFPcolor;
@@ -5763,14 +5755,14 @@ const
     until AShift + ASize >= 32;
   end;
 
-  procedure ReadPalette(APaletteIsOS2: Boolean);
+  procedure ReadPalette(APaletteIsOS2: Boolean; APaletteCount: LongWord);
   var
     ColorSize: Byte;
     C: TColorRGBA;
-    n, len, maxlen: Integer;
+    n, readLimit, readDone, maxlen: Integer;
   begin
     SetLength(FPalette, 0);
-    if Info.PaletteCount = 0 then Exit;
+    if APaletteCount = 0 then Exit;
 
     if APaletteIsOS2
     then ColorSize := 3
@@ -5780,37 +5772,49 @@ const
     then begin
       // Bitmaps can have a color table stored in the palette entries,
       // skip them, since we don't use it
-      TheStream.Seek(Info.PaletteCount * ColorSize, soCurrent);
+      TheStream.Seek(Int64(APaletteCount) * ColorSize, soCurrent);
       Exit;
     end;
 
     maxlen := 1 shl Info.BitCount;
-    if Info.PaletteCount <= maxlen
-    then len := maxlen
-    else len := Info.PaletteCount; // more colors ???
+    SetLength(FPalette, maxlen);
 
-    SetLength(FPalette, len);
+    if APaletteCount <= LongWord(maxlen)
+    then readLimit := Integer(APaletteCount)
+    else readLimit := maxlen;
 
-    for n := 0 to Info.PaletteCount - 1 do
+    C := Default(TColorRGBA);
+    readDone := 0;
+    for n := 0 to readLimit - 1 do
     begin
-      TheStream.Read(C, ColorSize);
+      if TheStream.Read(C, ColorSize) <> ColorSize then Break;
       C.A := $FF; //palette has no alpha
       FPalette[n] := RGBToFPColor(C);
+      Inc(readDone);
     end;
 
     // fill remaining with black color, so we don't have to check for out of index values
-    for n := Info.PaletteCount to maxlen - 1 do
+    for n := readDone to maxlen - 1 do
       FPalette[n] := colBlack;
+
+    if (readDone = maxlen) and (APaletteCount > LongWord(maxlen)) then
+      TheStream.Seek((Int64(APaletteCount) - maxlen) * ColorSize, soCurrent);
   end;
 
 var
   BIH: TBitmapInfoHeader;
   BCH: TBitmapCoreHeader;
   H: Integer;
+  PalCount: LongWord;
   StreamStart: Int64;
 begin
+  BIH := Default(TBitmapInfoHeader);
+  BCH := Default(TBitmapCoreHeader);
+  FillChar(FDibInfo.PixelMasks, SizeOf(FDibInfo.PixelMasks), 0);
+  PalCount := 0;
   StreamStart := theStream.Position;
-  TheStream.Read(BIH.biSize,SizeOf(BIH.biSize));
+  if TheStream.Read(BIH.biSize, SizeOf(BIH.biSize)) <> SizeOf(BIH.biSize)
+  then raise FPImageException.Create('Truncated bitmap header size');
   {$IFDEF FPC_BIG_ENDIAN}
   BIH.biSize := LEtoN(BIH.biSize);
   {$ENDIF}
@@ -5818,7 +5822,8 @@ begin
   if BIH.biSize = 12
   then begin
     // OS2 V1 header
-    TheStream.Read(BCH.bcWidth, BIH.biSize - SizeOf(BIH.biSize));
+    if TheStream.Read(BCH.bcWidth, BIH.biSize - SizeOf(BIH.biSize)) <> LongInt(BIH.biSize - SizeOf(BIH.biSize))
+    then raise FPImageException.Create('Truncated OS2 bitmap header');
 
     FDibInfo.Width := LEtoN(BCH.bcWidth);
     FDibInfo.Height := LEtoN(BCH.bcHeight);
@@ -5827,15 +5832,21 @@ begin
     FDibInfo.UpsideDown := True;
 
     if FDibInfo.BitCount > 8
-    then FDibInfo.PaletteCount := 0
-    else FDibInfo.PaletteCount := 1 shl FDibInfo.BitCount;
+    then PalCount := 0
+    else PalCount := 1 shl FDibInfo.BitCount;
+    FDibInfo.PaletteCount := Word(PalCount);
   end
   else begin
     // Windows Vx header or OSX V2, all start with BitmapInfoHeader
-    TheStream.Read(BIH.biWidth, SizeOf(BIH) - SizeOf(BIH.biSize));
+    if (BIH.biSize < SizeOf(BIH)) or (Int64(BIH.biSize) > TheStream.Size - StreamStart)
+    then raise FPImageException.CreateFmt('Invalid bitmap header size: %d', [BIH.biSize]);
+    if TheStream.Read(BIH.biWidth, SizeOf(BIH) - SizeOf(BIH.biSize)) <> SizeOf(BIH) - SizeOf(BIH.biSize)
+    then raise FPImageException.Create('Truncated bitmap info header');
 
     FDibInfo.Width := LEtoN(BIH.biWidth);
     H := LEtoN(BIH.biHeight);
+    if H = Low(LongInt)
+    then raise FPImageException.Create('Invalid bitmap height');
     // by default bitmaps are stored upside down
     if H >= 0
     then begin
@@ -5868,10 +5879,13 @@ begin
     if not (FDibInfo.Encoding in [lrdeRGB, lrdeRLE, lrdeBitfield])
     then raise FPImageException.CreateFmt(SUnsupportedCompression, [SEncoding[FDibInfo.Encoding]]);
 
-    FDibInfo.PaletteCount := LEtoN(BIH.biClrUsed);
-    if  (FDibInfo.PaletteCount = 0)
+    PalCount := LEtoN(BIH.biClrUsed);
+    if  (PalCount = 0)
     and (FDibInfo.BitCount <= 8)
-    then FDibInfo.PaletteCount := 1 shl FDibInfo.BitCount;
+    then PalCount := 1 shl FDibInfo.BitCount;
+    if PalCount > High(Word)
+    then FDibInfo.PaletteCount := High(Word)
+    else FDibInfo.PaletteCount := Word(PalCount);
   end;
 
   if not ValidCompression
@@ -5880,7 +5894,8 @@ begin
   if BIH.biSize >= 108
   then begin
     // at least a V4 header -> has alpha mask, which is always valid (read other masks too)
-    TheStream.Read(FDibInfo.PixelMasks, 4 * SizeOf(FDibInfo.PixelMasks.R));
+    if TheStream.Read(FDibInfo.PixelMasks, 4 * SizeOf(FDibInfo.PixelMasks.R)) <> 4 * SizeOf(FDibInfo.PixelMasks.R)
+    then raise FPImageException.Create('Truncated bitmap V4/V5 pixel masks');
     GetMaskShiftSize(FDibInfo.PixelMasks.A, FDibInfo.MaskShift.A, FDibInfo.MaskSize.A);
   end
   else begin
@@ -5907,7 +5922,8 @@ begin
     if BIH.biSize < 108
     then begin
       // not read yet
-      TheStream.Read(FDibInfo.PixelMasks, 3 * SizeOf(FDibInfo.PixelMasks.R));
+      if TheStream.Read(FDibInfo.PixelMasks, 3 * SizeOf(FDibInfo.PixelMasks.R)) <> 3 * SizeOf(FDibInfo.PixelMasks.R)
+      then raise FPImageException.Create('Truncated bitmap pixel masks');
       // check if added mask is valid
       if (Info.PixelMasks.R or Info.PixelMasks.G or Info.PixelMasks.B) and Info.PixelMasks.A <> 0
       then begin
@@ -5925,7 +5941,7 @@ begin
   end
   else begin
     TheStream.Seek(StreamStart + BIH.biSize, soBeginning);
-    ReadPalette(BIH.biSize = 12);
+    ReadPalette(BIH.biSize = 12, PalCount);
   end;
 
   if Info.MaskSize.A <> 0 {Info.BitCount = 32}
