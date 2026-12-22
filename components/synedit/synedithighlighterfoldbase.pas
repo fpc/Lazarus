@@ -964,11 +964,18 @@ begin
   debugln(['TLazSynEditNestedFoldsList.SetLine ', AValue, ' from previous ', FLine]);
   {$EndIf}
 
-  // might be able to re-use old data
-  FPreviousCount := FCount;
-  FPreviousEvaluationIndex := FEvaluationIndex;
-  FPreviousNestInfo := FNestInfo;
-  FPreviousLine := FLine;
+  if (AValue < FLine)
+  then begin
+    // folds may overlap - can't use cache when going backwards
+    ClearPreviousCache;
+  end
+  else begin
+    // might be able to re-use old data
+    FPreviousCount := FCount;
+    FPreviousEvaluationIndex := FEvaluationIndex;
+    FPreviousNestInfo := FNestInfo;
+    FPreviousLine := FLine;
+  end;
   FNestInfo := nil;
   FOnLineNestInfo := nil;
 
