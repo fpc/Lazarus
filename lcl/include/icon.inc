@@ -672,9 +672,10 @@ var
   Position: UInt64;
 begin
   Position := Stream.Position;
-  Stream.Read(Signature, SizeOf(Signature));
+  FillChar(Signature, SizeOf(Signature), 0);
+  Result := (Stream.Read(Signature, SizeOf(Signature)) = SizeOf(Signature)) and
+            (Cardinal(Signature) = GetStreamSignature);
   Stream.Position := Position;
-  Result := (Cardinal(Signature) = GetStreamSignature);
 end;
 
 function TCustomIcon.LazarusResourceTypeValid(const ResourceType: string): boolean;
@@ -811,14 +812,16 @@ begin
   // Delphi doesn't, while we do.
 
   Position := Stream.Position;
-  Stream.Read(Signature, SizeOf(Signature));
-  Stream.Position := Position;
-  if Cardinal(Signature) = GetStreamSignature
+  FillChar(Signature, SizeOf(Signature), 0);
+  if (Stream.Read(Signature, SizeOf(Signature)) = SizeOf(Signature)) and
+     (Cardinal(Signature) = GetStreamSignature)
   then begin
     // Assume Icon - stream without explicit size
+    Stream.Position := Position;
     LoadFromStream(Stream);
   end
   else begin
+    Stream.Position := Position;
     // use inherited to read, so "old" streams are converted
     inherited;
   end;
@@ -828,6 +831,7 @@ procedure TCustomIcon.ReadStream(AStream: TMemoryStream; ASize: Longint);
 var
   Header: TIconHeader;
   StreamStart: Int64;
+  AvailSize, DirSize: Int64;
   IconDir: array of TIconDirEntry;
   n: Integer;
   IconImage: TIconImage;
@@ -840,7 +844,11 @@ var
   RawImg: TRawImage;
 begin
   StreamStart := AStream.Position;
-  AStream.Read(Header, SizeOf(Header));
+  AvailSize := AStream.Size - StreamStart;
+  if (ASize < 0) or (Int64(ASize) > AvailSize) then
+    raise EInvalidGraphic.Create('Invalid icon stream size');
+  if (ASize < SizeOf(Header)) or (AStream.Read(Header, SizeOf(Header)) <> SizeOf(Header)) then
+    raise EInvalidGraphic.Create('Truncated icon header');
 
   {$ifdef FPC_BIG_ENDIAN}
   // adjust header
@@ -858,8 +866,12 @@ begin
     Exit;
   end;
 
+  DirSize := Int64(Header.idCount) * SizeOf(TIconDirEntry);
+  if DirSize > Int64(ASize) - SizeOf(Header) then
+    raise EInvalidGraphic.Create('Truncated icon directory');
   SetLength(IconDir, Header.idCount);
-  AStream.Read(IconDir[0], Header.idCount * SizeOf(IconDir[0]));
+  if AStream.Read(IconDir[0], DirSize) <> DirSize then
+    raise EInvalidGraphic.Create('Truncated icon directory');
   
   PNGReader := nil;
   DIBReader := nil;
@@ -875,6 +887,9 @@ begin
       IconDir[n].dwImageOffset := LEtoN(IconDir[n].dwImageOffset);
       {$endif}
       
+      if (Int64(IconDir[n].dwImageOffset) < SizeOf(Header) + DirSize) or
+         (Int64(IconDir[n].dwImageOffset) >= Int64(ASize)) then
+        raise EInvalidGraphic.Create('Invalid icon image offset');
       AStream.Seek(StreamStart + IconDir[n].dwImageOffset, soBeginning);
       
       ImgReader := nil;
@@ -884,8 +899,13 @@ begin
       
       // don't use PNGReader.CheckContents(AStream) since it uses internally
       // an exception for checking, which is not "nice" when debugging.
-      AStream.Read(PNGSig, SizeOf(PNGSig));
-      AStream.Seek(StreamStart + IconDir[n].dwImageOffset, soBeginning);
+      FillChar(PNGSig, SizeOf(PNGSig), 0);
+      if Int64(ASize) - IconDir[n].dwImageOffset >= SizeOf(PNGSig) then
+      begin
+        if AStream.Read(PNGSig, SizeOf(PNGSig)) <> SizeOf(PNGSig) then
+          FillChar(PNGSig, SizeOf(PNGSig), 0);
+        AStream.Seek(StreamStart + IconDir[n].dwImageOffset, soBeginning);
+      end;
 
       if QWord(PNGComn.Signature) = QWord(PNGSig)
       then begin
