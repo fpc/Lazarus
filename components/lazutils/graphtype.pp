@@ -458,16 +458,23 @@ end;
  ------------------------------------------------------------------------------}
  
 function GetBitsPerLine(AWidth: Cardinal; ABitsPerPixel: Byte; ALineEnd: TRawImageLineEnd): PtrUInt;
+var
+  Bits: QWord;
 begin
-  Result := AWidth * ABitsPerPixel;
+  Bits := QWord(AWidth) * ABitsPerPixel;
   case ALineEnd of
     rileTight: ;
-    rileByteBoundary:   Result := (Result +  7) and not PtrUInt(7);
-    rileWordBoundary:   Result := (Result + 15) and not PtrUInt(15);
-    rileDWordBoundary:  Result := (Result + 31) and not PtrUInt(31);
-    rileQWordBoundary:  Result := (Result + 63) and not PtrUInt(63);
-    rileDQWordBoundary: Result := (Result +127) and not PtrUInt(127);
+    rileByteBoundary:   Bits := (Bits +  7) and not QWord(7);
+    rileWordBoundary:   Bits := (Bits + 15) and not QWord(15);
+    rileDWordBoundary:  Bits := (Bits + 31) and not QWord(31);
+    rileQWordBoundary:  Bits := (Bits + 63) and not QWord(63);
+    rileDQWordBoundary: Bits := (Bits +127) and not QWord(127);
   end;
+  {$IF SizeOf(PtrUInt) < SizeOf(QWord)}
+  if Bits > High(PtrUInt) then
+    raise EOutOfMemory.Create('Raw image line size overflow');
+  {$ENDIF}
+  Result := PtrUInt(Bits);
 end;
 
 {------------------------------------------------------------------------------
@@ -1414,11 +1421,15 @@ begin
   // calculate size
   with Description do
     Size := GetBitsPerLine(Width, BitsPerPixel, LineEnd);
+  if Size > High(QWord) div Description.Height then
+    raise EOutOfMemory.Create('Raw image size overflow');
   Size := (Size * Description.Height) shr 3;
-  
-  if Size < High(DataSize)
-  then DataSize := Size
-  else DataSize := High(DataSize);
+
+  {$IF SizeOf(PtrUInt) < SizeOf(QWord)}
+  if Size > High(DataSize) then
+    raise EOutOfMemory.Create('Raw image size overflow');
+  {$ENDIF}
+  DataSize := PtrUInt(Size);
 
   ReAllocMem(Data, DataSize);
 
@@ -1431,11 +1442,15 @@ begin
   // calculate mask size
   with Description do
     Size := GetBitsPerLine(Width, MaskBitsPerPixel, MaskLineEnd);
+  if Size > High(QWord) div Description.Height then
+    raise EOutOfMemory.Create('Raw image mask size overflow');
   Size := (Size * Description.Height) shr 3;
 
-  if Size < High(MaskSize)
-  then MaskSize := Size
-  else MaskSize := High(MaskSize);
+  {$IF SizeOf(PtrUInt) < SizeOf(QWord)}
+  if Size > High(MaskSize) then
+    raise EOutOfMemory.Create('Raw image mask size overflow');
+  {$ENDIF}
+  MaskSize := PtrUInt(Size);
 
   ReAllocMem(Mask, MaskSize);
 
