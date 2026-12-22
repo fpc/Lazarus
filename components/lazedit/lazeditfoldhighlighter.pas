@@ -582,11 +582,19 @@ begin
   debugln(['TLazEditNestedFoldsList.SetLine ', AValue, ' from previous ', FLine]);
   {$EndIf}
 
-  // might be able to re-use old data
-  FPreviousCount := FCount;
-  FPreviousEvaluationIndex := FEvaluationIndex;
-  FPreviousNestInfo := FNestInfo;
-  FPreviousLine := FLine;
+  if (FoldGroup = 0) and (HighLighter.FoldGroupCount > 1) and
+     (AValue < FLine)
+  then begin
+    // folds may overlap - can't use cache when going backwards
+    ClearPreviousCache;
+  end
+  else begin
+    // might be able to re-use old data
+    FPreviousCount := FCount;
+    FPreviousEvaluationIndex := FEvaluationIndex;
+    FPreviousNestInfo := FNestInfo;
+    FPreviousLine := FLine;
+  end;
   FNestInfo := nil;
   FOnLineNestInfo := nil;
 
@@ -1003,12 +1011,10 @@ begin
   if (FEvaluationIndex = FCount) then begin
     FPreviousMergeLine := -1;
     i := FPreviousCount; // + 1 - 1
-    if (i > 0) and (FPreviousEvaluationIndex < i) then begin
-      if i >= Length(FPreviousNestInfo) then
-        exit;
-      if (i > FPreviousEvaluationIndex) and
-         (FPreviousNestInfo[i].LineIdx = FPreviousNestInfo[i-1].LineIdx)
-      then
+    if (i > 0) and (i < Length(FPreviousNestInfo)) and
+       (FPreviousEvaluationIndex < i)
+    then begin
+      if (FPreviousNestInfo[i].LineIdx = FPreviousNestInfo[i-1].LineIdx) then
         dec(i);
       while (i >= 0) and (i >= FPreviousEvaluationIndex) do
         if FPreviousNestInfo[i].LineIdx >= Line then
