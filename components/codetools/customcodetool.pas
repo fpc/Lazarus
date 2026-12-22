@@ -1464,7 +1464,7 @@ begin
   CurPos.StartPos:=CurPos.EndPos;
   CurPos.Flag:=cafNone;
   if CurPos.StartPos>SrcLen then begin
-    if (not LastAtoms.Empty) and (LastAtoms.GetPriorAtom.StartPos<CurPos.StartPos)
+    if (not LastAtoms.Empty) and (LastAtoms.GetAtomAt(0).StartPos<CurPos.StartPos)
     then
       LastAtoms.Add(CurPos);
     exit;
