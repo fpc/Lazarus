@@ -740,7 +740,7 @@ begin
   // Release the pointer grab taken when the popup was shown
   // (Gtk3WaylandShowPopupForm): otherwise GDK keeps sending pointer events to
   // the already hidden window. (#42799)
-  if Gtk3WidgetSet.IsWayland and not ShouldBeVisible and
+  if Gtk3WidgetSet.IsWayland and not ShouldBeVisible and (AWindow <> nil) and
      (AWindow^.get_window_type = GTK_WINDOW_POPUP) and
      Gtk3IsGdkWindow(AWindow^.window) then
     Gtk3WaylandReleasePopupGrab(AWindow);
