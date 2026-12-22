@@ -54,6 +54,7 @@ type
   TTestPascalParser = class(TCustomTestPascalParser)
   published
     procedure TestAtomRing;
+    procedure TestTruncatedSectionAtEOFNoLF;
     procedure TestIF_DIV;
 
     procedure TestRecord_ClassOperators;
@@ -467,6 +468,52 @@ begin
       CheckIndexOf('10-Undo',R);
     end;
 
+    // 11. Empty state, pre-Clear stale-slot isolation, wrap-around & extreme bounds
+    R.Clear;
+    AssertTrue('11-Cleared ring is Empty',R.Empty);
+    CheckAtom('11-Empty GetAtomAt(0)',CleanAtomPosition,R.GetAtomAt(0));
+    CheckAtom('11-Empty GetAtomAt(-1)',CleanAtomPosition,R.GetAtomAt(-1));
+    CheckAtom('11-Empty GetAtomAt(1)',CleanAtomPosition,R.GetAtomAt(1));
+    CheckAtom('11-Empty GetAtomAt(Low(Integer))',CleanAtomPosition,R.GetAtomAt(Low(Integer)));
+    CheckAtom('11-Empty GetAtomAt(High(Integer))',CleanAtomPosition,R.GetAtomAt(High(Integer)));
+    R.ConsistencyCheck;
+
+    // Populate all 4 slots, Clear, then add 1 atom: GetAtomAt(-1) must not read stale slots
+    R.SrcLen:=200;
+    for i:=0 to 3 do
+      R.Add(AtomPosition(10+i*4,12+i*4,cafWord));
+    AssertFalse('12-Populated ring is not Empty',R.Empty);
+    R.Clear;
+    AssertTrue('12-Cleared ring is Empty',R.Empty);
+    P1:=AtomPosition(50,54,cafWord);
+    R.Add(P1);
+    AssertFalse('12-Single-item ring is not Empty',R.Empty);
+    CheckAtom('12-Single-item GetAtomAt(0)',P1,R.GetAtomAt(0));
+    CheckAtom('12-Single-item GetAtomAt(-1) clean',CleanAtomPosition,R.GetAtomAt(-1));
+    CheckAtom('12-Single-item GetAtomAt(1) clean',CleanAtomPosition,R.GetAtomAt(1));
+    R.ConsistencyCheck;
+
+    // Full wrap-around (Size = 4, 6 items -> retains items 3..6): GetAtomAt(-4) must not wrap onto FCur
+    R.Clear;
+    for i:=1 to 6 do
+      R.Add(AtomPosition(i*10,i*10+3,cafWord));
+    CheckAtom('13-Wrapped GetAtomAt(0)',AtomPosition(60,63,cafWord),R.GetAtomAt(0));
+    CheckAtom('13-Wrapped GetAtomAt(-3)',AtomPosition(30,33,cafWord),R.GetAtomAt(-3));
+    CheckAtom('13-Wrapped GetAtomAt(-4) out of bounds',CleanAtomPosition,R.GetAtomAt(-4));
+    CheckAtom('13-Wrapped GetAtomAt(1) out of bounds',CleanAtomPosition,R.GetAtomAt(1));
+    R.ConsistencyCheck;
+
+    // AddReverse wrap-around bounds
+    R.Clear;
+    for i:=6 downto 1 do
+      R.AddReverse(AtomPosition(i*10,i*10+3,cafWord));
+    AssertFalse('14-AddReverse non-empty',R.Empty);
+    CheckAtom('14-AddReverse GetAtomAt(0)',AtomPosition(10,13,cafWord),R.GetAtomAt(0));
+    CheckAtom('14-AddReverse GetAtomAt(-1) out of bounds',CleanAtomPosition,R.GetAtomAt(-1));
+    CheckAtom('14-AddReverse GetAtomAt(3)',AtomPosition(40,43,cafWord),R.GetAtomAt(3));
+    CheckAtom('14-AddReverse GetAtomAt(4) out of bounds',CleanAtomPosition,R.GetAtomAt(4));
+    R.ConsistencyCheck;
+
     FreeAndNil(R);
   finally
     if R<>nil then begin
@@ -474,6 +521,63 @@ begin
       R.Free;
     end;
   end;
+end;
+
+procedure TTestPascalParser.TestTruncatedSectionAtEOFNoLF;
+
+  procedure CheckEOFTokenHistory(const Title, SrcText: string);
+  var
+    Tool: TCodeTool;
+  begin
+    Code.Source:=SrcText;
+    DoParseModule(Code,Tool);
+
+    // Pre-populate ring slots with atoms so stale slots exist after MoveCursorToCleanPos
+    Tool.MoveCursorToCleanPos(1);
+    repeat
+      Tool.ReadNextAtom;
+    until Tool.CurPos.StartPos>Tool.SrcLen;
+
+    // Reset cursor and read 1 atom: LastAtomIs(1, ...) must not see stale pre-Clear slots
+    Tool.MoveCursorToCleanPos(1);
+    Tool.ReadNextAtom;
+    AssertEquals(Title+' first atom','unit',Tool.GetAtom);
+    AssertFalse(Title+' LastAtomIs(1) after 1 atom',Tool.LastAtomIs(1,'.'));
+    AssertFalse(Title+' LastUpAtomIs(1) after 1 atom',Tool.LastUpAtomIs(1,'END'));
+
+    // Advance to '.' and read past EOF twice: must push at most one EOF sentinel
+    repeat
+      Tool.ReadNextAtom;
+    until Tool.GetAtom='.';
+    Tool.ReadNextAtom;
+    Tool.LastAtoms.ConsistencyCheck;
+    Tool.ReadNextAtom;
+    Tool.LastAtoms.ConsistencyCheck;
+    AssertTrue(Title+' LastAtomIs(1, dot) at EOF',Tool.LastAtomIs(1,'.'));
+    Tool.UndoReadNextAtom;
+    AssertEquals(Title+' UndoReadNextAtom restores dot','.',Tool.GetAtom);
+  end;
+
+  procedure CheckTruncatedSection(const SectionKeyword: string);
+  begin
+    // Source intentionally has NO trailing newline after the section keyword:
+    // previously ReadNextAtom skipped pushing the EOF sentinel because LastAtoms.Empty
+    // was inverted, causing UndoReadNextAtom to step back to 'interface' and loop forever.
+    Code.Source:='unit test1;'+LineEnding
+      +'interface'+LineEnding
+      +SectionKeyword;
+    CheckParseError(CodeXYPosition(length(SectionKeyword),3,Code),
+      'End of source not found.');
+  end;
+
+begin
+  CheckEOFTokenHistory('NoTrailingLF','unit u; interface implementation end.');
+  CheckEOFTokenHistory('WithTrailingLF','unit u; interface implementation end.'#10);
+
+  CheckTruncatedSection('const');
+  CheckTruncatedSection('type');
+  CheckTruncatedSection('var');
+  CheckTruncatedSection('resourcestring');
 end;
 
 procedure TTestPascalParser.TestIF_DIV;

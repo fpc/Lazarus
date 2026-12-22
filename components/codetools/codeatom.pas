@@ -226,7 +226,7 @@ end;
 
 function TAtomRing.Empty: boolean;
 begin
-  Result:=FCur>=0;
+  Result:=FCur<0;
 end;
 
 constructor TAtomRing.Create;
@@ -385,8 +385,8 @@ begin
         exit;
       end;
     end else begin
-      i:=((FCur+FSize-FFirst) and FMask)+1;
-      if -RelativePos<=i then begin
+      i:=(FCur+FSize-FFirst) and FMask;
+      if RelativePos>=-i then begin
         Result:=FItems[RelativeToIndex(RelativePos)];
         exit;
       end;
