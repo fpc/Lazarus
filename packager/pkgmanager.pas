@@ -5548,27 +5548,23 @@ end;
 function TPkgManager.DoNewPackageComponent: TModalResult;
 var
   APackage: TEditablePackage;
-  SaveFlags: TPkgSaveFlags;
   CurEditor: TPackageEditorForm;
 begin
   Result:=ShowNewPkgComponentDialog(APackage);
   if Result<>mrOk then exit;
-  SaveFlags:=[];
   if APackage=nil then begin
-    // create new package
     // create a new package with standard dependencies
     APackage:=PackageGraph.CreateNewPackage(constNewPackageName) as TEditablePackage;
     PackageGraph.AddDependencyToPackage(APackage,
                   PackageGraph.IDEIntfPackage.CreateDependencyWithOwner(APackage));
     APackage.Modified:=false;
-    Include(SaveFlags,psfSaveAs);
   end;
-  // open a package editor
   CurEditor:=PackageEditors.OpenEditor(APackage,true);
-  // save
-  Result:=DoSavePackage(APackage,SaveFlags);
-  if Result<>mrOk then exit;
-  Result:=CurEditor.ShowNewCompDialog;  // show new component dialog
+  if APackage.IsVirtual then begin
+    Result:=DoSavePackage(APackage,[psfSaveAs]);
+    if Result<>mrOk then exit;
+  end;
+  Result:=CurEditor.ShowNewCompDialog;
 end;
 
 function TPkgManager.SavePackageFiles(APackage: TLazPackage): TModalResult;
