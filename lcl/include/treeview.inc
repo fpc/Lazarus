@@ -2008,7 +2008,12 @@ var
 begin
   if Owner<>nil then Owner.ClearCache;
   Stream.ReadBuffer(Size, SizeOf(Size));
+  if (Size < SizeOf(TDelphiNodeInfo) - 255) or (Size > SizeOf(TDelphiNodeInfo)) then
+    raise EReadError.CreateFmt('Invalid Delphi tree node size: %d', [Size]);
+  FillChar(Info^, SizeOf(TDelphiNodeInfo), 0);
   Stream.ReadBuffer(Info^, Size);
+  if Length(Info^.Text) > Size - (SizeOf(TDelphiNodeInfo) - 255) then
+    raise EReadError.CreateFmt('Invalid Delphi tree node text length: %d', [Length(Info^.Text)]);
   Text := Info^.Text;
   ImageIndex := Info^.ImageIndex;
   SelectedIndex := Info^.SelectedIndex;
