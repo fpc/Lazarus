@@ -319,14 +319,31 @@ end;
 procedure TCustomImageListResolution.AllocData(ACount: Integer);
 var
   n: Integer;
+  MaxElems: QWord;
 begin
   if FAllocCount >= ACount
   then Exit;
+  if (ACount < 0) or (FWidth <= 0) or (FHeight <= 0)
+  then raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
 
   // calculate number of blocks, add an extra block for the remainder.
-  n := ACount mod FImageList.FAllocBy;
-  if n <> 0
-  then Inc(ACount, FImageList.FAllocBy - n);
+  if FImageList.FAllocBy > 0 then
+  begin
+    n := ACount mod FImageList.FAllocBy;
+    if n <> 0 then
+    begin
+      if ACount > High(Integer) - (FImageList.FAllocBy - n)
+      then raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
+      Inc(ACount, FImageList.FAllocBy - n);
+    end;
+  end;
+
+  // Guard against 32-bit overflow in both ACount*FWidth*FHeight and SetLength's
+  // internal elesize * dims[0] + sizeof(tdynarray) calculation on i386.
+  MaxElems := QWord(High(Integer) - 64) div QWord(SizeOf(TRGBAQuad));
+  if (QWord(ACount) > MaxElems div QWord(FWidth)) or
+     (QWord(ACount) * QWord(FWidth) > MaxElems div QWord(FHeight))
+  then raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
 
   SetLength(FData, ACount * FWidth * FHeight);
 
@@ -755,7 +772,9 @@ var
         else
           raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
         AStream.Position := AStream.Position - 2;
-      end;
+      end
+      else
+        raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
       bmp.LoadFromStream(AStream, Size);
       Add(bmp, nil);
       bmp.Free;
@@ -764,16 +783,38 @@ var
   end;
 
   procedure DoReadLaz3Header(BStream: TStream);
+  var
+    NewCount, NewWidth, NewHeight: Cardinal;
   begin
-    FCount := ReadLRSCardinal(BStream);
-    FWidth := ReadLRSCardinal(BStream);
-    FHeight := ReadLRSCardinal(BStream);
-    AllocData(FCount);
+    NewCount := ReadLRSCardinal(BStream);
+    NewWidth := ReadLRSCardinal(BStream);
+    NewHeight := ReadLRSCardinal(BStream);
+    if (NewCount > Cardinal(High(Integer))) or
+       (NewWidth > Cardinal(High(Integer))) or
+       (NewHeight > Cardinal(High(Integer)))
+    then raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
+    FCount := 0;
+    FWidth := Integer(NewWidth);
+    FHeight := Integer(NewHeight);
+    if NewCount > 0 then
+    begin
+      AllocData(Integer(NewCount));
+      FCount := Integer(NewCount);
+    end;
   end;
 
   procedure DoReadLaz3Data(BStream: TStream);
+  var
+    TotalBytes: QWord;
   begin
-    BStream.ReadBuffer(FData[0], FWidth * FHeight * FCount *  SizeOf(FData[0])) ;
+    if (FCount <= 0) or (FWidth <= 0) or (FHeight <= 0) then
+      raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
+    TotalBytes := QWord(FWidth) * QWord(FHeight);
+    if (TotalBytes > QWord(High(LongInt)) div QWord(SizeOf(FData[0]))) or
+       (TotalBytes * QWord(SizeOf(FData[0])) > QWord(High(LongInt)) div QWord(FCount))
+    then raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
+    TotalBytes := TotalBytes * QWord(FCount) * QWord(SizeOf(FData[0]));
+    BStream.ReadBuffer(FData[0], LongInt(TotalBytes));
   end;
 
   procedure DoReadLaz3;
@@ -796,6 +837,8 @@ var
     if FCount=0 then
       Exit;
     CompressedSize := ReadLRSInt64(AStream);
+    if (CompressedSize <= 0) or (CompressedSize > AStream.Size - AStream.Position)
+    then raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
 
     try
       I := TMemoryStream.Create;
@@ -805,8 +848,8 @@ var
       DoReadLaz3Data(D);
       UpdateReference;
     finally
-      I.Free;
       D.Free;
+      I.Free;
     end;
   end;
 
@@ -821,6 +864,9 @@ var
     Res: Boolean;
     ImgData: TRGBAQuadArray;
   begin
+    if (Width <= 0) or (Height <= 0)
+    then raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
+
     IntfImage.GetRawImage(RawImage);
     SubRawImage.Init;
 
