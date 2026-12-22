@@ -4769,7 +4769,7 @@ begin
     if Result <> 0 then
     begin
       ReleaseCapture;
-      if IsValidHandle(Result) then
+      if IsValidHandle(Result) and Assigned(TGtk3Widget(Result).LCLObject) then
       begin
         FillChar(Message{%H-}, SizeOf(Message), 0);
         Message.msg := LM_CAPTURECHANGED;
