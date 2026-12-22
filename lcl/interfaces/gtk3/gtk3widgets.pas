@@ -1398,6 +1398,9 @@ procedure Gtk3WaylandReleasePopupGrab(AWindow: PGtkWindow);
 // Show the popup later, when LCL has set the final position of the form. (#42799)
 procedure Gtk3WaylandScheduleShowPopupForm(AWindow: PGtkWindow);
 
+// Helper `(F.PopupMode <> pmNone) or (F.FormStyle in fsAllStayOnTop)`
+function IsPopupForm(F: TCustomForm): Boolean;
+
 implementation
 
 uses {$IFDEF GTK3DEBUGKEYPRESS}TypInfo,{$ENDIF}gtk3int, gtk3caret, imglist,
@@ -1512,6 +1515,13 @@ var
   Gtk3LastPressForm: TCustomForm = nil;
   Gtk3LastPressTick: QWord = 0;
 
+function IsPopupForm(F: TCustomForm): Boolean;
+begin
+  Result:=
+    (F.PopupMode <> pmNone) or
+    (F.FormStyle in fsAllStayOnTop);
+end;
+
 // A borderless popup form (calendar of TDateEdit/TTimeEdit/TDateTimePicker) is
 // visible. It is shown without activation on Wayland: the activation goes to
 // the active window, so presenting the form under the popup would close it.
@@ -1531,8 +1541,7 @@ begin
       Continue;
     W := PGtkWindow(TGtk3Widget(F.Handle).Widget);
     if Gtk3IsGtkWindow(W) and PGtkWidget(W)^.get_visible and
-       (F.BorderStyle = bsNone) and
-       (F.PopupMode in [pmAuto, pmExplicit]) and
+       (F.BorderStyle = bsNone) and IsPopupForm(F) and
        not (fsModal in F.FormState) then
       Exit(True);
   end;
@@ -1555,8 +1564,7 @@ begin
   begin
     F := Screen.CustomForms[i];
     if not F.HandleAllocated or not F.Visible or
-       not (F.BorderStyle = bsNone) or
-       not (F.PopupMode in [pmAuto, pmExplicit]) or
+      (F.BorderStyle <> bsNone) or not IsPopupForm(F) or
       (fsModal in F.FormState) then
         Continue;
     W := PGtkWindow(TGtk3Widget(F.Handle).Widget);
@@ -1571,8 +1579,7 @@ end;
 function Gtk3IsVisiblePopupForm(AForm: TCustomForm): Boolean;
 begin
   Result := Assigned(AForm) and
-    (AForm.BorderStyle = bsNone) and
-    (AForm.PopupMode in [pmAuto, pmExplicit]) and
+    (AForm.BorderStyle = bsNone) and IsPopupForm(AForm) and
     not (fsModal in AForm.FormState) and AForm.Visible and
     AForm.HandleAllocated and (TGtk3Widget(AForm.Handle) is TGtk3Window) and
     Gtk3IsGtkWindow(TGtk3Widget(AForm.Handle).Widget) and
@@ -1612,8 +1619,7 @@ begin
   // LCL picker popups are closed by the application deactivate handler, which
   // does not fire while another window of the app is active. Hide first: the
   // owner tracks Visible state (TTimeEdit.FDroppedDown); Close only releases.
-  if AForm.Visible and (AForm.PopupMode in [pmAuto, pmExplicit]) and
-    not (fsModal in AForm.FormState) then
+  if AForm.Visible and IsPopupForm(AForm) and not (fsModal in AForm.FormState) then
   begin
     AForm.Hide;
     AForm.Close;
@@ -17050,7 +17056,7 @@ begin
     // are ordinary undecorated toplevels. (#42799)
     if (ABorderStyle = bsNone) and
        ((not Gtk3WidgetSet.IsWayland and (csNoFocus in AForm.ControlStyle)) or
-        (Gtk3WidgetSet.IsWayland and (AForm.PopupMode in [pmAuto, pmExplicit]))) then
+        (Gtk3WidgetSet.IsWayland and IsPopupForm(AForm))) then
     begin
       // Wayland allows only one xdg_popup at a time, parented to the topmost popup;
       // a second calendar/time popup is refused by GDK. Use an ordinary undecorated
@@ -17066,7 +17072,7 @@ begin
              (TCustomForm(ActiveW.LCLObject) <> AForm) and
              (TCustomForm(ActiveW.LCLObject).BorderStyle = bsNone) and
              TCustomForm(ActiveW.LCLObject).Visible and
-             (TCustomForm(ActiveW.LCLObject).PopupMode <> pmNone);
+             IsPopupForm(TCustomForm(ActiveW.LCLObject));
         end;
       end;
       if OtherPopup then
