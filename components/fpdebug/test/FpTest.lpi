@@ -63,7 +63,7 @@
         <PackageName Value="FCL"/>
       </Item5>
     </RequiredPackages>
-    <Units Count="8">
+    <Units Count="9">
       <Unit0>
         <Filename Value="FpTest.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -103,6 +103,11 @@
         <IsPartOfProject Value="True"/>
         <UnitName Value="TestAsm"/>
       </Unit7>
+      <Unit8>
+        <Filename Value="testworkerqueue.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="TestWorkerQueue"/>
+      </Unit8>
     </Units>
   </ProjectOptions>
   <CompilerOptions>
