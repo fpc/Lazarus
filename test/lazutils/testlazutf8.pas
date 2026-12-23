@@ -16,6 +16,9 @@ unit TestLazUTF8;
 interface
 
 uses
+  {$IF defined(WINDOWS) and not defined(WINCE)}
+  Windows,
+  {$ENDIF}
   Classes, SysUtils, fpcunit, testglobals, LazUTF8, LazLoggerBase;
 
 type
@@ -33,6 +36,7 @@ type
     procedure TestUTF8QuotedStr;
     procedure TestUTF8FixBroken;
     procedure TestUTF8EscapeControlChars;
+    procedure TestParamStrUTF8;
   end;
 
 implementation
@@ -383,6 +387,100 @@ begin
   t(emPercent,
     '%25',
     '%25');
+end;
+
+procedure TTestLazUTF8.TestParamStrUTF8;
+{$IF defined(WINDOWS) and not defined(WINCE)}
+var
+  ModBuf: UnicodeString;
+  ModLen: DWORD;
+  ExpectedPath0: string;
+  {$IFDEF CONSOLE}
+  BaseDirW, Dir1W, Dir2W, SrcExeW, LongExeW, CmdLineW: UnicodeString;
+  Seg1W, Seg2W: UnicodeString;
+  SI: TStartupInfoW;
+  PI: TProcessInformation;
+  ExitCode: DWORD;
+  WaitRes: DWORD;
+  {$ENDIF}
+{$ENDIF}
+var
+  i: Integer;
+begin
+  AssertTrue('ParamStrUTF8(0) non-empty', ParamStrUTF8(0) <> '');
+  AssertEquals('ParamStrUTF8(-1)', '', ParamStrUTF8(-1));
+  AssertEquals('ParamStrUTF8(Low(Integer))', '', ParamStrUTF8(Low(Integer)));
+  AssertEquals('ParamStrUTF8(ParamCount + 1)', '', ParamStrUTF8(ParamCount + 1));
+  AssertEquals('ParamStrUTF8(High(Integer))', '', ParamStrUTF8(High(Integer)));
+  for i := 1 to ParamCount do
+    AssertTrue('ParamStrUTF8(' + IntToStr(i) + ') readable', Length(ParamStrUTF8(i)) >= 0);
+
+  {$IF defined(WINDOWS) and not defined(WINCE)}
+  ModBuf := '';
+  SetLength(ModBuf, 32768);
+  ModLen := GetModuleFileNameW(0, PWideChar(ModBuf), Length(ModBuf));
+  AssertTrue('GetModuleFileNameW succeeded', (ModLen > 0) and (ModLen < DWORD(Length(ModBuf))));
+  SetLength(ModBuf, ModLen);
+  ExpectedPath0 := UTF8Encode(ModBuf);
+  AssertEquals('ParamStrUTF8(0) matches GetModuleFileNameW', ExpectedPath0, ParamStrUTF8(0));
+
+  {$IFDEF CONSOLE}
+  // When running from a normal (< MAX_PATH) location, spawn a copy of this console
+  // test binary from a > MAX_PATH extended-length Unicode directory to verify that
+  // SetupCommandlineParametersWide does not overflow its stack buffer or truncate argv[0].
+  if ModLen < MAX_PATH then
+  begin
+    SrcExeW := '\\?\' + ModBuf;
+    BaseDirW := '\\?\' + UTF8Decode(IncludeTrailingPathDelimiter(GetTempDir(False))) +
+      'lazutf8_lp_' + UTF8Decode(IntToStr(GetCurrentProcessId));
+    Seg1W := 'seg1_' + #$00E4#$00F6#$00FC + '_' + UnicodeString(StringOfChar('a', 130));
+    Seg2W := 'seg2_' + #$00DF + '_' + UnicodeString(StringOfChar('b', 130));
+    Dir1W := BaseDirW + '\' + Seg1W;
+    Dir2W := Dir1W + '\' + Seg2W;
+    LongExeW := Dir2W + '\testlazutf8_' + #$00E4#$00F6#$00FC + '.exe';
+    if CreateDirectoryW(PWideChar(BaseDirW), nil) then
+    try
+      if CreateDirectoryW(PWideChar(Dir1W), nil) then
+      try
+        if CreateDirectoryW(PWideChar(Dir2W), nil) then
+        try
+          if CopyFileW(PWideChar(SrcExeW), PWideChar(LongExeW), False) then
+          try
+            AssertTrue('LongExeW exceeds MAX_PATH', Length(LongExeW) > MAX_PATH + 20);
+            CmdLineW := '"' + LongExeW + '" --format=plain --suite=TestParamStrUTF8';
+            UniqueString(CmdLineW);
+            FillChar(SI, SizeOf(SI), 0);
+            SI.cb := SizeOf(SI);
+            FillChar(PI, SizeOf(PI), 0);
+            if CreateProcessW(PWideChar(LongExeW), PWideChar(CmdLineW),
+              nil, nil, False, CREATE_NO_WINDOW, nil, nil, SI, PI) then
+            begin
+              try
+                WaitRes := WaitForSingleObject(PI.hProcess, 30000);
+                AssertEquals('LongPath child wait succeeded', WAIT_OBJECT_0, WaitRes);
+                ExitCode := High(DWORD);
+                AssertTrue('GetExitCodeProcess', GetExitCodeProcess(PI.hProcess, ExitCode));
+                AssertEquals('LongPath child exit code', 0, ExitCode);
+              finally
+                CloseHandle(PI.hThread);
+                CloseHandle(PI.hProcess);
+              end;
+            end;
+          finally
+            DeleteFileW(PWideChar(LongExeW));
+          end;
+        finally
+          RemoveDirectoryW(PWideChar(Dir2W));
+        end;
+      finally
+        RemoveDirectoryW(PWideChar(Dir1W));
+      end;
+    finally
+      RemoveDirectoryW(PWideChar(BaseDirW));
+    end;
+  end;
+  {$ENDIF CONSOLE}
+  {$ENDIF}
 end;
 
 initialization
