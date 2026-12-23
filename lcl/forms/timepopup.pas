@@ -50,6 +50,7 @@ type
     FSimpleLayout: Boolean;
     FPopupOrigin: TPoint;
     FCaller: TControl;
+    FParentForm: TCustomForm;
     FAMPM: Boolean;
     FAMPMString: array[0..1] of String;
     procedure ActivateDoubleBuffered;
@@ -57,9 +58,15 @@ type
     function GetTime: TDateTime;
     procedure Initialize(const PopupOrigin: TPoint; ATime: TDateTime);
     procedure KeepInView(const PopupOrigin: TPoint);
+    procedure UpdatePreferredSize;
+    procedure VisibleOfParentChanging(Sender: TObject);
     procedure ReturnTime;
     procedure SetLayout(SimpleLayout: Boolean);
     procedure SetTime(ATime: TDateTime);
+  protected
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+  public
+    destructor Destroy; override;
   published
     procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     procedure FormCreate(Sender: TObject);
@@ -94,6 +101,13 @@ var
 begin
   NewForm := TTimePopupForm.Create(nil);
   NewForm.FCaller := ACaller;
+  // Hide and close the popup when the form that owns the caller is hidden. (#42834)
+  NewForm.FParentForm := GetParentForm(ACaller);
+  if Assigned(NewForm.FParentForm) then
+  begin
+    NewForm.FParentForm.AddHandlerOnVisibleChanging(@NewForm.VisibleOfParentChanging);
+    NewForm.FParentForm.FreeNotification(NewForm);
+  end;
   NewForm.Initialize(Position, ATime);
   NewForm.FOnReturnTime := OnReturnTime;
   NewForm.FAMPM := AMPM;
@@ -106,12 +120,15 @@ begin
   NewForm.SetLayout(SimpleLayout);
   if not SimpleLayout then
     NewForm.SetTime(ATime); //update the row and col in the grid;
-  NewForm.Show;
+  // Set the final geometry before Show so the window is mapped in place
+  // instead of being moved after it becomes visible.
+  NewForm.UpdatePreferredSize;
   if Assigned(ACaller) then
     P := ACaller.ControlToScreen(Point(0, ACaller.Height))
   else
     P := Position;
   NewForm.KeepInView(P);
+  NewForm.Show;
 end;
 
 procedure TTimePopupForm.SetTime(ATime: TDateTime);
@@ -134,6 +151,30 @@ begin
     MinutesGrid.Col := Minute  mod 5;
     MinutesGrid.Row := Minute div 5;
   end;
+end;
+
+destructor TTimePopupForm.Destroy;
+begin
+  if Assigned(FParentForm) then
+  begin
+    FParentForm.RemoveHandlerOnVisibleChanging(@VisibleOfParentChanging);
+    FParentForm.RemoveFreeNotification(Self);
+  end;
+  inherited Destroy;
+end;
+
+procedure TTimePopupForm.Notification(AComponent: TComponent; Operation: TOperation);
+begin
+  inherited Notification(AComponent, Operation);
+  if (Operation = opRemove) and (AComponent = FParentForm) then
+    FParentForm := nil;
+end;
+
+procedure TTimePopupForm.VisibleOfParentChanging(Sender: TObject);
+begin
+  if Visible then
+    // Hide and close the popup before the parent form is hidden. (#42834)
+    FormDeactivate(Sender);
 end;
 
 procedure TTimePopupForm.FormClose(Sender: TObject; var CloseAction: TCloseAction);
@@ -401,6 +442,30 @@ begin
     Top := PopupOrigin.Y;
   if Left < ABounds.Left then Left := 0;
   if Top < ABounds.Top then Top := 0;
+end;
+
+procedure TTimePopupForm.UpdatePreferredSize;
+
+  procedure EnsureHandles(AControl: TWinControl);
+  var
+    i: Integer;
+  begin
+    AControl.HandleNeeded;
+    for i := 0 to AControl.ControlCount - 1 do
+      if AControl.Controls[i] is TWinControl then
+        EnsureHandles(TWinControl(AControl.Controls[i]));
+  end;
+
+var
+  W, H: Integer;
+begin
+  if not AutoSize then
+    Exit;
+  EnsureHandles(Self);
+  InvalidatePreferredSize;
+  GetPreferredSize(W, H);
+  if (W > 0) and (H > 0) and ((W <> Width) or (H <> Height)) then
+    SetBounds(Left, Top, W, H);
 end;
 
 procedure TTimePopupForm.ReturnTime;
