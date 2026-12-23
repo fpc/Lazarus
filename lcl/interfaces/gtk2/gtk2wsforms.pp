@@ -83,6 +83,7 @@ type
     class procedure SetShowInTaskbar(const AForm: TCustomForm; const AValue: TShowInTaskbar); override;
     class procedure ShowHide(const AWinControl: TWinControl); override;
     class procedure ShowModal(const {%H-}AForm: TCustomForm); override;
+    class procedure SetModalResult(const ACustomForm: TCustomForm; ANewValue: TModalResult); override;
     class procedure SetBorderIcons(const AForm: TCustomForm;
                                    const ABorderIcons: TBorderIcons); override;
     class procedure SetColor(const AWinControl: TWinControl); override;
@@ -335,21 +336,8 @@ begin
         // on a real move (the configure event on showing a popup matches). (#42800)
         {$IFDEF HASX}
         if Gtk2WidgetSet.IsWayland and ((X <> ACtl.Left) or (Y <> ACtl.Top)) and
-          (ACtl is TCustomForm) and not (ACtl is THintWindow) then
-        begin
-          if Gtk2WidgetSet.ComboPopupWidget <> nil then
-            gtk_combo_box_popdown(PGtkComboBox(Gtk2WidgetSet.ComboPopupWidget));
-          if (Gtk2WidgetSet.MenuWidget <> nil) and GTK_IS_MENU(Gtk2WidgetSet.MenuWidget) then
-          begin
-            WInfo := GetWidgetInfo(Gtk2WidgetSet.MenuWidget);
-            // do not close a menu that belongs to another form
-            if (WInfo = nil) or (not (WInfo^.LCLObject is TComponent)) or
-              (TComponent(WInfo^.LCLObject).Owner = TComponent(ACtl)) then
-                // gtk_menu_popdown hides the menu but does not emit
-                // "deactivate", so the LCL popup loop would keep running.
-                gtk_menu_shell_deactivate(PGtkMenuShell(Gtk2WidgetSet.MenuWidget));
-          end;
-        end;
+           (ACtl is TCustomForm) and not (ACtl is THintWindow) then
+          Gtk2WidgetSet.ClosePopups(TCustomForm(ACtl));
         {$ENDIF}
         Result := (event^.configure.send_event = 1) and
           not ((X <> ACtl.Left) or (Y <> ACtl.Top));
@@ -967,6 +955,8 @@ var
   end;
 begin
   AForm := TCustomForm(AWinControl);
+  if not AForm.HandleObjectShouldBeVisible then
+    Gtk2WidgetSet.ClosePopups(AForm);
   if GTK_IS_WINDOW({%H-}PGtkWindow(AForm.Handle)) and not (csDesigning in AForm.ComponentState) then
   begin
     if AForm.HandleObjectShouldBeVisible then
@@ -1104,6 +1094,14 @@ end;
 class procedure TGtk2WSCustomForm.ShowModal(const AForm: TCustomForm);
 begin
   // modal is started in ShowHide
+end;
+
+class procedure TGtk2WSCustomForm.SetModalResult(const ACustomForm: TCustomForm; ANewValue: TModalResult);
+begin
+  // Close popups before the modal form is hidden, otherwise an open popup loop
+  // keeps the modal form open after Close. (#42838)
+  if (ANewValue <> 0) and ACustomForm.HandleAllocated then
+    Gtk2WidgetSet.ClosePopups(ACustomForm);
 end;
 
 class procedure TGtk2WSCustomForm.SetBorderIcons(const AForm: TCustomForm;

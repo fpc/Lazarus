@@ -2942,14 +2942,7 @@ begin
       // above the window the user switched to. (#42800)
       {$IFDEF HASX}
       if IsWayland and not gtkFocusIsInApp then
-      begin
-        if FComboPopupWidget <> nil then
-          gtk_combo_box_popdown(PGtkComboBox(FComboPopupWidget));
-        if (FMenuWidget <> nil) and GTK_IS_MENU(FMenuWidget) then
-          // gtk_menu_popdown hides the menu but does not emit "deactivate",
-          // so the LCL popup loop would keep running.
-          gtk_menu_shell_deactivate(PGtkMenuShell(FMenuWidget));
-      end;
+        ClosePopups;
       {$ENDIF}
       Application.IntfAppDeactivate;
       AppRemoveStayOnTopFlags(False);
@@ -3054,10 +3047,7 @@ begin
   {$IFDEF HASX}
   if WS.IsWayland and not gtkFocusIsInApp then
   begin
-    if WS.ComboPopupWidget <> nil then
-      gtk_combo_box_popdown(PGtkComboBox(WS.ComboPopupWidget));
-    if (WS.MenuWidget <> nil) and GTK_IS_MENU(WS.MenuWidget) then
-      gtk_menu_shell_deactivate(PGtkMenuShell(WS.MenuWidget));
+    WS.ClosePopups;
     WS.AppActive := False;
   end;
   {$ENDIF}
@@ -3101,6 +3091,28 @@ begin
     Exit;
   gtk_timeout_remove(FPopupFocusTimer);
   FPopupFocusTimer := 0;
+end;
+
+procedure TGtk2WidgetSet.ClosePopups(AForm: TCustomForm);
+var
+  WInfo: PWidgetInfo;
+begin
+  if ComboPopupWidget <> nil then
+  begin
+    WInfo := GetWidgetInfo(ComboPopupWidget);
+    if (WInfo = nil) or (WInfo^.LCLObject = nil) or not (WInfo^.LCLObject is TControl) or
+       (AForm = nil) or (GetParentForm(TControl(WInfo^.LCLObject)) = AForm) then
+      gtk_combo_box_popdown(PGtkComboBox(ComboPopupWidget));
+  end;
+  if (MenuWidget <> nil) and GTK_IS_MENU(MenuWidget) then
+  begin
+    WInfo := GetWidgetInfo(MenuWidget);
+    if (WInfo = nil) or (WInfo^.LCLObject = nil) or not (WInfo^.LCLObject is TComponent) or
+       (AForm = nil) or (TComponent(WInfo^.LCLObject).Owner = AForm) then
+      // gtk_menu_popdown hides the menu but does not emit "deactivate",
+      // so the LCL popup loop would keep running. (#42838)
+      gtk_menu_shell_deactivate(PGtkMenuShell(MenuWidget));
+  end;
 end;
 
 procedure TGtk2WidgetSet.InitStockItems;

@@ -334,6 +334,7 @@ type
     procedure StopAppFocusTimer;
     procedure StartPopupFocusTimer;
     procedure StopPopupFocusTimer;
+    procedure ClosePopups(AForm: TCustomForm = nil);
     property AppActive: Boolean read GetAppActive write SetAppActive;
     property IsWayland: Boolean read FIsWayland;
     property IsLibraryInstance: Boolean read FIsLibraryInstance;
