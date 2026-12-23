@@ -36,13 +36,20 @@ type
     procedure FormDeactivate(Sender: TObject);
   private
     FCaller: TControl;
+    FParentForm: TCustomForm;
     FClosed: boolean;
     FOnReturnDate: TReturnDateEvent;
     procedure Initialize(ADate: TDateTime;
       const DisplaySettings: TDisplaySettings;
       AMinDate, AMaxDate: TDateTime);
     procedure KeepInView(const PopupOrigin: TPoint);
+    procedure UpdatePreferredSize;
+    procedure VisibleOfParentChanging(Sender: TObject);
     procedure ReturnDate;
+  protected
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+  public
+    destructor Destroy; override;
   end;
 
 procedure ShowCalendarPopup(const APosition: TPoint; ADate: TDateTime;
@@ -70,12 +77,22 @@ var
 begin
   PopupForm := TCalendarPopupForm.Create(nil);
   PopupForm.FCaller := ACaller;
+  // Hide and close the popup when the form that owns the caller is hidden. (#42834)
+  PopupForm.FParentForm := GetParentForm(ACaller);
+  if Assigned(PopupForm.FParentForm) then
+  begin
+    PopupForm.FParentForm.AddHandlerOnVisibleChanging(@PopupForm.VisibleOfParentChanging);
+    PopupForm.FParentForm.FreeNotification(PopupForm);
+  end;
   PopupForm.Initialize(ADate, CalendarDisplaySettings, AMinDate, AMaxDate);
   PopupForm.FOnReturnDate := OnReturnDate;
   PopupForm.OnShow := OnShowHide;
   PopupForm.OnHide := OnShowHide;
+  // Set the final geometry before Show so the window is mapped in place
+  // instead of being moved after it becomes visible.
+  PopupForm.UpdatePreferredSize;
+  PopupForm.KeepInView(APosition);
   PopupForm.Show;
-  PopupForm.KeepInView(APosition);   // must be after Show for PopupForm.AutoSize to be in effect.
 end;
 
 procedure ShowCalendarPopup(const APosition: TPoint; ADate: TDateTime;
@@ -92,6 +109,30 @@ procedure TCalendarPopupForm.FormCreate(Sender: TObject);
 begin
   FClosed := false;
   Application.AddOnDeactivateHandler(@FormDeactivate);
+end;
+
+destructor TCalendarPopupForm.Destroy;
+begin
+  if Assigned(FParentForm) then
+  begin
+    FParentForm.RemoveHandlerOnVisibleChanging(@VisibleOfParentChanging);
+    FParentForm.RemoveFreeNotification(Self);
+  end;
+  inherited Destroy;
+end;
+
+procedure TCalendarPopupForm.Notification(AComponent: TComponent; Operation: TOperation);
+begin
+  inherited Notification(AComponent, Operation);
+  if (Operation = opRemove) and (AComponent = FParentForm) then
+    FParentForm := nil;
+end;
+
+procedure TCalendarPopupForm.VisibleOfParentChanging(Sender: TObject);
+begin
+  if Visible then
+    // Hide and close the popup before the parent form is hidden. (#42834)
+    FormDeactivate(Sender);
 end;
 
 procedure TCalendarPopupForm.FormClose(Sender: TObject; var CloseAction: TCloseAction);
@@ -180,6 +221,20 @@ begin
     Top := PopupOrigin.Y;
   if Left < ABounds.Left then Left := 0;
   if Top < ABounds.Top then Top := 0;
+end;
+
+procedure TCalendarPopupForm.UpdatePreferredSize;
+var
+  W, H: Integer;
+begin
+  if not AutoSize then
+    Exit;
+  HandleNeeded;
+  Calendar.HandleNeeded;
+  Calendar.InvalidatePreferredSize;
+  GetPreferredSize(W, H);
+  if (W > 0) and (H > 0) and ((W <> Width) or (H <> Height)) then
+    SetBounds(Left, Top, W, H);
 end;
 
 procedure TCalendarPopupForm.ReturnDate;
