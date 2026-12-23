@@ -76,13 +76,15 @@ uses fpsutils;
 {$R *.lfm}
 
 function sHAToA(AValue:TsHorAlignment):TAlignment; inline;
-const
-  A:array [TsHorAlignment] of TAlignment =
-    //haDefault, haLeft, haCenter, haRight
-     (taLeftJustify, taLeftJustify, taCenter, taRightJustify,
-      taLeftJustify, taLeftJustify, taLeftJustify);
 begin
-  Result:=A[AValue];
+  case AValue of
+    haCenter:
+      Result := taCenter;
+    haRight:
+      Result := taRightJustify;
+    else
+      Result := taLeftJustify;
+  end;
 end;
 
 
