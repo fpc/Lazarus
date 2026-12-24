@@ -4046,16 +4046,21 @@ var
 
   function ReadNumber(var ReadPos: integer;
     ExceptionOnNotFound: Boolean): integer;
+  var
+    Digit: Integer;
   begin
     // skip spaces
-    while IsSpaceChar[Src[ReadPos]] do inc(ReadPos);
+    while (ReadPos<=SrcLen) and IsSpaceChar[Src[ReadPos]] do inc(ReadPos);
     // read number
     Result:=0;
-    if IsNumberChar[Src[ReadPos]] then begin
+    if (ReadPos<=SrcLen) and IsNumberChar[Src[ReadPos]] then begin
       repeat
-        Result:=Result*10+ord(Src[ReadPos])-Ord('0');
+        Digit:=ord(Src[ReadPos])-Ord('0');
+        if Result>(High(Integer)-Digit) div 10 then
+          RaiseXPMReadError('number overflow',ReadPos);
+        Result:=Result*10+Digit;
         inc(ReadPos);
-      until not IsNumberChar[Src[ReadPos]];
+      until (ReadPos>SrcLen) or not IsNumberChar[Src[ReadPos]];
     end else if ExceptionOnNotFound then
       RaiseXPMReadError('number expected',ReadPos);
   end;
@@ -4071,6 +4076,10 @@ var
     FCharsPerPixel:=ReadNumber(FirstLine.StartPos,true);
     fXHot:=ReadNumber(FirstLine.StartPos,false);
     fYHot:=ReadNumber(FirstLine.StartPos,fXHot<>0);
+    if (FColorCount<1) or (FColorCount>SrcLen) then
+      RaiseXPMReadError('invalid color count',FirstLine.StartPos);
+    if (FCharsPerPixel<1) or (FCharsPerPixel>SrcLen) then
+      RaiseXPMReadError('invalid chars per pixel',FirstLine.StartPos);
     //DebugLn('ReadHeader A Width=',FWidth,' Height=',FHeight,' ColorCount=',FColorCount,' CharsPerPixel=',FCharsPerPixel);
     // ToDo: parse XPMExt tag
   end;
@@ -4203,13 +4212,19 @@ var
       DbgS(AColor.Green),',',
       DbgS(AColor.Blue),',',
       DbgS(AColor.Alpha));}
-    New(NewEntry);
-    NewEntry^.Color:=AColor;
     // add entry to Array Tree
     if FPixelToColorTree=nil then
       FPixelToColorTree:=TArrayNodesTree.Create;
     for i:=0 to FCharsPerPixel-1 do
       IntArray[i]:=ord(Src[PixelStart+i]);
+    NewEntry:=PXPMPixelToColorEntry(
+      FPixelToColorTree.FindData(IntArray,FCharsPerPixel));
+    if NewEntry<>nil then begin
+      NewEntry^.Color:=AColor;
+      exit;
+    end;
+    New(NewEntry);
+    NewEntry^.Color:=AColor;
     FPixelToColorTree.SetNode(IntArray,FCharsPerPixel,NewEntry);
     //if FPixelToColorTree.FindData(IntArray,FCharsPerPixel)<>NewEntry then RaiseGDBException('');
   end;
@@ -4227,17 +4242,21 @@ var
     for i:=1 to FColorCount do begin
       ReadNextLine(Line,true);
       ReadPos:=Line.StartPos;
+      if Line.EndPos-Line.StartPos<FCharsPerPixel then
+        RaiseXPMReadError('palette line too short',ReadPos);
       // read pixel string
       PixelStart:=ReadPos;
       inc(ReadPos,FCharsPerPixel);
       // skip spaces
-      while IsSpaceChar[Src[ReadPos]] do inc(ReadPos);
+      while (ReadPos<Line.EndPos) and IsSpaceChar[Src[ReadPos]] do inc(ReadPos);
       // read 'c' (sometimes the 'c' is an 's')
-      if not (Src[ReadPos] in ['c','s']) then
+      if (ReadPos>=Line.EndPos) or not (Src[ReadPos] in ['c','s']) then
         RaiseXPMReadError('"c" expected',ReadPos);
       inc(ReadPos);
       // skip spaces
-      while IsSpaceChar[Src[ReadPos]] do inc(ReadPos);
+      while (ReadPos<Line.EndPos) and IsSpaceChar[Src[ReadPos]] do inc(ReadPos);
+      if ReadPos>=Line.EndPos then
+        RaiseXPMReadError('color expected',ReadPos);
       // read color string
       ColorStart:=ReadPos;
       if Src[ReadPos]='#' then begin
@@ -4280,8 +4299,10 @@ var
         Exit;
       ReadNextLine(Line,true);
       ReadPos:=Line.StartPos;
-      if Line.EndPos-Line.StartPos<FCharsPerPixel*FWidth then
+      if Int64(FCharsPerPixel)*Int64(FWidth)>Line.EndPos-Line.StartPos then
         RaiseXPMReadError('line too short',ReadPos);
+      if FPixelToColorTree=nil then
+        RaiseXPMReadError('no color table',ReadPos);
       for x:=0 to FWidth-1 do
       begin
         //DebugLn('ReadPixels x=',dbgs(x),' y=',dbgs(y),' color="',DbgStr(copy(Src,ReadPos,FCharsPerPixel)),'"');
