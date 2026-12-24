@@ -88,7 +88,8 @@ var
 const
   //(bsNone, bsSingle, bsSizeable, bsDialog, bsToolWindow, bsSizeToolWin);
   GtkWindowTypeHints: array[TFormBorderStyle] of TGdkWindowTypeHint = (
-  GDK_WINDOW_TYPE_HINT_NOTIFICATION,
+  // NOTIFICATION windows stay above all others; a modal bsNone form is a regular window. (#41157)
+  GDK_WINDOW_TYPE_HINT_NORMAL,
   GDK_WINDOW_TYPE_HINT_NORMAL,
   GDK_WINDOW_TYPE_HINT_NORMAL,
   GDK_WINDOW_TYPE_HINT_DIALOG,
