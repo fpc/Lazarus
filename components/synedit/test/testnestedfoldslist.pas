@@ -20,8 +20,10 @@ type
     procedure ReCreateEdit; reintroduce;
     procedure ReCreateList;
     function TestText1: TStringArray;
+    function TestText2: TStringArray;
   published
     procedure Test1;
+    procedure TestIncomplete;
   end;
 
 
@@ -91,6 +93,25 @@ begin
   Result[33] := 'end.';
   Result[34] := '';
   Result[35] := '';
+end;
+
+function TTestNestedFoldsList.TestText2: TStringArray;
+begin
+  SetLength(Result, 13);
+  Result[ 0]  := 'program Foo;';
+  Result[ 1]  := 'procedure a;';
+  Result[ 2]  := 'begin';
+  Result[ 3]  := '  sleep;';
+  Result[ 4]  := '  repeat';
+  Result[ 5]  := '';
+  Result[ 6]  := '  until {';
+  Result[ 7]  := 'end;';
+  Result[ 8]  := '';
+  Result[ 9]  := 'finalization.';
+  Result[10]  := '';
+  Result[11]  := 'end.';
+  Result[12]  := '';
+
 end;
 
 procedure TTestNestedFoldsList.Test1;
@@ -296,6 +317,110 @@ begin
 
   end;
 
+end;
+
+procedure TTestNestedFoldsList.TestIncomplete;
+var
+  FirstCheckLine, IncLine, IncLineExtra: Integer;
+  i,j: Integer;
+
+  procedure CheckForLine(ALine: integer);
+  var
+    IncLineExtra: integer;
+
+    procedure CheckCount(AExpCnt: integer);
+    begin
+      AssertEquals('Line %d (%d)', [ALine, IncLine], AExpCnt+IncLineExtra, FNestList.Count);
+      if IncLine = 1 then
+        AssertEquals('Line(inc o) %d (%d)', [ALine, IncLine], IncLineExtra, FNestList.OpeningOnLineCount)
+      else
+        AssertEquals('Line(inc o) %d (%d)', [ALine, IncLine], 0, FNestList.OpeningOnLineCount);
+    end;
+    procedure CheckCount(AExpCnt: integer; AExpAt: array of integer);
+    var i: integer;
+    begin
+      CheckCount(AExpCnt);
+      for i := High(AExpAt) downto 0 do
+        if i >= FirstCheckLine then
+        AssertEquals('Line(at %d) %d (%d)', [i, ALine, IncLine], AExpAt[i], FNestList.NodeLine[i]);
+      for i := FNestList.Count - 1 downto High(AExpAt)+1 do
+        if i >= FirstCheckLine then
+        AssertEquals('Line(OpenOn at %d) %d (%d)', [i, ALine, IncLine], ALine, FNestList.NodeLine[i]);
+    end;
+    procedure CheckCount(AExpCnt: integer; AExpAt: array of integer; AExpEnd, AExpEndOnLine: array of integer);
+    var i: integer;
+    begin
+      CheckCount(AExpCnt, AExpAt);
+      if IncLine = 1 then
+      for i := High(AExpEndOnLine) downto 0 do
+        if i >= FirstCheckLine then
+        AssertEquals('Line(end OpenOn %d) %d (%d)', [i, ALine, IncLine],
+                     AExpEndOnLine[i], FNestList.NodeEndLine[i+length(AExpEnd)]);
+      for i := High(AExpEnd) downto 0 do
+        if i >= FirstCheckLine then
+        AssertEquals('Line(end %d) %d (%d)', [i, ALine, IncLine],
+                     AExpEnd[i], FNestList.NodeEndLine[i]);
+    end;
+  begin
+    IncLineExtra := 0;
+    if (IncLine = 1) and (ALine in [0,1,2,4]) then
+      IncLineExtra := 1;
+
+    case ALine of
+      0: CheckCount(0, [],              [],[11]                 );                //
+      1: CheckCount(1, [0],             [11],[11]               );                //
+      2: CheckCount(2, [0,1],           [11,11],[11]            );                //
+      3: CheckCount(3, [0,1,2],         [11,11,11],[]           );                //
+      4: CheckCount(3, [0,1,2],         [11,11,11],[6]          );                //
+      5: CheckCount(4, [0,1,2,4],       [11,11,11,6],[]         );                //
+      6: CheckCount(4, [0,1,2,4],       [11,11,11,6],[]         );                //
+      7..11:
+         CheckCount(3, [0,1,2],         [11,11,11],[]           );                //
+
+    end;
+
+
+  end;
+
+begin
+  FirstCheckLine := 0;
+  for IncLine := 0 to 1 do
+  begin
+    ReCreateEdit;
+    SetLines(TestText2);
+    EnableFolds([cfbtBeginEnd..cfbtNone]-[cfbtBorCommand], []);
+    FNestList.Clear;
+    FNestList.IncludeOpeningOnLine := IncLine = 1;
+    FNestList.FoldGroup := 0;
+    FNestList.FoldFlags := [];
+
+    for i := 0 to 11 do begin
+      FNestList.Line := i;
+      for j := 0 to FNestList.Count - 1 do begin
+        FNestList.HLNode[j];
+        FNestList.NodeEndLine[j];
+        CheckForLine(i);
+      end;
+    end;
+
+    // backwards (inner loop)
+    ReCreateEdit;
+    SetLines(TestText2);
+    EnableFolds([cfbtBeginEnd..cfbtNone]-[cfbtBorCommand], []);
+    FNestList.Clear;
+    FNestList.IncludeOpeningOnLine := IncLine = 1;
+    FNestList.FoldGroup := 0;
+    FNestList.FoldFlags := [];
+
+    for i := 0 to 11 do begin
+      FNestList.Line := i;
+      for j := FNestList.Count - 1 downto 0 do begin
+        FNestList.HLNode[j];
+        FNestList.NodeEndLine[j];
+        CheckForLine(i);
+      end;
+    end;
+  end;
 end;
 
 

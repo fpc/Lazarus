@@ -722,8 +722,9 @@ begin
       else
         lvl2 := nd.FoldLvlStart;
       if lvl2 = lvl then begin
-        assert(sfaCloseAndOpen in nd.FoldAction, 'TLazEditNestedFoldsList.GetNodeEndLine: sfaCloseAndOpen in nd.FoldAction');
         assert(NestedIdx >= FCount, 'TLazEditNestedFoldsList.GetNodeEndLine: NestedIdx >= FCount');
+        assert(nd.LineIndex = FLine, 'TLazEditNestedFoldsList.GetNodeEndLine: nd.LineIndex = FLine');
+        // the closing node must have been on FLine, since we have a new opening node at the same level
         Result := nd.LineIndex;
         assert(Result > 0, 'TLazEditNestedFoldsList.GetNodeEndLine: Result > 0');
         FNestInfo[Index].EndLineIdx := Result;
