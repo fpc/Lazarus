@@ -6827,7 +6827,7 @@ var CleanCursorPos: integer;
 begin
   Result:=false;
   // scan code
-  BeginParsingAndGetCleanPos(lsrEnd,CursorPos,CleanCursorPos);
+  BuildTreeAndGetCleanPos(CursorPos,CleanCursorPos,[btSetIgnoreErrorPos]);
   // read word at cursor
   MoveCursorToCleanPos(CleanCursorPos);
   while (CurPos.StartPos>2) and IsWordChar[Src[CurPos.StartPos-1]] do
