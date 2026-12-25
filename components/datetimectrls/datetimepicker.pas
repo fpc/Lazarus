@@ -797,10 +797,10 @@ end;
 
 procedure TDTCalendarForm.CloseCalendarForm(const AndSetTheDate: Boolean);
 begin
-  Hide;
-
   if not FClosing then
     try
+      // Set FClosing before hiding: hiding can synchronously deactivate
+      // the form and reenter CloseCalendarForm. (#38493)
       SetClosingCalendarForm;
       Visible := False;
 
