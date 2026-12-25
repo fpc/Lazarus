@@ -7166,15 +7166,13 @@ begin
   if (PGtkWidget(Window)^.Window <> nil) then
   begin
     // resize gdkwindow directly (sometimes the gtk forgets this)
-    if LockTopLevelWindowResizeOnNativeCall then
-    begin
-      if (x <> AWinControl.Left) or (y <> AWinControl.Top) then // for fly-wm + openbox
-        gdk_window_move_resize(PGtkWidget(Window)^.Window,AWinControl.Left,AWinControl.Top,Width,Height)
-      else
-        gdk_window_resize(PGtkWidget(Window)^.Window,Width,Height);
-    end
+    // Move only if position changed, otherwise some WMs (e.g. marco)
+    // move the form on every resize. (#42123)
+    // LockTopLevelWindowResizeOnNativeCall is not needed here.
+    if (x <> AWinControl.Left) or (y <> AWinControl.Top) then
+      gdk_window_move_resize(PGtkWidget(Window)^.Window,AWinControl.Left,AWinControl.Top,Width,Height)
     else
-      gdk_window_move_resize(PGtkWidget(Window)^.Window,AWinControl.Left,AWinControl.Top,Width,Height);
+      gdk_window_resize(PGtkWidget(Window)^.Window,Width,Height);
   end;
 
   {$IFDEF VerboseSizeMsg}
