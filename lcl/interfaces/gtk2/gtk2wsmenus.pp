@@ -172,7 +172,12 @@ begin
     g_signal_stop_emission_by_name(AMenuItem, 'activate');
 
   if b <> LCLMenuItem.Checked then
+  begin
+    // unchecking emits a second 'activate' for the clicked item, issue #39674
+    if b then LockOnChange(PGtkObject(AMenuItem), +1);
     gtk_check_menu_item_set_active(AMenuItem, LCLMenuItem.Checked);
+    if b then LockOnChange(PGtkObject(AMenuItem), -1);
+  end;
 
   {we must trigger OnClick() somehow, since we stopped signals}
   if b and (w <> nil) and (w <> PGtkWidget(AMenuItem)) then
