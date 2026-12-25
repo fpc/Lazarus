@@ -1494,7 +1494,7 @@ end;
 procedure TXMLReader.CheckMaxChars;
 var
   src: TXMLCharSource;
-  total: Cardinal;
+  total: QWord;
 begin
   if FMaxChars = 0 then
     Exit;
@@ -1634,10 +1634,12 @@ end;
 
 const
   PrefixDefault: array[0..4] of DOMChar = ('x','m','l','n','s');
+  DefaultMaxXMLChars = 64 * 1024 * 1024;
 
 constructor TXMLReader.Create;
 begin
   inherited Create;
+  FMaxChars := DefaultMaxXMLChars;
   BufAllocate(FName, 128);
   BufAllocate(FValue, 512);
   FIDRefs := TFPList.Create;
@@ -2023,6 +2025,12 @@ begin
 
   if (AEntity.SystemID <> '') and not AEntity.FPrefetched then
   begin
+    if not FResolveExternals then
+    begin
+      ValidationError('External entity ''%s'' is disabled by parser settings', [AEntity.FName]);
+      Result := False;
+      Exit;
+    end;
     Result := ResolveEntity(AEntity.SystemID, AEntity.PublicID, AEntity.FURI, Src);
     if not Result then
     begin
@@ -2547,7 +2555,12 @@ begin
 
   if (FDocType.SystemID <> '') then
   begin
-    if ResolveEntity(FDocType.SystemID, FDocType.PublicID, FSource.SystemID, Src) then
+    if not FResolveExternals then
+    begin
+      ValidationError('External DTD subset is disabled by parser settings', []);
+      FDTDProcessed := FStandalone;
+    end
+    else if ResolveEntity(FDocType.SystemID, FDocType.PublicID, FSource.SystemID, Src) then
     begin
       Initialize(Src);
       try
