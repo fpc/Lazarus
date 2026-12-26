@@ -2245,9 +2245,13 @@ var
   procedure Grow(Add: integer);
   const InitialSize = 16384;
   var
-    NewSize: Integer;
+    NewSize: Int64;
   begin
-    NewSize:=FDataPos+Add;
+    if Add<0 then
+      Error('invalid ppu data size');
+    NewSize:=Int64(FDataPos)+Int64(Add);
+    if NewSize>100000000 then
+      Error('ppu too big');
     if NewSize<=FDataSize then exit;
     // need grow
     if FDataSize<InitialSize then
@@ -2371,7 +2375,7 @@ end;
 
 procedure TPPU.SkipEntryData(Count: longint);
 begin
-  if FEntryPos+Count>FEntry.size then
+  if (Count<0) or (FEntryPos<0) or (Count>FEntry.size-FEntryPos) then
     Error('TPPU.SkipEntryData: out of bytes');
   inc(FEntryPos,Count);
 end;
@@ -2429,12 +2433,11 @@ var
 
 begin
   l:=ReadEntryLongint;
+  if (l<0) or (FEntryPos<0) or (l>FEntry.size-FEntryPos) then
+    ErrorOutOfBytes;
   SetLength(Result{%H-},l);
-  if l>0 then begin
-    if FEntryPos+l>FEntry.size then
-      ErrorOutOfBytes;
+  if l>0 then
     System.Move(Pointer(FEntryBuf+FEntryPos)^,Result[1],l);
-  end;
   inc(FEntryPos,l);
 end;
 
