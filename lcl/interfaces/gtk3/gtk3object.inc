@@ -529,6 +529,7 @@ begin
   FCSSTheme.Free;
   FSystemMetricsList.Free;
   DoneGtk3KeyboardTables;
+  FreeAndNil(StayOnTopList);
   FreeAndNil(FSavedHandlesList);
   System.DoneCriticalSection(FHandlesCS);
   inherited Destroy;
