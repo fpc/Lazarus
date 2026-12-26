@@ -477,7 +477,12 @@ end;
 procedure TLazarusProcess.WaitOnExit;
 begin
   FProcess.WaitOnExit;
+  {$IF FPC_FULLVERSION>=30301}
+  // on Unix, ExitStatus is the raw wait status since FPC commit f2758961a9
+  FWantsRestart := FProcess.ExitCode=ExitCodeRestartLazarus;
+  {$ELSE}
   FWantsRestart := FProcess.ExitStatus=ExitCodeRestartLazarus;
+  {$ENDIF}
 end;
 
 end.
