@@ -31,7 +31,7 @@ type
   TIDEDirective = (
     idedNone,
     idedBuildCommand,  // Filename plus params to build the file
-                       //   default is '$(CompPath) $(EdFile)'
+                       //   default is '"$(CompPath)" "$(EdFile)"'
     idedBuildWorkingDir,// Working directory for building. Default is the
                        //   directory of the file
     idedBuildScan,     // Flags controlling what messages should be scanned for

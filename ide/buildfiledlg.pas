@@ -104,9 +104,9 @@ type
   end;
 
 const
-  IDEDirDefaultBuildCommand = '$(CompPath) $(EdFile)';
+  IDEDirDefaultBuildCommand = '"$(CompPath)" "$(EdFile)"';
   IDEDirBuildScanFlagDefValues = [idedbsfFPC,idedbsfMake];
-  IDEDirDefaultRunCommand = '$MakeExe($(EdFile))';
+  IDEDirDefaultRunCommand = '"$MakeExe($(EdFile))"';
   IDEDirRunFlagDefValues = [idedrfBuildBeforeRun];
 
 var
