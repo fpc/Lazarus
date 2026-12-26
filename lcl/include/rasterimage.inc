@@ -969,7 +969,7 @@ var
   IntfImage: TLazIntfImage;
 begin
   // if RawImage exits then use it to get pixel overwise get it from the canvas
-  if Empty then
+  if Empty or (Width = 0) or (Height = 0) then
   begin
     Result := clNone;
     Exit;
