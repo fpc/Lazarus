@@ -1288,6 +1288,7 @@ begin
   ChangeCursor(crDefault);
   ShowHideControls(2);
   EnableDisableControls(True);
+  Uploader := nil;
   MessageDlgEx(AErrMsg, mtError, [mbOk], Self);
 end;
 
