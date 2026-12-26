@@ -2313,7 +2313,9 @@ end;
 procedure TCustomForm.Show;
 var
   MonPPI: Integer;
+  WasShowing: Boolean;
 begin
+  WasShowing := Showing;
   if Monitor <> nil then
     MonPPI := Monitor.PixelsPerInch
   else
@@ -2326,7 +2328,12 @@ begin
   { wxMaximized secondary forms are not being shown maximized }
   if (not (csDesigning in ComponentState)) and Showing then
     ShowWindow(Handle, ShowCommands[WindowState]);
-  BringToFront;
+  // BringToFront restores a minimized window on gtk2, Qt and Cocoa. A form
+  // that is shown as minimized must stay minimized, except a modal one, which
+  // the user has to be able to close. (#21603)
+  if WasShowing or (WindowState <> wsMinimized) or (Parent <> nil)
+  or (fsModal in FFormState) or (csDesigning in ComponentState) then
+    BringToFront;
 end;
 
 {------------------------------------------------------------------------------
