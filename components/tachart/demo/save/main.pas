@@ -130,8 +130,8 @@ begin
     w := trunc(jpg.Width / scale);
     h := trunc(jpg.Height / scale);
     // Center on the page
-    px := (pdfp.Paper.W - w) div 2;
-    py := (pdfp.Paper.H - h) div 2;
+    px := round((pdfp.Paper.W - w)*0.5);
+    py := round((pdfp.Paper.H - h)*0.5);
 
     pdfp.DrawImage(px, py, w, h, idx);
     pdf.SaveToFile(GetFileName('pdf'));
