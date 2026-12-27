@@ -2352,6 +2352,7 @@ begin
   if (FPDEvent in [deExitProcess, deDetachFromProcess, deFailed]) or
      (FMainProcess = nil) or (FCurrentProcess = nil) or
      (FCurrentThread = nil) or
+     (not IsTargetNotNil(FunctionAddress)) or
      (not FCurrentProcess.CanContinueForWatchEval(FCurrentThread))
   then
     exit;
