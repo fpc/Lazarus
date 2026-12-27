@@ -1043,7 +1043,7 @@ var
 begin
   FileName := Options.LocalRepositoryArchiveExpanded + AMetaPackage.RepositoryFileName;
   Result := (FileExists(FileName)) and
-//            (MD5Print(MD5File(FileName)) = AMetaPackage.RepositoryFileHash) and
+            (MD5Print(MD5File(FileName)) = AMetaPackage.RepositoryFileHash) and
             (FileUtil.FileSize(FileName) = AMetaPackage.RepositoryFileSize);
 end;
 
