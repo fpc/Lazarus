@@ -1,28 +1,10 @@
-{
- *****************************************************************************
- *                                                                           *
- *  This file is part of the LazUtils                                        *
- *                                                                           *
- *  See the file COPYING.LCL, included in this distribution,                 *
- *  for details about the copyright.                                         *
- *                                                                           *
- *  This program is distributed in the hope that it will be useful,          *
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of           *
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.                     *
- *                                                                           *
- *****************************************************************************
- 
-  LazUtils Test
-  Mask creating and matching test.
-}
-program TestMasks;
-
+unit TestMasks;
 {$mode objfpc}{$H+}
+
+interface
 
 uses
   Classes, SysUtils, fpcunit, testutils, testregistry,
-  Interfaces, Forms,
-  GuiTestRunner,
   Masks;
 
 type
@@ -51,6 +33,8 @@ type
     procedure TestAdvanced;
     procedure TestWindows;
   end;
+
+implementation
 
 procedure TTestMask.Test;
 begin
@@ -338,13 +322,10 @@ begin
   TestMaskWindows('foo','foo.*',True);
 end;
 
-{$R *.res}
+initialization
 
-begin
   RegisterTest(TTestMask);
-  
-  Application.Initialize;
-  Application.CreateForm(TGuiTestRunner, TestRunner);
-  Application.Run;
+
 end.
+
 
