@@ -92,6 +92,7 @@ type
     class procedure ScrollBy(const AWinControl: TWinControl; DeltaX, DeltaY: integer); override;
 
     class procedure CloseModal(const ACustomForm: TCustomForm); override;
+    class procedure SetModalResult(const ACustomForm: TCustomForm; ANewValue: TModalResult); override;
     class procedure SetAllowDropFiles(const AForm: TCustomForm; AValue: Boolean); override;
     class procedure SetAlphaBlend(const ACustomForm: TCustomForm; const AlphaBlend: Boolean;
       const Alpha: Byte); override;
@@ -591,6 +592,8 @@ begin
 
 
   ShouldBeVisible:=AForm.HandleObjectShouldBeVisible;
+  if not ShouldBeVisible then
+    Gtk3WidgetSet.ClosePopups(AForm);
 
   NeedSizeProtect :=
     Assigned(AWindow) and (AForm.Parent = nil) and not IsFormDesign(AForm) and
@@ -928,6 +931,12 @@ begin
   {$IFDEF GTK3DEBUGCORE}
   DebugLn('TGtk3WSCustomForm.CloseModal');
   {$ENDIF}
+end;
+
+class procedure TGtk3WSCustomForm.SetModalResult(const ACustomForm: TCustomForm; ANewValue: TModalResult);
+begin
+  if (ANewValue <> 0) and ACustomForm.HandleAllocated then
+    Gtk3WidgetSet.ClosePopups(ACustomForm);
 end;
 
 class procedure TGtk3WSCustomForm.SetAllowDropFiles(const AForm: TCustomForm;

@@ -4450,6 +4450,10 @@ begin
   // Gtk3WidgetFromGtkWidget() keeps returning the soon to be freed TGtk3Widget
   // to event handlers running inside the current signal emission.
   Gtk3ClearLCLWidgetData(w);
+  if w = Gtk3WidgetSet.ComboPopupWidget then
+    Gtk3WidgetSet.ComboPopupWidget := nil;
+  if w = Gtk3WidgetSet.MenuPopupWidget then
+    Gtk3WidgetSet.MenuPopupWidget := nil;
   if Assigned(data) then
   begin
     if TGtk3Widget(Data).FCentralWidget <> w then
@@ -10622,6 +10626,7 @@ begin
   end;
 
   LCLIntf.SetProp(HWND(Self),'lclwidget',Self);
+  g_signal_connect_data(FWidget, 'destroy', TGCallback(@DestroyWidgetEvent), Self, nil, G_CONNECT_DEFAULT);
 end;
 
 procedure TGtk3MenuShell.DestroyWidget;
@@ -10630,7 +10635,14 @@ var
 begin
   AOwned := nil;
   if FOwnWidget then
-    AOwned := FWidget;
+    AOwned := FWidget
+  else
+  if IsWidgetOk then
+  begin
+    g_signal_handlers_disconnect_matched(PGObject(FWidget), [G_SIGNAL_MATCH_DATA], 0, 0, nil, nil, Self);
+    if Gtk3WidgetSet.MenuPopupWidget = FWidget then
+      Gtk3WidgetSet.MenuPopupWidget := nil;
+  end;
   inherited DestroyWidget;
   if AOwned <> nil then
     g_object_unref(PGObject(AOwned));
@@ -14688,6 +14700,8 @@ begin
     g_object_get_property(AObject, pspec^.name, @AValue); // get property value
     if AValue.data[0].v_int = 0 then // if 0 = False then it is close up
     begin
+      if Gtk3WidgetSet.ComboPopupWidget = PGtkWidget(AObject) then
+        Gtk3WidgetSet.ComboPopupWidget := nil;
       if TGtk3ComboBox(AData).FDropDownRePopup then
         TGtk3ComboBox(AData).FDropDownRePopup := False
       else
@@ -14695,6 +14709,7 @@ begin
     end
     else // in other case it is drop down
     begin
+      Gtk3WidgetSet.ComboPopupWidget := PGtkWidget(AObject);
       if TGtk3ComboBox(AData).FDropDownRePopup then
       begin
         TGtk3ComboBox(AData).FDropDownRePopup := False;

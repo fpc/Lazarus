@@ -2351,7 +2351,8 @@ var
   W:PGtkWidget;
 begin
   W := gtk_grab_get_current;
-  if (W <> nil) and Gtk3IsGtkWindow(W) and gtk_window_get_modal(PGtkWindow(W)) then
+  if (W <> nil) and (Gtk3IsMenu(PGObject(W)) or Gtk3IsMenuBar(PGObject(W)) or
+    (Gtk3IsGtkWindow(W) and gtk_window_get_modal(PGtkWindow(W)))) then
     W := nil;
   Result := HwndFromGtkWidget(W);
   {$IFDEF VerboseGtk3WinApi}

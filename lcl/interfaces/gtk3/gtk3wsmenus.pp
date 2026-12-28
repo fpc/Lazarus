@@ -73,9 +73,6 @@ type
 implementation
 uses gtk3widgets, gtk3int, LCLMessageGlue;
 
-var
-  MenuWidget: PGtkWidget = nil;
-
 function Gtk3MenuPopupRepositionIdle(data: gpointer): gboolean; cdecl;
 var
   TopLevel: PGtkWidget;
@@ -154,6 +151,18 @@ end;
 procedure Gtk3MenuPopupHide(widget: PGtkWidget; {%H-}data: gpointer); cdecl;
 begin
   g_object_set_data(PGObject(widget), 'lcl-popup-szfixed', nil);
+end;
+
+procedure gtkWSMainMenuShow(widget: PGtkWidget; data: gPointer); cdecl;
+begin
+  if (data <> nil) and Gtk3IsMenuBar(PGObject(gtk_widget_get_parent(PGtkWidget(data)))) then
+    Gtk3WidgetSet.MenuPopupWidget := widget;
+end;
+
+procedure gtkWSMainMenuHide(widget: PGtkWidget; {%H-}data: gPointer); cdecl;
+begin
+  if Gtk3WidgetSet.MenuPopupWidget = widget then
+    Gtk3WidgetSet.MenuPopupWidget := nil;
 end;
 
 { TGtk3WSMenuItem }
@@ -241,6 +250,11 @@ begin
 
         g_signal_connect_data(PGObject(ContainerMenu), 'hide',
           TGCallback(@Gtk3MenuPopupHide), nil, nil, G_CONNECT_DEFAULT);
+
+        g_signal_connect_data(PGObject(ContainerMenu), 'show',
+          TGCallback(@gtkWSMainMenuShow), ParentMenuWidget, nil, G_CONNECT_DEFAULT);
+        g_signal_connect_data(PGObject(ContainerMenu), 'hide',
+          TGCallback(@gtkWSMainMenuHide), nil, nil, G_CONNECT_DEFAULT);
       end;
     end;
     PGtkMenu(ContainerMenu)^.insert(MenuItem.Widget, AMenuItem.MenuVisibleIndex);
@@ -481,8 +495,8 @@ end;
 
 procedure gtkWSPopupMenuDeactivate(widget: PGtkWidget; data: gPointer); cdecl;
 begin
-  if widget = MenuWidget then
-    MenuWidget := nil;
+  if widget = Gtk3WidgetSet.MenuPopupWidget then
+    Gtk3WidgetSet.MenuPopupWidget := nil;
   if data <> nil then
   begin
     g_object_ref(PGObject(TGtk3Menu(data).Widget));
@@ -513,7 +527,7 @@ begin
     else
       W := gtk_widget_get_parent(W);
   end;
-  gtk_menu_popdown(PGtkMenu(widget));
+  gtk_menu_shell_deactivate(PGtkMenuShell(widget));
 end;
 
 procedure gtkWSPopupMenuGrabNotify(widget: PGtkWidget; was_grabbed: gboolean;
@@ -537,7 +551,7 @@ begin
       Shell := PGtkMenuShell(gtk_menu_shell_get_parent_shell(Shell));
     end;
   end;
-  gtk_menu_popdown(PGtkMenu(widget));
+  gtk_menu_shell_deactivate(PGtkMenuShell(widget));
 end;
 
 class function TGtk3WSPopupMenu.CreateHandle(const AMenu: TMenu): HMENU;
@@ -601,7 +615,7 @@ begin
   DebugLn('TGtk3WSPopupMenu.Popup X=',dbgs(X),' Y=',dbgs(Y));
   {$ENDIF}
   ThisMenu := TGtk3Menu(APopupMenu.Handle).Widget;
-  MenuWidget := ThisMenu;
+  Gtk3WidgetSet.MenuPopupWidget := ThisMenu;
   AttachWidget := nil;
   if (ASourceWin <> nil) and ASourceWin.HandleAllocated then
     AttachWidget := PGtkWidget(TGtk3Widget(ASourceWin.Handle).Widget)

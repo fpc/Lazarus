@@ -72,6 +72,8 @@ type
     FAppFocusTimerID: guint;
     FLastFocusIn: PGtkWidget;
     FLastFocusOut: PGtkWidget;
+    FComboPopupWidget: PGtkWidget;
+    FMenuPopupWidget: PGtkWidget;
     FMsgActivationLevel: Integer;
     {$IFDEF UNIX}
     FX11PollTimerID: guint;
@@ -212,11 +214,15 @@ type
     procedure AddHandle(AHandle: TObject);
     procedure RemoveHandle(AHandle: TObject);
 
+    procedure ClosePopups(AForm: TCustomForm = nil);
+
     property ActivityCounter: integer read FActivityCounter write FActivityCounter;
     property AppFocusTimerID: guint read FAppFocusTimerID write FAppFocusTimerID;
     property AppIcon: PGdkPixbuf read FAppIcon;
     property LastFocusIn: PGtkWidget read FLastFocusIn write FLastFocusIn;
     property LastFocusOut: PGtkWidget read FLastFocusOut write FLastFocusOut;
+    property ComboPopupWidget: PGtkWidget read FComboPopupWidget write FComboPopupWidget;
+    property MenuPopupWidget: PGtkWidget read FMenuPopupWidget write FMenuPopupWidget;
     property MsgActivationLevel: Integer read FMsgActivationLevel write FMsgActivationLevel;
     {$IFDEF UNIX}
     property X11PollTimerID: guint read FX11PollTimerID write FX11PollTimerID;
@@ -361,6 +367,34 @@ begin
   end;
 end;
 
+procedure TGtk3WidgetSet.ClosePopups(AForm: TCustomForm);
+var
+  AWidget: TGtk3Widget;
+  AObj: TObject;
+begin
+  if FComboPopupWidget <> nil then
+  begin
+    AObj := nil;
+    AWidget := Gtk3WidgetFromGtkWidget(FComboPopupWidget);
+    if AWidget <> nil then
+      AObj := AWidget.LCLObject;
+    if (AObj = nil) or not (AObj is TControl) or
+       (AForm = nil) or (GetParentForm(TControl(AObj)) = AForm) then
+      gtk_combo_box_popdown(PGtkComboBox(FComboPopupWidget));
+  end;
+  if FMenuPopupWidget <> nil then
+  begin
+    AObj := nil;
+    AWidget := Gtk3WidgetFromGtkWidget(FMenuPopupWidget);
+    if AWidget is TGtk3Menu then
+      AObj := TGtk3Menu(AWidget).MenuObject
+    else if AWidget <> nil then
+      AObj := AWidget.LCLObject;
+    if (AObj = nil) or not (AObj is TComponent) or
+       (AForm = nil) or (TComponent(AObj).Owner = AForm) then
+      gtk_menu_shell_deactivate(PGtkMenuShell(FMenuPopupWidget));
+  end;
+end;
 
 {$i gtk3object.inc}
 {$i gtk3winapi.inc}
