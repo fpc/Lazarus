@@ -33,7 +33,7 @@ uses
   TestLazUtils, TestLazFileUtils, TestLazUTF8, TestLazUTF16, TestLConvEncoding, TestAvgLvlTree,
   // lcltests
   TestPen, TestPreferredSize, TestTextStrings, TestListView, TestGraphUtil, TestLazCanvasCopyRect,
-  TestLazCanvas
+  TestLazCanvas, TestAlignControls
   {$IFDEF LCLCustomDrawn}
   , TestCustomDrawnStretchMaskBlt
   {$ENDIF}

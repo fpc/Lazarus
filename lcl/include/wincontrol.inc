@@ -2741,6 +2741,7 @@ var
     CurAlignAnchors: TAnchors;
     OldBounds: TRect;
     NewBounds: TRect;
+    PrevBounds: TRect; // bounds of the control aligned before this one
 
     AlignInfo: TAlignInfo; // alCustom
     PrefWidth: integer;
@@ -3124,6 +3125,35 @@ var
             // bottom align and top border free to move (-> keep height)
             inc(NewTop,CurRemainingClientRect.Bottom-NewBottom);
             NewBottom:=CurRemainingClientRect.Bottom;
+          end;
+        end;
+
+        // When there is no space left, a control with more BorderSpacing can end
+        // up before the previous control. The next align sorts the controls by
+        // their position, so the order would be changed for good.
+        if AControlIndex>0 then begin
+          PrevBounds:=TControl(AlignList[AControlIndex-1]).BoundsRect;
+          case AAlign of
+            alLeft:
+              if NewLeft<PrevBounds.Left then begin
+                inc(NewRight,PrevBounds.Left-NewLeft);
+                NewLeft:=PrevBounds.Left;
+              end;
+            alTop:
+              if NewTop<PrevBounds.Top then begin
+                inc(NewBottom,PrevBounds.Top-NewTop);
+                NewTop:=PrevBounds.Top;
+              end;
+            alRight:
+              if NewRight>PrevBounds.Right then begin
+                dec(NewLeft,NewRight-PrevBounds.Right);
+                NewRight:=PrevBounds.Right;
+              end;
+            alBottom:
+              if NewBottom>PrevBounds.Bottom then begin
+                dec(NewTop,NewBottom-PrevBounds.Bottom);
+                NewBottom:=PrevBounds.Bottom;
+              end;
           end;
         end;
 
