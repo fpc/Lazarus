@@ -348,6 +348,16 @@ tests-fpdebug:
     - !reference [.runscheduled, rules]
     - !reference [.onsuccessjob, rules]
 
+tests-lazutils:
+  extends: .tests-base
+  variables:
+    TEST_PATH: components/lazutils/test
+    TEST_PROJECT_NAME: testlazutils.lpi
+    TEST_PROJECT_RUNCMD: ./TestLazUtils
+    OUTPUT_FILE: testresults_lazutils.xml
+  rules:
+    - !reference [.manualjob, rules]
+
 tests-lcl:
   extends: .tests-base
   variables:
