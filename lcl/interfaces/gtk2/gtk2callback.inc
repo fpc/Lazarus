@@ -872,6 +872,7 @@ var
 {$ENDIF}
   Mask: TGdkModifierType;
   AInfo: PWidgetInfo;
+  AStart, AEnd: gint;
 begin
   {$IFDEF EventTrace}
   EventTrace('focus', data);
@@ -933,14 +934,33 @@ begin
     AInfo := GetWidgetInfo(Widget);
     if AInfo <> nil then
     begin
-      if (AInfo^.LCLObject is TCustomEdit)
-      and ((AInfo^.CursorPos > 0) or (AInfo^.SelLength > 0)) then
+      if AInfo^.LCLObject is TCustomEdit then
       begin
-        // gtk_entry_set_position(PGtkEntry(Widget), AInfo^.CursorPos);
-        // gtk_editable_select_region(PGtkEditable(Widget), AInfo^.CursorPos, AInfo^.CursorPos);
-        // do not trigger signals, only update pos for lcl
-        PGtkEntry(Widget)^.current_pos := AInfo^.CursorPos;
-        PGtkEntry(Widget)^.selection_bound := AInfo^.CursorPos + AInfo^.SelLength;
+        if wwiKeptSelection in AInfo^.Flags then
+        begin
+          // The GTK selection was kept during focus-out (native menu).
+          // Sync WidgetInfo with the actual GTK selection instead of
+          // restoring stale values. (#42849)
+          Exclude(AInfo^.Flags, wwiKeptSelection);
+          if gtk_editable_get_selection_bounds(PGtkEditable(Widget), @AStart, @AEnd) then
+          begin
+            AInfo^.CursorPos := Min(AStart, AEnd);
+            AInfo^.SelLength := Abs(AEnd - AStart);
+          end
+          else
+          begin
+            AInfo^.CursorPos := PGtkEntry(Widget)^.current_pos;
+            AInfo^.SelLength := 0;
+          end;
+        end
+        else if (AInfo^.CursorPos > 0) or (AInfo^.SelLength > 0) then
+        begin
+          // gtk_entry_set_position(PGtkEntry(Widget), AInfo^.CursorPos);
+          // gtk_editable_select_region(PGtkEditable(Widget), AInfo^.CursorPos, AInfo^.CursorPos);
+          // do not trigger signals, only update pos for lcl
+          PGtkEntry(Widget)^.current_pos := AInfo^.CursorPos;
+          PGtkEntry(Widget)^.selection_bound := AInfo^.CursorPos + AInfo^.SelLength;
+        end;
       end;
     end;
   end;
@@ -1056,13 +1076,24 @@ begin
         gtk_editable_get_selection_bounds(PGtkEditable(Widget),@AStart, @AEnd);
         Info^.CursorPos := Min(AStart, AEnd);
         Info^.SelLength := Abs(AEnd - AStart);
-        // Copy text to X-clipboard (paste = middle mouse button).
-        p := gtk_editable_get_chars(PGtkEditable(Widget), AStart, AEnd);
-        if AStart <> AEnd then
-          gtk_clipboard_set_text(gtk_clipboard_get(GDK_SELECTION_PRIMARY), p, -1);
-        g_free(p);
-        // Show the text properly when tabbing between controls.
-        gtk_editable_select_region(PGtkEditable(Widget), 0, 0);
+        if GtkWidgetIsA(gtk_grab_get_current, GTK_TYPE_MENU) and
+          (GetWidgetInfo(gtk_grab_get_current) = nil) then
+        begin
+          // A native GTK menu (e.g. the GtkEntry context menu) works on the
+          // entry selection; keep it while such a menu holds the grab. (#42849)
+          Include(Info^.Flags, wwiKeptSelection);
+        end
+        else
+        begin
+          Exclude(Info^.Flags, wwiKeptSelection);
+          // Copy text to X-clipboard (paste = middle mouse button).
+          p := gtk_editable_get_chars(PGtkEditable(Widget), AStart, AEnd);
+          if AStart <> AEnd then
+            gtk_clipboard_set_text(gtk_clipboard_get(GDK_SELECTION_PRIMARY), p, -1);
+          g_free(p);
+          // Show the text properly when tabbing between controls.
+          gtk_editable_select_region(PGtkEditable(Widget), 0, 0);
+        end;
       end;
     end;
   end;

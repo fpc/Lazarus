@@ -456,10 +456,12 @@ type
                                       // by mouse: switches focus here and there, so
                                       // focused control triggers OnExit and it looks
                                       // like it triggered OnEnter.issue #20493
-    wwiClientRectWhilePendingSize     // A wrong clientrect may have been returned.
+    wwiClientRectWhilePendingSize,    // A wrong clientrect may have been returned.
                                       // The LCL asks for clientrect, while a resize
                                       // request was pending. The LCL would have
                                       // expected a value for the new size;
+    wwiKeptSelection                  // GTK selection was kept on focus-out
+                                      // (native menu); sync it on focus-in
     );
   TWidgetInfoFlags = set of TWidgetInfoFlag;
   tGtkStateEnumRange = 0..31;
