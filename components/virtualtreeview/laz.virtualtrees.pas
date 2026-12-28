@@ -10806,6 +10806,8 @@ begin
   case Message.Msg of
     LM_SIZE:
       begin
+        // Issue #42856
+        {$IFDEF WINDOWS}if (TLMSize(Message).SizeType and Size_SourceIsInterface <> 0) then{$ENDIF}
         if not (tsWindowCreating in FOwner.FStates) then
           if (hoAutoResize in FOptions) and not (hsAutoSizing in FStates) then
           begin
@@ -18012,6 +18014,9 @@ begin
   // when changing a scrollbar. Usually this is no problem since with the second level recursion no change of the
   // window size happens (the same values for the scrollbars are set, which shouldn't cause a window size change).
   // Appearently, this applies not to all systems, however.
+
+  // Issue #42856
+  {$IFDEF WINDOWS}if (Message.SizeType and Size_SourceIsInterface <> 0) then{$ENDIF}
   if HandleAllocated and ([tsSizing, tsWindowCreating] * FStates = []) and (ClientHeight > 0) then
   try
     DoStateChange([tsSizing]);
