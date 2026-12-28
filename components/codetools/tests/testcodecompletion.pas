@@ -102,6 +102,8 @@ type
     procedure TestCompleteLocalVar_TryExpr;
     procedure TestCompleteLocalVarForAnonymousFunction1;
     procedure TestCompleteLocalVarForAnonymousFunction2;
+    procedure TestCompleteLocalVar_Initialization;
+    procedure TestCompleteLocalVar_Finalization;
 
     // complete event assignment
     procedure TestCompleteEventAssignmentDelphi;
@@ -2941,6 +2943,54 @@ begin
   '          end',
   '        end);',
   '    end);',
+  'end.'
+  ]);
+end;
+
+procedure TTestCodeCompletion.TestCompleteLocalVar_Initialization;
+begin
+  Test('TestCompleteLocalVar_Initialization',
+  ['unit Unit1;',
+  'interface',
+  'implementation',
+  'initialization',
+  '  s := '''';',
+  'end.'
+  ],
+  5,3,
+  ['unit Unit1;',
+  'interface',
+  'implementation',
+  '',
+  'var',
+  '  s: String;',
+  '',
+  'initialization',
+  '  s := '''';',
+  'end.'
+  ]);
+end;
+
+procedure TTestCodeCompletion.TestCompleteLocalVar_Finalization;
+begin
+  Test('TestCompleteLocalVar_Finalization',
+  ['unit Unit1;',
+  'interface',
+  'implementation',
+  'finalization',
+  '  s := '''';',
+  'end.'
+  ],
+  5,3,
+  ['unit Unit1;',
+  'interface',
+  'implementation',
+  '',
+  'var',
+  '  s: String;',
+  '',
+  'finalization',
+  '  s := '''';',
   'end.'
   ]);
 end;

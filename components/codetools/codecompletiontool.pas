@@ -1249,6 +1249,7 @@ begin
   // find the level and find sections in front
   Node:=Tree.Root;
   VarSectionNode:=nil;
+  BeginBlockNode:=nil;
   OtherSectionNode:=nil;
   HeaderNode:=nil;
   ParentNode:=nil;
