@@ -100,6 +100,14 @@ begin
     g_object_set_data(PGObject(widget), 'lcl-layout-gen', Pointer(PtrUInt(WinGen)));
   end;
 
+  if (allocation^.width <> Last1W) or (allocation^.height <> Last1H) then
+  begin
+    g_object_set_data(PGObject(widget), 'lcl-prev2-aw', Pointer(PtrInt(Last1W)));
+    g_object_set_data(PGObject(widget), 'lcl-prev2-ah', Pointer(PtrInt(Last1H)));
+    g_object_set_data(PGObject(widget), 'lcl-prev-aw', Pointer(PtrInt(allocation^.width)));
+    g_object_set_data(PGObject(widget), 'lcl-prev-ah', Pointer(PtrInt(allocation^.height)));
+  end;
+
   if ((allocation^.width <> Last1W) or (allocation^.height <> Last1H)) and
      (allocation^.width = Last2W) and (allocation^.height = Last2H) and
      (Last2W <> 0) and (Last2H <> 0) then
@@ -123,14 +131,6 @@ begin
     if ((allocation^.width <> Last1W) or (allocation^.height <> Last1H)) and
        ((allocation^.width <> Last2W) or (allocation^.height <> Last2H)) then
       g_object_set_data(PGObject(widget), 'lcl-pingpong-cnt', nil);
-
-  if (allocation^.width <> Last1W) or (allocation^.height <> Last1H) then
-  begin
-    g_object_set_data(PGObject(widget), 'lcl-prev2-aw', Pointer(PtrInt(Last1W)));
-    g_object_set_data(PGObject(widget), 'lcl-prev2-ah', Pointer(PtrInt(Last1H)));
-    g_object_set_data(PGObject(widget), 'lcl-prev-aw', Pointer(PtrInt(allocation^.width)));
-    g_object_set_data(PGObject(widget), 'lcl-prev-ah', Pointer(PtrInt(allocation^.height)));
-  end;
 
   min_h := 0; nat_h := 0; min_w := 0; nat_w := 0;
   ParentClass^.get_preferred_height(widget, @min_h, @nat_h);
