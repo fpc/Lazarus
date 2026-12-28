@@ -356,7 +356,8 @@ tests-lazutils:
     TEST_PROJECT_RUNCMD: ./TestLazUtils
     OUTPUT_FILE: testresults_lazutils.xml
   rules:
-    - !reference [.manualjob, rules]
+    - !reference [.runscheduled, rules]
+    - !reference [.onsuccessjob, rules]
 
 tests-lcl:
   extends: .tests-base
