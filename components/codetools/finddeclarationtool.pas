@@ -2856,19 +2856,10 @@ begin
 
     if InComment then begin
       // search identifier in comment in the scope of CursorNode
-    end else if (CursorNode.Desc = ctnUseUnitNamespace) then begin
-      NewExprType.Desc:=xtContext;
-      NewExprType.Context.Node:=CursorNode;
-      NewExprType.Context.Tool:=Self;
-      CleanPosToCaret(CursorNode.StartPos, NewPos);
-      NewTopLine := NewPos.Y;
-      BlockTopLine := NewTopLine;
-      CleanPosToCaret(CursorNode.EndPos, NewPos);
-      BlockBottomLine := NewPos.Y;
-      Result := True;
-      Exit;
-    end else if (CursorNode.Desc in [ctnUsesSection,ctnUseUnitClearName]) then begin
-      // in uses section -> jump to unit
+    end else if (CursorNode.Desc in [ctnUsesSection,ctnContainsSection,
+      ctnUseUnit,ctnUseUnitNamespace,ctnUseUnitClearName])
+    then begin
+      // in uses/contains section -> jump to unit
       //DebugLn(['TFindDeclarationTool.FindDeclaration IsUsesSection']);
       Result:=FindDeclarationInUsesSection(CursorNode,CleanCursorPos,
                                            NewPos,NewTopLine);
@@ -3903,40 +3894,55 @@ function TFindDeclarationTool.FindDeclarationInUsesSection(
 var
   AUnitName, UnitInFilename: string;
   UnitNamePos, UnitInFilePos: TAtomPosition;
-
+  CommentStart, CommentEnd, UnitEndPos: integer;
 begin
   Result:=false;
   {$IFDEF ShowTriedContexts}
   DebugLn('TFindDeclarationTool.FindDeclarationInUsesSection A');
   {$ENDIF}
   {$IFDEF CheckNodeTool}CheckNodeTool(UsesNode);{$ENDIF}
+  if (UsesNode.StartPos<=CleanPos)
+  and CleanPosIsInComment(CleanPos,UsesNode.StartPos,CommentStart,CommentEnd)
+  and (CleanPos>CommentStart) then
+    exit;
   // reparse uses section, ignore errors after CleanPos
   MoveCursorToNodeStart(UsesNode);
   if (UsesNode.Desc=ctnUsesSection) then begin
     ReadNextAtom;
     if not UpAtomIs('USES') then
       RaiseUsesExpected(20170421200506);
-  end else
-  if (UsesNode.Desc in [ctnUseUnitNamespace,ctnUseUnitClearName]) then
+  end else if (UsesNode.Desc=ctnContainsSection) then begin
+    ReadNextAtom;
+    if not UpAtomIs('CONTAINS') then
+      RaiseExceptionFmt(20261227185000,ctsStrExpectedButAtomFound,['contains',GetAtom]);
+  end else if (UsesNode.Desc in [ctnUseUnitNamespace,ctnUseUnitClearName])
+  and (UsesNode.Parent<>nil) then
     MoveCursorToNodeStart(UsesNode.Parent);
 
   repeat
     ReadNextAtom;  // read name
     if CurPos.StartPos>CleanPos then break;
     if CurPos.Flag=cafSemicolon then break;
-    ReadNextUsedUnit(UnitNamePos,UnitInFilePos);
-    if CleanPos<=CurPos.StartPos then begin
+    if not ReadNextUsedUnit(UnitNamePos,UnitInFilePos) then break;
+    if UnitInFilePos.EndPos>UnitNamePos.EndPos then
+      UnitEndPos:=UnitInFilePos.EndPos
+    else
+      UnitEndPos:=UnitNamePos.EndPos;
+    if CleanPos<=UnitEndPos then begin
       // cursor is on an used unit -> try to locate it
       MoveCursorToCleanPos(UnitNamePos.StartPos);
       ReadNextAtom;
       AUnitName:=ExtractUsedUnitNameAtCursor(@UnitInFilename);
       NewPos.Code:=FindUnitSource(AUnitName,UnitInFilename,true,UnitNamePos.StartPos);
-      NewPos.X:=1;
-      NewPos.Y:=1;
-      NewTopLine:=1;
-      Result:=true;
+      if NewPos.Code<>nil then begin
+        NewPos.X:=1;
+        NewPos.Y:=1;
+        NewTopLine:=1;
+        Result:=true;
+      end;
       exit;
     end;
+    if CleanPos<=CurPos.StartPos then break;
     if CurPos.Flag=cafSemicolon then break;
     if CurPos.Flag<>cafComma then
       RaiseExceptionFmt(20170421200032,ctsStrExpectedButAtomFound,[';',GetAtom])

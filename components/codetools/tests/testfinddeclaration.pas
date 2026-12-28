@@ -308,6 +308,7 @@ type
     procedure TestFindDeclaration_NS_FN_DottedUses;
     procedure TestFindDeclaration_NS_MultiDottedUses;
     procedure TestFindDeclaration_NS_MultiDottedPrg;
+    procedure TestFindDeclaration_NS_UsesClause;
     procedure TestGatherIdentifier_NS_MultiDottedUses;
 
     // directives
@@ -4371,6 +4372,298 @@ begin
   finally
     RedUnit.IsDeleted:=true;
     RedRedUnit.IsDeleted:=true;
+  end;
+end;
+
+procedure TTestFindDeclaration.TestFindDeclaration_NS_UsesClause;
+var
+  PlainUnit, RedGreenUnit, RedGreenBlueUnit, OmittedUnit, SubDottedUnit,
+    AmpUnit, AdjCode, PkgCode: TCodeBuffer;
+
+  procedure FindPosInCode(aCode: TCodeBuffer; const Needle: string;
+    Offset: integer; out X, Y: integer);
+  var
+    p: SizeInt;
+  begin
+    p:=Pos(Needle,aCode.Source);
+    AssertTrue('Missing snippet "'+Needle+'"',p>0);
+    AssertEquals('Non-unique snippet "'+Needle+'"',0,PosEx(Needle,aCode.Source,p+1));
+    aCode.AbsoluteToLineCol(p+Offset,Y,X);
+  end;
+
+  procedure CheckUsesJump(aCode: TCodeBuffer; const Needle: string;
+    Offset: integer; ExpectedCode: TCodeBuffer; Flags: TFindSmartFlags;
+    ExpectedX, ExpectedY: integer);
+  var
+    X, Y, NewX, NewY, NewTopLine, BlockTopLine, BlockBottomLine: integer;
+    NewCode: TCodeBuffer;
+    Desc: string;
+  begin
+    FindPosInCode(aCode,Needle,Offset,X,Y);
+    Desc:='"'+Needle+'"+'+IntToStr(Offset)+' ('+IntToStr(Y)+','+IntToStr(X)+')';
+    if not CodeToolBoss.FindDeclaration(aCode,X,Y,NewCode,NewX,NewY,
+      NewTopLine,BlockTopLine,BlockBottomLine,Flags)
+    then
+      Fail('FindDeclaration failed at '+Desc+': '+CodeToolBoss.ErrorMessage);
+    AssertEquals('Target file at '+Desc,ExpectedCode.Filename,NewCode.Filename);
+    AssertEquals('Target X at '+Desc,ExpectedX,NewX);
+    AssertEquals('Target Y at '+Desc,ExpectedY,NewY);
+    AssertEquals('BlockTopLine at '+Desc,NewY,BlockTopLine);
+    AssertEquals('BlockBottomLine at '+Desc,NewY,BlockBottomLine);
+  end;
+
+  procedure CheckNoJump(aCode: TCodeBuffer; const Needle: string;
+    Offset: integer; Flags: TFindSmartFlags);
+  var
+    X, Y, NewX, NewY, NewTopLine, BlockTopLine, BlockBottomLine: integer;
+    NewCode: TCodeBuffer;
+  begin
+    FindPosInCode(aCode,Needle,Offset,X,Y);
+    CodeToolBoss.ClearError;
+    if CodeToolBoss.FindDeclaration(aCode,X,Y,NewCode,NewX,NewY,
+      NewTopLine,BlockTopLine,BlockBottomLine,Flags)
+    then
+      Fail('Expected FindDeclaration=False at "'+Needle+'"+'+IntToStr(Offset)
+        +', but jumped to '+NewCode.Filename+'('+IntToStr(NewY)+','+IntToStr(NewX)+')');
+  end;
+
+  procedure CheckTwoStepJumpFromBody(aCode: TCodeBuffer; const Needle: string;
+    Offset: integer; ExpectedUsesLine: integer; ExpectedUnit: TCodeBuffer);
+  var
+    X, Y, UsesX, UsesY, NewX, NewY, NewTopLine, BlockTopLine, BlockBottomLine: integer;
+    UsesCode, NewCode: TCodeBuffer;
+    Desc: string;
+  begin
+    FindPosInCode(aCode,Needle,Offset,X,Y);
+    Desc:='step 1 at "'+Needle+'"+'+IntToStr(Offset);
+    if not CodeToolBoss.FindDeclaration(aCode,X,Y,UsesCode,UsesX,UsesY,
+      NewTopLine,BlockTopLine,BlockBottomLine)
+    then
+      Fail('FindDeclaration failed '+Desc+': '+CodeToolBoss.ErrorMessage);
+    AssertEquals('Step 1 stays in source file ('+Desc+')',aCode.Filename,UsesCode.Filename);
+    AssertEquals('Step 1 jumps to uses line ('+Desc+')',ExpectedUsesLine,UsesY);
+
+    Desc:='step 2 from uses ('+IntToStr(UsesY)+','+IntToStr(UsesX)+')';
+    if not CodeToolBoss.FindDeclaration(UsesCode,UsesX,UsesY,NewCode,NewX,NewY,
+      NewTopLine,BlockTopLine,BlockBottomLine)
+    then
+      Fail('FindDeclaration failed '+Desc+': '+CodeToolBoss.ErrorMessage);
+    AssertEquals('Step 2 jumps to unit ('+Desc+')',ExpectedUnit.Filename,NewCode.Filename);
+    AssertEquals('Step 2 X ('+Desc+')',1,NewX);
+    AssertEquals('Step 2 Y ('+Desc+')',1,NewY);
+  end;
+
+begin
+  AddNameSpace('OmittedNS');
+  PlainUnit:=CodeToolBoss.CreateFile('plainunit.pp');
+  RedGreenUnit:=CodeToolBoss.CreateFile('red.green.pp');
+  RedGreenBlueUnit:=CodeToolBoss.CreateFile('red.green.blue.pp');
+  OmittedUnit:=CodeToolBoss.CreateFile('omittedns.foo.bar.pp');
+  SubDottedUnit:=CodeToolBoss.CreateFile('sub_dotted.pp');
+  AmpUnit:=CodeToolBoss.CreateFile('unit.type.end.pp');
+  AdjCode:=CodeToolBoss.CreateFile('testadjcomments.pas');
+  PkgCode:=CodeToolBoss.CreateFile('testpkg_dotted.dpk');
+  try
+    PlainUnit.Source:=LinesToStr([
+      'unit PlainUnit;',
+      'interface',
+      'var PlainVal: word;',
+      'implementation',
+      'end.']);
+    RedGreenUnit.Source:=LinesToStr([
+      'unit Red.Green;',
+      'interface',
+      'var Two: word;',
+      'implementation',
+      'end.']);
+    RedGreenBlueUnit.Source:=LinesToStr([
+      'unit Red.Green.Blue;',
+      'interface',
+      'var Three: word;',
+      'implementation',
+      'end.']);
+    OmittedUnit.Source:=LinesToStr([
+      'unit OmittedNS.Foo.Bar;',
+      'interface',
+      'var OmittedVal: word;',
+      'implementation',
+      'end.']);
+    SubDottedUnit.Source:=LinesToStr([
+      'unit Sub.Dotted;',
+      'interface',
+      'var SubVal: word;',
+      'implementation',
+      'end.']);
+    AmpUnit.Source:=LinesToStr([
+      'unit &unit.&type.&end;',
+      'interface',
+      'var AmpVal: word;',
+      'implementation',
+      'end.']);
+
+    Add([
+      'unit TestUsesNS;',
+      '{$mode objfpc}{$H+}',
+      'interface',
+      'uses',
+      '  {LeadComment} Red.Green,',
+      '  Red.',
+      '    Green {MidComment}.Blue {TrailComment},',
+      '  Sub.Dotted in ''sub_dotted.pp'';',
+      'type',
+      '  TIntfType = integer;',
+      'implementation',
+      'uses',
+      '  {TIntfType} Foo.Bar,',
+      '  &unit.&type.&end // LineComment',
+      '  ;',
+      'begin',
+      '  Red.Green.Blue.Three:=3;',
+      'end.',
+      '']);
+    DoParseModule(Code,FMainTool);
+
+    // Every namespace prefix, dot, clear name, and identifier-end position in uses
+    CheckUsesJump(Code,'Red.Green,',0,RedGreenUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(Code,'Red.Green,',2,RedGreenUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(Code,'Red.Green,',3,RedGreenUnit,DefaultFindSmartFlags,1,1); // on '.'
+    CheckUsesJump(Code,'Red.Green,',4,RedGreenUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(Code,'Red.Green,',9,RedGreenUnit,DefaultFindSmartFlags,1,1); // at 'Green|'
+
+    // fsfSearchSourceName (used by FindMainDeclaration and CodeHelp) jumps to unit header name
+    CheckUsesJump(Code,'Red.Green,',0,RedGreenUnit,
+      [fsfFindMainDeclaration,fsfSearchSourceName],6,1);
+    CheckUsesJump(Code,'Red.Green,',3,RedGreenUnit,
+      [fsfFindMainDeclaration,fsfSearchSourceName],6,1);
+    CheckUsesJump(Code,'Red.Green,',4,RedGreenUnit,
+      [fsfFindMainDeclaration,fsfSearchSourceName],6,1);
+
+    // Multi-line multi-dotted unit in uses: first prefix, second prefix, clear name
+    CheckUsesJump(Code,'  Red.'+LineEnding,2,RedGreenBlueUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(Code,'  Red.'+LineEnding,5,RedGreenBlueUnit,DefaultFindSmartFlags,1,1); // on '.'
+    CheckUsesJump(Code,'    Green {MidComment}.Blue',4,RedGreenBlueUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(Code,'    Green {MidComment}.Blue',22,RedGreenBlueUnit,DefaultFindSmartFlags,1,1); // on second '.'
+    CheckUsesJump(Code,'    Green {MidComment}.Blue',23,RedGreenBlueUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(Code,'    Green {MidComment}.Blue',27,RedGreenBlueUnit,DefaultFindSmartFlags,1,1); // at 'Blue|'
+
+    // Dotted unit with "in 'filename'" clause: prefix, dot, clear name, end of clear name, 'in', literal
+    CheckUsesJump(Code,'Sub.Dotted in ''sub_dotted.pp''',0,SubDottedUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(Code,'Sub.Dotted in ''sub_dotted.pp''',3,SubDottedUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(Code,'Sub.Dotted in ''sub_dotted.pp''',4,SubDottedUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(Code,'Sub.Dotted in ''sub_dotted.pp''',10,SubDottedUnit,DefaultFindSmartFlags,1,1); // 'Dotted|'
+    CheckUsesJump(Code,'Sub.Dotted in ''sub_dotted.pp''',11,SubDottedUnit,DefaultFindSmartFlags,1,1); // 'in'
+    CheckUsesJump(Code,'Sub.Dotted in ''sub_dotted.pp''',15,SubDottedUnit,DefaultFindSmartFlags,1,1); // inside string
+
+    // Omitted default namespace (-FNOmittedNS) with dotted suffix in implementation uses
+    CheckUsesJump(Code,'Foo.Bar,',0,OmittedUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(Code,'Foo.Bar,',3,OmittedUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(Code,'Foo.Bar,',4,OmittedUnit,DefaultFindSmartFlags,1,1);
+
+    // Ampersand-escaped namespace and clear-name segments
+    CheckUsesJump(Code,'&unit.&type.&end',0,AmpUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(Code,'&unit.&type.&end',1,AmpUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(Code,'&unit.&type.&end',6,AmpUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(Code,'&unit.&type.&end',12,AmpUnit,DefaultFindSmartFlags,1,1);
+
+    // Keywords, comments, and trailing whitespace in uses must not jump to a unit
+    CheckNoJump(Code,'uses'+LineEnding+'  {LeadComment}',0,DefaultFindSmartFlags);
+    CheckNoJump(Code,'{LeadComment}',0,DefaultFindSmartFlags);
+    CheckNoJump(Code,'{LeadComment}',2,DefaultFindSmartFlags);
+    CheckNoJump(Code,'{MidComment}',2,DefaultFindSmartFlags);
+    CheckUsesJump(Code,'Blue {TrailComment}',4,RedGreenBlueUnit,DefaultFindSmartFlags,1,1);
+    CheckNoJump(Code,'Blue {TrailComment}',5,DefaultFindSmartFlags); // after space, on '{'
+    CheckNoJump(Code,'{TrailComment}',2,DefaultFindSmartFlags);
+    CheckNoJump(Code,'{TIntfType}',2,DefaultFindSmartFlags);
+    CheckUsesJump(Code,'&end // LineComment',4,AmpUnit,DefaultFindSmartFlags,1,1);
+    CheckNoJump(Code,'&end // LineComment',5,DefaultFindSmartFlags); // after space, on '/'
+    CheckNoJump(Code,'// LineComment',4,DefaultFindSmartFlags);
+    // With fsfSearchInComments enabled, comments inside uses still resolve identifiers in scope
+    CheckUsesJump(Code,'{TIntfType}',1,Code,
+      DefaultFindSmartFlags+[fsfSearchInComments],3,10);
+
+    // Adjacent comments without whitespace: caret at identifier/literal end (CleanPos=CommentStart)
+    // must still jump (used by Rename/FindReferences and FindDeclaration without fsfSearchInComments),
+    // while positions strictly inside the comment (CleanPos>CommentStart) must not jump.
+    AdjCode.Source:=LinesToStr([
+      'unit TestAdjComments;',
+      '{$mode objfpc}{$H+}',
+      'interface',
+      'uses',
+      '  {BeforePlain}PlainUnit{AfterBrace},',
+      '  Red{AfterPrefix}.{AfterDot}Green(*AfterParen*),',
+      '  Sub.Dotted in ''sub_dotted.pp''//AfterLine',
+      '  ;',
+      'implementation',
+      'end.']);
+    CheckNoJump(AdjCode,'{BeforePlain}PlainUnit',0,DefaultFindSmartFlags);
+    CheckNoJump(AdjCode,'{BeforePlain}PlainUnit',1,DefaultFindSmartFlags);
+    CheckUsesJump(AdjCode,'{BeforePlain}PlainUnit',13,PlainUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(AdjCode,'PlainUnit{AfterBrace}',9,PlainUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(AdjCode,'PlainUnit{AfterBrace}',9,PlainUnit,
+      [fsfFindMainDeclaration,fsfSearchSourceName],6,1);
+    CheckNoJump(AdjCode,'PlainUnit{AfterBrace}',10,DefaultFindSmartFlags);
+
+    CheckUsesJump(AdjCode,'Red{AfterPrefix}.{AfterDot}Green(*AfterParen*)',0,
+      RedGreenUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(AdjCode,'Red{AfterPrefix}.{AfterDot}Green(*AfterParen*)',3,
+      RedGreenUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(AdjCode,'Red{AfterPrefix}.{AfterDot}Green(*AfterParen*)',3,
+      RedGreenUnit,[fsfFindMainDeclaration,fsfSearchSourceName],6,1);
+    CheckNoJump(AdjCode,'Red{AfterPrefix}.{AfterDot}Green(*AfterParen*)',4,
+      DefaultFindSmartFlags);
+    CheckUsesJump(AdjCode,'Red{AfterPrefix}.{AfterDot}Green(*AfterParen*)',16,
+      RedGreenUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(AdjCode,'Red{AfterPrefix}.{AfterDot}Green(*AfterParen*)',17,
+      RedGreenUnit,DefaultFindSmartFlags,1,1);
+    CheckNoJump(AdjCode,'Red{AfterPrefix}.{AfterDot}Green(*AfterParen*)',18,
+      DefaultFindSmartFlags);
+    CheckUsesJump(AdjCode,'Red{AfterPrefix}.{AfterDot}Green(*AfterParen*)',27,
+      RedGreenUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(AdjCode,'Red{AfterPrefix}.{AfterDot}Green(*AfterParen*)',32,
+      RedGreenUnit,DefaultFindSmartFlags,1,1);
+    CheckNoJump(AdjCode,'Red{AfterPrefix}.{AfterDot}Green(*AfterParen*)',33,
+      DefaultFindSmartFlags);
+    CheckNoJump(AdjCode,'Red{AfterPrefix}.{AfterDot}Green(*AfterParen*)',34,
+      DefaultFindSmartFlags);
+
+    CheckUsesJump(AdjCode,'Sub.Dotted in ''sub_dotted.pp''//AfterLine',29,
+      SubDottedUnit,DefaultFindSmartFlags,1,1);
+    CheckNoJump(AdjCode,'Sub.Dotted in ''sub_dotted.pp''//AfterLine',30,
+      DefaultFindSmartFlags);
+    CheckNoJump(AdjCode,'Sub.Dotted in ''sub_dotted.pp''//AfterLine',31,
+      DefaultFindSmartFlags);
+
+    // Two-step navigation from qualified unit prefix in code body -> uses -> target unit
+    CheckTwoStepJumpFromBody(Code,'Red.Green.Blue.Three',0,6,RedGreenBlueUnit);
+    CheckTwoStepJumpFromBody(Code,'Red.Green.Blue.Three',4,7,RedGreenBlueUnit);
+    CheckTwoStepJumpFromBody(Code,'Red.Green.Blue.Three',10,7,RedGreenBlueUnit);
+
+    // Delphi package contains section with dotted units
+    PkgCode.Source:=LinesToStr([
+      'package testpkg_dotted;',
+      'uses Red.Green;',
+      'contains',
+      '  Red.Green.Blue,',
+      '  Sub.Dotted in ''sub_dotted.pp'';',
+      'end.']);
+    CheckNoJump(PkgCode,'contains',0,DefaultFindSmartFlags);
+    CheckUsesJump(PkgCode,'Red.Green.Blue,',0,RedGreenBlueUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(PkgCode,'Red.Green.Blue,',4,RedGreenBlueUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(PkgCode,'Red.Green.Blue,',10,RedGreenBlueUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(PkgCode,'Red.Green.Blue,',14,RedGreenBlueUnit,DefaultFindSmartFlags,1,1);
+    CheckUsesJump(PkgCode,'Sub.Dotted in ''sub_dotted.pp'';',0,SubDottedUnit,
+      [fsfFindMainDeclaration,fsfSearchSourceName],6,1);
+    CheckUsesJump(PkgCode,'Sub.Dotted in ''sub_dotted.pp'';',29,SubDottedUnit,
+      DefaultFindSmartFlags,1,1);
+  finally
+    PlainUnit.IsDeleted:=true;
+    RedGreenUnit.IsDeleted:=true;
+    RedGreenBlueUnit.IsDeleted:=true;
+    OmittedUnit.IsDeleted:=true;
+    SubDottedUnit.IsDeleted:=true;
+    AmpUnit.IsDeleted:=true;
+    AdjCode.IsDeleted:=true;
+    PkgCode.IsDeleted:=true;
   end;
 end;
 
