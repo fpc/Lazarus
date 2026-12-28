@@ -1321,14 +1321,12 @@ begin
         ThreadCount := 0; // Add more TFpThreadWorkerTerminateItem      inc(i);
       inc(i);
     end;
-    // Ensure the last worker thread has left FThreadMonitor in RemoveThread,
-    // and free any TFpThreadWorkerTerminateItem items that were not picked up.
+    // CurrentCount is already 0, but the last worker may still be inside
+    // RemoveThread. Wait until it has left FThreadMonitor, before Destroy frees it.
     FThreadMonitor.Enter;
-    try
-      Clear;
-    finally
-      FThreadMonitor.Leave;
-    end;
+    FThreadMonitor.Leave;
+    // Free any TFpThreadWorkerTerminateItem items that were not picked up
+    Clear;
   end;
 end;
 
