@@ -8,7 +8,7 @@ uses
   Classes, SysUtils, LazFileUtils, LazLogger, DbgIntfDebuggerBase,
   TestDbgConfig, TTestDbgExecuteables, TestDbgTestSuites, TestDbgControl,
   FpDebugDebugger, LazDebuggerIntf, LazDebuggerIntfBaseTypes, Dialogs, Forms,
-  FpDbgDwarfFreePascal, FpDbgClasses;
+  FpDbgDwarfFreePascal, FpDbgClasses, FpdMemoryTools;
 
 type
 
@@ -17,13 +17,26 @@ type
   THookedFpDebugDebugger = class(TFpDebugDebugger)
   protected
     procedure LockRelease; override;
+    function CreateMemModel: TFpDbgMemModel; override;
   public
     LockRelCount: Integer;
+    // Memory at address 0 is readable, as on targets that have memory there
+    AddressZeroReadable: Boolean;
   end;
 
 implementation
 
 type
+  { TTestMemModel }
+
+  TTestMemModel = class(TFpDbgMemModel)
+  private
+    FDebugger: THookedFpDebugDebugger;
+  public
+    constructor Create(ADebugger: THookedFpDebugDebugger);
+    function IsReadableMemory(const ALocation: TFpDbgMemLocation): Boolean; override;
+  end;
+
   { TTestFpDebugDebugger }
 
   TTestFpDebugDebugger = class(TTestDbgDebugger)
@@ -84,6 +97,23 @@ begin
     Result := Copy(AppDir, 1, p - 1);
 end;
 
+{ TTestMemModel }
+
+constructor TTestMemModel.Create(ADebugger: THookedFpDebugDebugger);
+begin
+  inherited Create;
+  FDebugger := ADebugger;
+end;
+
+function TTestMemModel.IsReadableMemory(const ALocation: TFpDbgMemLocation
+  ): Boolean;
+begin
+  if FDebugger.AddressZeroReadable then
+    Result := ALocation.MType in [mlfTargetMem, mlfSelfMem]
+  else
+    Result := inherited IsReadableMemory(ALocation);
+end;
+
 { THookedFpDebugDebugger }
 
 procedure THookedFpDebugDebugger.LockRelease;
@@ -91,6 +121,11 @@ begin
   if (FDbgController <> nil) and not (FDbgController.Event in [deLoadLibrary, deUnloadLibrary]) then
     inc(LockRelCount);
   inherited LockRelease;
+end;
+
+function THookedFpDebugDebugger.CreateMemModel: TFpDbgMemModel;
+begin
+  Result := TTestMemModel.Create(Self);
 end;
 
 { TTestFpDebugDebugger }

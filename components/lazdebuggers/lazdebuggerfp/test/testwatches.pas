@@ -31,6 +31,7 @@ type
     procedure TestWatchesIntrinsic2;
     procedure TestWatchesFunctions;
     procedure TestWatchesFunctions2;
+    procedure TestWatchesFunctionsAddrZero;
     procedure TestWatchesFunctionsWithString;
     procedure TestWatchesFunctionsWithRecord;
     procedure TestWatchesFunctionsSysVarToLStr;
@@ -47,7 +48,7 @@ implementation
 
 var
   ControlTestWatch, ControlTestWatchScope, ControlTestWatchesProperties, ControlTestWatchValue, ControlTestWatchIntrinsic, ControlTestWatchIntrinsic2,
-  ControlTestWatchFunct, ControlTestWatchFunct2, ControlTestWatchFunctStr, ControlTestWatchFunctRec,
+  ControlTestWatchFunct, ControlTestWatchFunct2, ControlTestWatchFunctAddrZero, ControlTestWatchFunctStr, ControlTestWatchFunctRec,
   ControlTestWatchFunctVariant, ControlTestWatchAddressOf, ControlTestWatchTypeCast, ControlTestModify,
   ControlTestExpression, ControlTestErrors, ControlTestRTTI, ControlTestMangled: Pointer;
 
@@ -2706,6 +2707,80 @@ begin
     t.EvaluateWatches;
     t.CheckResults;
 
+
+  finally
+    Debugger.RunToNextPause(dcStop);
+    t.Free;
+    Debugger.ClearDebuggerMonitors;
+    Debugger.FreeDebugger;
+
+    AssertTestErrors;
+  end;
+end;
+
+procedure TTestWatches.TestWatchesFunctionsAddrZero;
+var
+  ExeName: String;
+  t: TWatchExpectationList;
+  Src: TCommonSource;
+  BrkPrg: TDBGBreakPoint;
+  Thread: Integer;
+  FnAtZero, MethAtZero: Boolean;
+
+  function IsAddrZero(AIdx: Integer): Boolean;
+  var
+    WtchVal: TWatchValue;
+  begin
+    WtchVal := t.Tests[AIdx]^.TstWatch.Values[Thread, 0];
+    Result := (WtchVal <> nil) and (WtchVal.Validity = ddsValid) and
+      (WtchVal.ResultData <> nil) and
+      (WtchVal.ResultData.ValueKind = rdkPointerVal) and
+      (WtchVal.ResultData.AsQWord = 0);
+  end;
+
+begin
+  if SkipTest then exit;
+  if not TestControlCanTest(ControlTestWatchFunctAddrZero) then exit;
+  t := nil;
+
+  Src := GetCommonSourceFor(AppDir + 'WatchesFuncAddrZeroPrg.pas');
+  TestCompile(Src, ExeName);
+
+  AssertTrue('Start debugger', Debugger.StartDebugger(AppDir, ExeName));
+  // Otherwise address 0 is refused before the call is attempted
+  THookedFpDebugDebugger(Debugger.LazDebugger).AddressZeroReadable := True;
+
+  try
+    t := TWatchExpectationList.Create(Self);
+    t.AcceptSkSimple := [skInteger, skCardinal];
+    t.AddTypeNameAlias('integer', 'integer|longint');
+
+    BrkPrg         := Debugger.SetBreakPoint(Src, 'Prg');
+    AssertDebuggerNotInErrorState;
+    RunToPause(BrkPrg);
+
+    // Whether the linker removes them depends on the target and its linker.
+    // Where one is kept, it has a real entry point and there is nothing to test.
+    t.Clear;
+    t.AddWithoutExpect('', '@DroppedFn');
+    t.AddWithoutExpect('', '@DropObj.GetValPub');
+    t.EvaluateWatches;
+    Thread := Debugger.Threads.Threads.CurrentThreadId;
+    FnAtZero := IsAddrZero(0);
+    MethAtZero := IsAddrZero(1);
+
+    t.Clear;
+    t.Add('KeptFn(3)',             weInteger(4)).AddEvalFlag([defAllowFunctionCall]);
+    t.Add('KeptObj.GetValPub(5)',  weInteger(15)).AddEvalFlag([defAllowFunctionCall]);
+    // Removed by the linker: their entry point is address 0
+    if FnAtZero then
+      t.Add('DroppedFn(3)',        weMatchErr('function call not possible')).AddEvalFlag([defAllowFunctionCall]);
+    if MethAtZero then
+      t.Add('DropObj.GetValPub(5)', weMatchErr('function call not possible')).AddEvalFlag([defAllowFunctionCall]);
+    t.Add('KeptFn(5)',             weInteger(6)).AddEvalFlag([defAllowFunctionCall]);
+
+    t.EvaluateWatches;
+    t.CheckResults;
 
   finally
     Debugger.RunToNextPause(dcStop);
@@ -5611,6 +5686,7 @@ initialization
   ControlTestWatchIntrinsic2:= TestControlRegisterTest('Intrinsic2', ControlTestWatch);
   ControlTestWatchFunct     := TestControlRegisterTest('Function', ControlTestWatch);
   ControlTestWatchFunct2    := TestControlRegisterTest('Function2', ControlTestWatch);
+  ControlTestWatchFunctAddrZero := TestControlRegisterTest('FunctionAddrZero', ControlTestWatch);
   ControlTestWatchFunctStr  := TestControlRegisterTest('FunctionString', ControlTestWatch);
   ControlTestWatchFunctRec  := TestControlRegisterTest('FunctionRecord', ControlTestWatch);
   ControlTestWatchFunctVariant:= TestControlRegisterTest('FunctionSysVarToLstr', ControlTestWatch);
