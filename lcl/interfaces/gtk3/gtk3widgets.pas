@@ -794,6 +794,8 @@ type
       path_is_currently_selected: GBoolean; AData: GPointer): GBoolean; cdecl; static;
     class procedure ListViewItemSelected(ASelection: PGtkTreeSelection;
       AData: GPointer); cdecl; static;
+    class procedure ListViewCursorChanged(ATreeView: PGtkTreeView;
+      AData: GPointer); cdecl; static;
   private
     FPreselectedIndices: TFPList;
     FIconViewSelOld: array of Boolean;
@@ -13066,6 +13068,43 @@ begin
   end;
 end;
 
+class procedure TGtk3ListView.ListViewCursorChanged(ATreeView: PGtkTreeView;
+  AData: GPointer); cdecl;
+var
+  Path: PGtkTreePath;
+  Column: PGtkTreeViewColumn;
+  Msg: TLMNotify;
+  NM: TNMListView;
+  AIndex: Integer;
+begin
+  if (AData = nil) or TGtk3Widget(AData).InUpdate or (TGtk3Widget(AData).LCLObject = nil) then
+    exit;
+
+  Path := nil;
+  Column := nil;
+  ATreeView^.get_cursor(@Path, @Column);
+  if Path = nil then
+    exit;
+
+  AIndex := gtk_tree_path_get_indices(Path)^;
+  gtk_tree_path_free(Path);
+
+  if (AIndex < 0) or (AIndex >= TCustomListView(TGtk3Widget(AData).LCLObject).Items.Count) then
+    exit;
+
+  FillChar(Msg{%H-}, SizeOf(Msg), 0);
+  Msg.Msg := CN_NOTIFY;
+  FillChar(NM{%H-}, SizeOf(NM), 0);
+  NM.hdr.hwndfrom := HWND(TGtk3Widget(AData));
+  NM.hdr.code := LVN_ITEMCHANGED;
+  NM.iItem := AIndex;
+  NM.iSubItem := 0;
+  NM.uNewState := LVIS_FOCUSED;
+  NM.uChanged := LVIF_STATE;
+  Msg.NMHdr := @NM.hdr;
+  LCLMessageGlue.DeliverMessage(TGtk3Widget(AData).LCLObject, Msg);
+end;
+
 type
   TCustomListViewHack = class(TCustomListView);
 
@@ -13148,6 +13187,7 @@ begin
     gtk_tree_selection_set_select_function(PGtkTreeView(FCentralWidget)^.get_selection, TGtkTreeSelectionFunc(@ListViewItemPreSelected),
       Self, nil);
     g_signal_connect_data(PGtkTreeView(FCentralWidget)^.get_selection, 'changed', TGCallback(@ListViewItemSelected), Self, nil, G_CONNECT_DEFAULT);
+    g_signal_connect_data(PGtkTreeView(FCentralWidget), 'cursor-changed', TGCallback(@ListViewCursorChanged), Self, nil, G_CONNECT_DEFAULT);
 
     PGtkTreeView(FCentralWidget)^.set_headers_visible(AListView.ShowColumnHeaders and (AListView.ViewStyle = vsReport));
     PGtkTreeView(FCentralWidget)^.resize_children;
