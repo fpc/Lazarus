@@ -418,6 +418,7 @@ var
   NewDependency: TPkgDependency;
   ThePath: String;
 begin
+  ModalResult:=mrNone;
   fParams.Clear;
   fParams.FileType:=pftUnit;
   fParams.PkgFileFlags:=[pffHasRegisterProc,pffAddToPkgUsesSection];
@@ -429,16 +430,6 @@ begin
   fParams.IconNormFile:=fIconNormGUI.Filename;
   fParams.Icon150File:=fIcon150GUI.Filename;
   fParams.Icon200File:=fIcon200GUI.Filename;
-
-  // prepend path to unit filename
-  ThePath:=UnitDirectoryEdit.Text;
-  if ThePath='' then
-    ThePath:='.';
-  ThePath:=CreateAbsolutePath(ThePath,LazPackage.Directory);
-  if not DirectoryExists(ThePath) then
-    if not ForceDirectories(ThePath) then
-      raise Exception.Create('NewComponentButtonClick: Cannot create directory '+ThePath);
-  fParams.UnitFilename:=AppendPathDelim(ThePath)+GenerateUnitFileName;
 
   // check if package is readonly
   if LazPackage.ReadOnly then begin
@@ -514,6 +505,21 @@ begin
       exit;
   end;
 
+  // prepend path to unit filename
+  ThePath:=UnitDirectoryEdit.Text;
+  if ThePath='' then
+    ThePath:='.';
+  ThePath:=CreateAbsolutePath(ThePath,LazPackage.Directory);
+  if (not DirectoryExists(ThePath) and not ForceDirectories(ThePath))
+  or not DirectoryIsWritable(ThePath) then begin
+    if IDEMessageDialog(lisDirectoryNotWritable,
+      Format(lisTheDirectoryIsNotWritable, [ThePath])+LineEnding+lisChooseDirectory+'?',
+      mtWarning,[mbYes,mbNo])=mrYes then
+      UnitDirectoryBrowseButtonClick(Sender);
+    exit;
+  end;
+  fParams.UnitFilename:=AppendPathDelim(ThePath)+GenerateUnitFileName;
+
   // create dependency if needed
   PkgComponent:=TPkgComponent(IDEComponentPalette.FindRegComponent(fParams.AncestorType));
   if PkgComponent<>nil then begin
@@ -536,6 +542,7 @@ begin
   if FLazPackage=AValue then exit;
   FLazPackage:=AValue;
   fParams.Pkg:=FLazPackage;
+  UnitDirectoryEdit.Text:=LazPackage.Directory;
   UpdateAvailableAncestorTypes;
   UpdateAvailablePageNames;
 end;
@@ -596,8 +603,6 @@ begin
     NewUnitName:=copy(NewUnitName,2,length(NewUnitName)-1);
   NewUnitName:=PackageGraph.CreateUniqueUnitName(NewUnitName);
   UnitNameEdit.Text:=NewUnitName;
-  // default directory
-  UnitDirectoryEdit.Text:=LazPackage.Directory;
 end;
 
 procedure TAddToPackageDlg.UpdateUnitFilename;
