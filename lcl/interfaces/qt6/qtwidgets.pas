@@ -2874,6 +2874,12 @@ begin
                 Palette.ReloadPaletteBegin;
                 try
                   SetColor(@QColor);
+                  if CanChangeFontColor and (LCLObject.Font.Color <> clDefault) then
+                  begin
+                    ColorRef := ColorToRGB(LCLObject.Font.Color);
+                    QColor_fromRgb(@QColor,Red(ColorRef),Green(ColorRef),Blue(ColorRef));
+                    SetTextColor(@QColor);
+                  end;
                   Result := True;
                   QEvent_accept(Event);
                 finally
