@@ -135,6 +135,7 @@ type
   published
     class function  CreateHandle(const AWinControl: TWinControl;
       const AParams: TCreateParams): TLCLHandle; override;
+    class procedure SetBounds(const AWinControl: TWinControl; const ALeft, ATop, AWidth, AHeight: Integer); override;
     class procedure ShowHide(const AWinControl: TWinControl); override;
   end;
 
@@ -1343,6 +1344,46 @@ begin
   Result := TLCLHandle(TGtk3HintWindow.Create(AWinControl, AParams));
 end;
 
+// Popup form which owns the hint, e.g. SynEdit completion form. (#42857)
+function Gtk3WaylandHintOwnerPopup(const AHint: TWinControl): PGtkWindow;
+var
+  AForm: TCustomForm;
+begin
+  Result := nil;
+  if not Gtk3WidgetSet.IsWayland or not (AHint.Owner is TCustomForm) then
+    Exit;
+  AForm := TCustomForm(AHint.Owner);
+  if not AForm.HandleAllocated then
+    Exit;
+  Result := PGtkWindow(TGtk3Widget(AForm.Handle).Widget);
+  if not Gtk3IsGtkWindow(Result) or (Result^.get_window_type <> GTK_WINDOW_POPUP) then
+    Result := nil;
+end;
+
+procedure Gtk3WaylandHintOwnerMapped({%H-}APopup: PGtkWidget; AHintWidget: PGtkWidget); cdecl;
+var
+  AHint: TGtk3Widget;
+begin
+  AHint := TGtk3Widget(HwndFromGtkWidget(AHintWidget));
+  if Assigned(AHint) and Assigned(AHint.LCLObject) and AHint.LCLObject.HandleObjectShouldBeVisible then
+    TGtk3WSHintWindow.ShowHide(AHint.LCLObject);
+end;
+
+class procedure TGtk3WSHintWindow.SetBounds(const AWinControl: TWinControl;
+  const ALeft, ATop, AWidth, AHeight: Integer);
+var
+  APopup: PGtkWindow;
+  X, Y: gint;
+begin
+  X := 0;
+  Y := 0;
+  // subsurface position is relative to its parent
+  APopup := Gtk3WaylandHintOwnerPopup(AWinControl);
+  if (APopup <> nil) and Gtk3IsGdkWindow(APopup^.window) then
+    APopup^.window^.get_origin(@X, @Y);
+  inherited SetBounds(AWinControl, ALeft - X, ATop - Y, AWidth, AHeight);
+end;
+
 // issue #42541
 procedure Gtk3HintWindowCheckResizeAfter(AContainer: PGtkContainer; AData: gpointer); cdecl;
 var
@@ -1373,6 +1414,7 @@ var
   AWidget: PGtkWidget;
   AGrabWidget: PGtkWidget;
   ATransient: PGtkWindow;
+  APopup: PGtkWindow;
 
   function HintOwnerToplevel: PGtkWindow;
   var
@@ -1425,6 +1467,26 @@ begin
   if AWinControl.HandleObjectShouldBeVisible then
   begin
     AWidget := TGtk3HintWindow(AWinControl.Handle).Widget;
+    APopup := Gtk3WaylandHintOwnerPopup(AWinControl);
+    if APopup <> nil then
+    begin
+      // Another xdg_popup would block the owner popup or steal its keyboard
+      // focus, so map the hint as subsurface of the owner popup. (#42857)
+      if g_object_get_data(PGObject(AWidget), 'lcl_hint_owner_popup') <> gpointer(APopup) then
+      begin
+        g_object_set_data(PGObject(AWidget), 'lcl_hint_owner_popup', APopup);
+        g_signal_connect_object(PGTypeInstance(APopup), 'map',
+          TGCallback(@Gtk3WaylandHintOwnerMapped), PGObject(AWidget), [G_CONNECT_AFTER]);
+      end;
+      if not PGtkWidget(APopup)^.get_mapped then
+      begin
+        AWidget^.hide;
+        Exit;
+      end;
+      PGtkWindow(AWidget)^.set_transient_for(APopup);
+      gtk_window_set_type_hint(PGtkWindow(AWidget), GDK_WINDOW_TYPE_HINT_TOOLTIP);
+      SetBounds(AWinControl, AWinControl.Left, AWinControl.Top, AWinControl.Width, AWinControl.Height);
+    end else
     if GTK3WidgetSet.IsWayland then // ref.to #42033, X11 not need this (it lead to incorrect positioning)
     begin
       // A hint is positioned in the coordinates of the window whose control it
