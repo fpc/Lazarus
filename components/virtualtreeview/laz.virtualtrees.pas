@@ -10807,7 +10807,7 @@ begin
     LM_SIZE:
       begin
         // Issue #42856
-        {$IFDEF WINDOWS}if (TLMSize(Message).SizeType and Size_SourceIsInterface <> 0) then{$ENDIF}
+        {$IFDEF LCLWin32 }if (TLMSize(Message).SizeType and Size_SourceIsInterface <> 0) then{$ENDIF}
         if not (tsWindowCreating in FOwner.FStates) then
           if (hoAutoResize in FOptions) and not (hsAutoSizing in FStates) then
           begin
@@ -18016,7 +18016,7 @@ begin
   // Appearently, this applies not to all systems, however.
 
   // Issue #42856
-  {$IFDEF WINDOWS}if (Message.SizeType and Size_SourceIsInterface <> 0) then{$ENDIF}
+  {$IFDEF LCLWin32 }if (Message.SizeType and Size_SourceIsInterface <> 0) then{$ENDIF}
   if HandleAllocated and ([tsSizing, tsWindowCreating] * FStates = []) and (ClientHeight > 0) then
   try
     DoStateChange([tsSizing]);
