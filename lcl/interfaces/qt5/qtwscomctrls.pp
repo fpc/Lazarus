@@ -111,6 +111,7 @@ type
   TQtWSCustomListView = class(TWSCustomListView)
   protected
     class function IsIconView(const AList: TCustomListView): boolean;
+    class function IsHandleUsable(const AList: TCustomListView; const AProcName: String): Boolean;
     class procedure InternalUpdateItems(const AList: TCustomListView);
     class procedure GetCurrentImages(const ALV: TCustomListView;
       out AImgListRes: TScaledImageListResolution);
@@ -708,6 +709,13 @@ begin
   Result := TCustomListViewHack(AList).ViewStyle <> vsReport;
 end;
 
+class function TQtWSCustomListView.IsHandleUsable(const AList: TCustomListView;
+  const AProcName: String): Boolean;
+begin
+  Result := WSCheckHandleAllocated(AList, AProcName) and
+    (TQtWidget(AList.Handle).LCLObject <> nil);
+end;
+
 {------------------------------------------------------------------------------
   Method: TQtWSCustomListView.CreateHandle
   Params:  None
@@ -778,7 +786,7 @@ end;
 class procedure TQtWSCustomListView.ColumnDelete(const ALV: TCustomListView;
   const AIndex: Integer);
 begin
-  if not WSCheckHandleAllocated(ALV, 'ColumnDelete') then
+  if not IsHandleUsable(ALV, 'ColumnDelete') then
     Exit;
 
   // TODO: columns in vsIcon mode
@@ -803,7 +811,7 @@ var
   TWIChild: QTreeWidgetItemH;
   Str: WideString;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ColumnInsert') then
+  if not IsHandleUsable(ALV, 'ColumnInsert') then
     Exit;
 
   // TODO: columns in vsIcon mode
@@ -845,7 +853,7 @@ class function  TQtWSCustomListView.ColumnGetWidth(const ALV: TCustomListView;
 var
   QtTreeWidget: TQtTreeWidget;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ColumnGetWidth') then
+  if not IsHandleUsable(ALV, 'ColumnGetWidth') then
     Exit(-1);
 
   // TODO: columns in vsIcon mode
@@ -876,7 +884,7 @@ class procedure TQtWSCustomListView.ColumnMove(const ALV: TCustomListView;
 var
   QtTreeWidget: TQtTreeWidget;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ColumnMove') then
+  if not IsHandleUsable(ALV, 'ColumnMove') then
     Exit;
 
   if (csDesigning in ALV.ComponentState) then
@@ -898,7 +906,7 @@ const
 var
   QtTreeWidget: TQtTreeWidget;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ColumnSetSortIndicator') then
+  if not IsHandleUsable(ALV, 'ColumnSetSortIndicator') then
     Exit;
 
   if IsIconView(ALV) then
@@ -930,7 +938,7 @@ var
   TWI: QTreeWidgetItemH;
   i: Integer;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ColumnSetAlignment') then
+  if not IsHandleUsable(ALV, 'ColumnSetAlignment') then
     Exit;
 
   // TODO: columns in vsIcon mode
@@ -963,7 +971,7 @@ class procedure TQtWSCustomListView.ColumnSetAutoSize(const ALV: TCustomListView
 var
   QtTreeWidget: TQtTreeWidget;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ColumnSetAutoSize') then
+  if not IsHandleUsable(ALV, 'ColumnSetAutoSize') then
     Exit;
 
   if (csDesigning in ALV.ComponentState) then
@@ -992,7 +1000,7 @@ var
   QtTreeWidget: TQtTreeWidget;
   TWI: QTreeWidgetItemH;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ColumnSetCaption') then
+  if not IsHandleUsable(ALV, 'ColumnSetCaption') then
     Exit;
 
   // TODO: columns in vsIcon mode
@@ -1022,7 +1030,7 @@ var
   ImgListRes: TScaledImageListResolution;
   AIcon: QIconH;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ColumnSetImage') then
+  if not IsHandleUsable(ALV, 'ColumnSetImage') then
     Exit;
 
   // TODO: columns in vsIcon mode
@@ -1060,7 +1068,7 @@ class procedure TQtWSCustomListView.ColumnSetMinWidth(const ALV: TCustomListView
 var
   QtTreeWidget: TQtTreeWidget;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ColumnSetMinWidth') then
+  if not IsHandleUsable(ALV, 'ColumnSetMinWidth') then
     Exit;
 
   // TODO: columns in vsIcon mode
@@ -1081,7 +1089,7 @@ class procedure TQtWSCustomListView.ColumnSetWidth(const ALV: TCustomListView;
 var
   QtTreeWidget: TQtTreeWidget;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ColumnSetWidth') then
+  if not IsHandleUsable(ALV, 'ColumnSetWidth') then
     Exit;
 
   // TODO: columns in vsIcon mode
@@ -1102,7 +1110,7 @@ class procedure TQtWSCustomListView.ColumnSetVisible(const ALV: TCustomListView;
 var
   QtTreeWidget: TQtTreeWidget;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ColumnSetVisible') then
+  if not IsHandleUsable(ALV, 'ColumnSetVisible') then
     Exit;
 
   // TODO: columns in vsIcon mode
@@ -1123,7 +1131,7 @@ class procedure TQtWSCustomListView.ItemDelete(const ALV: TCustomListView;
 var
   QtTreeWidget: TQtTreeWidget;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ItemDelete') then
+  if not IsHandleUsable(ALV, 'ItemDelete') then
     Exit;
   if IsIconView(ALV) then
     TQtListWidget(ALV.Handle).removeItem(AIndex)
@@ -1145,7 +1153,7 @@ var
   QtTreeWidget: TQtTreeWidget;
   QtListWidget: TQtListWidget;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ItemExchange') then
+  if not IsHandleUsable(ALV, 'ItemExchange') then
     Exit;
   if IsIconView(ALV) then
   begin
@@ -1168,7 +1176,7 @@ var
   QtTreeWidget: TQtTreeWidget;
   QtListWidget: TQtListWidget;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ItemMove') then
+  if not IsHandleUsable(ALV, 'ItemMove') then
     Exit;
   if IsIconView(ALV) then
   begin
@@ -1197,7 +1205,7 @@ var
   LWI: QListWidgetItemH;
   AState: QtCheckState;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ItemGetChecked') then
+  if not IsHandleUsable(ALV, 'ItemGetChecked') then
     Exit(False);
 
   Result := ALV.CheckBoxes;
@@ -1231,7 +1239,7 @@ var
   TWI: QTreeWidgetItemH;
   R: TRect;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ItemGetPosition') then
+  if not IsHandleUsable(ALV, 'ItemGetPosition') then
     Exit(Point(-1,-1));
 
   R := Rect(0, 0, 0, 0);
@@ -1265,7 +1273,7 @@ var
   i: Integer;
   Arr: TPtrIntArray;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ItemGetState') then
+  if not IsHandleUsable(ALV, 'ItemGetState') then
     Exit(False);
 
   AIsSet := False;
@@ -1329,7 +1337,7 @@ var
   ImgListRes: TScaledImageListResolution;
   AIcon: QIconH;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ItemSetImage') then
+  if not IsHandleUsable(ALV, 'ItemSetImage') then
     Exit;
 
   if not Assigned(TCustomListViewHack(ALV).LargeImages) and not
@@ -1398,7 +1406,7 @@ var
   QtTreeWidget: TQtTreeWidget;
   B: Boolean;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ItemSetChecked') then
+  if not IsHandleUsable(ALV, 'ItemSetChecked') then
     Exit;
 
   if not ALV.CheckBoxes then
@@ -1432,7 +1440,7 @@ var
   QtTreeWidget: TQtTreeWidget;
   TWI: QTreeWidgetItemH;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ItemSetState') then
+  if not IsHandleUsable(ALV, 'ItemSetState') then
     Exit;
   if IsIconView(ALV) then
   begin
@@ -1483,7 +1491,7 @@ var
   AImgListWidth: Integer;
   AIcon: QIconH;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ItemSetStateImage') then
+  if not IsHandleUsable(ALV, 'ItemSetStateImage') then
     Exit;
 
   if not Assigned(TCustomListViewHack(ALV).StateImages) then
@@ -1547,7 +1555,7 @@ var
   i: Integer;
   AAlignment: QtAlignment;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ItemInsert') then
+  if not IsHandleUsable(ALV, 'ItemInsert') then
     Exit;
 
   if IsIconView(ALV) then
@@ -1613,7 +1621,7 @@ var
   Str: WideString;
   AAlignment: QtAlignment;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ItemSetText') then
+  if not IsHandleUsable(ALV, 'ItemSetText') then
     Exit;
 
   if IsIconView(ALV) then
@@ -1661,7 +1669,7 @@ var
   QtTreeWidget: TQtTreeWidget;
   TWI: QTreeWidgetItemH;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ItemShow') then
+  if not IsHandleUsable(ALV, 'ItemShow') then
     Exit;
   if IsIconView(ALV) then
   begin
@@ -1700,7 +1708,7 @@ var
   APixelMetric: Integer;
   ImgListRes: TScaledImageListResolution;
 begin
-  if not WSCheckHandleAllocated(ALV, 'ItemDisplayRect') then
+  if not IsHandleUsable(ALV, 'ItemDisplayRect') then
     Exit;
 
   GetCurrentImages(ALV, ImgListRes);
@@ -1844,7 +1852,7 @@ class procedure TQtWSCustomListView.BeginUpdate(const ALV: TCustomListView);
 var
   QtWidget: TQtWidget;
 begin
-  if not WSCheckHandleAllocated(ALV, 'BeginUpdate') then
+  if not IsHandleUsable(ALV, 'BeginUpdate') then
     Exit;
   QtWidget := TQtWidget(ALV.Handle);
   if not QtWidget.InUpdate then
@@ -1856,7 +1864,7 @@ class procedure TQtWSCustomListView.EndUpdate(const ALV: TCustomListView);
 var
   QtWidget: TQtWidget;
 begin
-  if not WSCheckHandleAllocated(ALV, 'EndUpdate') then
+  if not IsHandleUsable(ALV, 'EndUpdate') then
     Exit;
   QtWidget := TQtWidget(ALV.Handle);
   QtWidget.EndUpdate;
@@ -1869,7 +1877,7 @@ var
   QtListWidget: TQtListWidget;
   QtTreeWidget: TQtTreeWidget;
 begin
-  if not WSCheckHandleAllocated(ALV, 'Clear') then
+  if not IsHandleUsable(ALV, 'Clear') then
     exit(false);
   if IsIconView(ALV) then
   begin
@@ -1897,7 +1905,7 @@ var
   TWI: QTreeWidgetItemH;
   i: Integer;
 begin
-  if not WSCheckHandleAllocated(ALV, 'GetFocused') then
+  if not IsHandleUsable(ALV, 'GetFocused') then
     Exit(-1);
 
   if IsIconView(ALV) then
@@ -1933,7 +1941,7 @@ var
   AListSpacing, AFocusFrame: integer;
 begin
   Result := [];
-  if not WSCheckHandleAllocated(ALV, 'GetHitTestInfoAt') then
+  if not IsHandleUsable(ALV, 'GetHitTestInfoAt') then
     Exit;
   I := GetItemAt(ALV, x, y);
   AFocusFrame := 2;
@@ -2035,7 +2043,7 @@ var
   QtTreeWidget: TQtTreeWidget;
   TWI: QTreeWidgetItemH;
 begin
-  if not WSCheckHandleAllocated(ALV, 'GetItemAt') then
+  if not IsHandleUsable(ALV, 'GetItemAt') then
     Exit(-1);
   if IsIconView(ALV) then
   begin
@@ -2057,7 +2065,7 @@ end;
  ------------------------------------------------------------------------------}
 class function TQtWSCustomListView.GetSelCount(const ALV: TCustomListView): Integer;
 begin
-  if not WSCheckHandleAllocated(ALV, 'GetSelCount') then
+  if not IsHandleUsable(ALV, 'GetSelCount') then
     Exit(-1);
   if IsIconView(ALV) then
     Result := TQtListWidget(ALV.Handle).getSelCount
@@ -2076,7 +2084,7 @@ var
   QtTreeWidget: TQtTreeWidget;
   FPInts: TPtrIntArray;
 begin
-  if not WSCheckHandleAllocated(ALV, 'GetSelection') then
+  if not IsHandleUsable(ALV, 'GetSelection') then
     Exit(-1);
   if IsIconView(ALV) then
   begin
@@ -2099,7 +2107,7 @@ var
   QtItemView: TQtAbstractItemView;
 begin
   Result := -1;
-  if not WSCheckHandleAllocated(ALV, 'GetTopItem') then
+  if not IsHandleUsable(ALV, 'GetTopItem') then
     Exit;
   // according to embarcadero docs this should return
   // only for vsList and vsReport
@@ -2249,7 +2257,7 @@ var
   StdModel: QStandardItemModelH;
   {$ENDIF}
 begin
-  if not WSCheckHandleAllocated(ALV, 'SetSort') then
+  if not IsHandleUsable(ALV, 'SetSort') then
     Exit;
 
   if (csDesigning in ALV.ComponentState) then
@@ -2296,7 +2304,7 @@ end;
  ------------------------------------------------------------------------------}
 class function TQtWSCustomListView.GetBoundingRect(const ALV: TCustomListView): TRect;
 begin
-  if not WSCheckHandleAllocated(ALV, 'GetBoundingRect') then
+  if not IsHandleUsable(ALV, 'GetBoundingRect') then
     Exit(Rect(0,0,0,0));
   Result := TQtWidget(ALV.Handle).getFrameGeometry;
 end;
@@ -2306,7 +2314,7 @@ var
   QtItemView: TQtAbstractItemView;
 begin
   Result := Point(0, 0);
-  if not WSCheckHandleAllocated(ALV, 'GetViewOrigin') then
+  if not IsHandleUsable(ALV, 'GetViewOrigin') then
     Exit;
   QtItemView := TQtAbstractItemView(ALV.Handle);
   Result := QtItemView.getViewOrigin;
@@ -2316,7 +2324,7 @@ class function TQtWSCustomListView.GetVisibleRowCount(const ALV: TCustomListView
   ): Integer;
 begin
   Result := 0;
-  if not WSCheckHandleAllocated(ALV, 'GetVisibleRowCount') then
+  if not IsHandleUsable(ALV, 'GetVisibleRowCount') then
     Exit;
   Result := TQtAbstractItemView(ALV.Handle).getVisibleRowCount;
 end;
@@ -2330,7 +2338,7 @@ end;
 class procedure TQtWSCustomListView.SelectAll(const ALV: TCustomListView;
   const AIsSet: Boolean);
 begin
-  if not WSCheckHandleAllocated(ALV, 'SelectAll') then
+  if not IsHandleUsable(ALV, 'SelectAll') then
     Exit;
   if AIsSet then
     QAbstractItemView_selectAll(QAbstractItemViewH(TQtWidget(ALV.Handle).Widget))
@@ -2344,7 +2352,7 @@ var
   QtList: TQtListWidget;
   NewValue: integer;
 begin
-  if not WSCheckHandleAllocated(ALV, 'SetAllocBy') then
+  if not IsHandleUsable(ALV, 'SetAllocBy') then
     Exit;
   if TCustomListViewHack(ALV).ViewStyle <> vsReport then
   begin
@@ -2366,7 +2374,7 @@ class procedure TQtWSCustomListView.SetIconArrangement(
 var
   QtList: TQtListWidget;
 begin
-  if not WSCheckHandleAllocated(ALV, 'SetIconArrangement') then
+  if not IsHandleUsable(ALV, 'SetIconArrangement') then
     Exit;
   if IsIconView(ALV) then
   begin
@@ -2379,7 +2387,7 @@ end;
 class procedure TQtWSCustomListView.SetImageList(const ALV: TCustomListView;
   const AList: TListViewImageList; const AValue: TCustomImageListResolution);
 begin
-  if not WSCheckHandleAllocated(ALV, 'SetImageList') then
+  if not IsHandleUsable(ALV, 'SetImageList') then
     Exit;
   if not ALV.OwnerData then
     RecreateWnd(ALV);
@@ -2391,7 +2399,7 @@ var
   QtListWidget: TQtListWidget;
   QtTreeWidget: TQtTreeWidget;
 begin
-  if not WSCheckHandleAllocated(ALV, 'SetItemsCount') then
+  if not IsHandleUsable(ALV, 'SetItemsCount') then
     Exit;
   if IsIconView(ALV) then
   begin
@@ -2409,7 +2417,7 @@ class procedure TQtWSCustomListView.SetOwnerData(const ALV: TCustomListView;
 var
   QtItemView: TQtAbstractItemView;
 begin
-  if not WSCheckHandleAllocated(ALV, 'SetOwnerData') then
+  if not IsHandleUsable(ALV, 'SetOwnerData') then
     Exit;
   QtItemView := TQtAbstractItemView(ALV.Handle);
   QtItemView.OwnerData := AValue;
@@ -2437,7 +2445,7 @@ var
   SavedCheckable: Boolean;
   QtItemView: TQtAbstractItemView;
 begin
-  if not WSCheckHandleAllocated(ALV, 'SetProperty')
+  if not IsHandleUsable(ALV, 'SetProperty')
   then Exit;
   QtItemView := TQtAbstractItemView(ALV.Handle);
   case AProp of
@@ -2484,7 +2492,7 @@ class procedure TQtWSCustomListView.SetProperties(const ALV: TCustomListView;
 var
   i: TListViewProperty;
 begin
-  if not WSCheckHandleAllocated(ALV, 'SetProperties')
+  if not IsHandleUsable(ALV, 'SetProperties')
   then Exit;
   for i := Low(TListViewProperty) to High(TListViewProperty) do
     SetProperty(ALV, i, i in AProps);
@@ -2495,7 +2503,7 @@ class procedure TQtWSCustomListView.SetScrollBars(const ALV: TCustomListView;
 var
   QtItemView: TQtAbstractItemView;
 begin
-  if not WSCheckHandleAllocated(ALV, 'SetScrollBars') then
+  if not IsHandleUsable(ALV, 'SetScrollBars') then
     Exit;
   QtItemView := TQtAbstractItemView(ALV.Handle);
   {always reset before applying new TScrollStyle}
@@ -2518,7 +2526,7 @@ var
   j: Integer;
   ImgListRes: TScaledImageListResolution;
 begin
-  if not WSCheckHandleAllocated(ALV, 'SetViewStyle') then
+  if not IsHandleUsable(ALV, 'SetViewStyle') then
     Exit;
   QtItemView := TQtAbstractItemView(ALV.Handle);
 
