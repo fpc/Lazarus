@@ -1,8 +1,9 @@
 program WatchesFuncAddrZeroPrg;
 {$mode objfpc}{$H+}
 
-// DroppedFn and the methods of TObjD are never called, so the linker removes
-// them. Their debug info stays, with the entry point at address 0.
+// DroppedFn and the methods of TObjD are never called, so a linker that
+// removes unused code leaves them out. Their debug info stays, with the entry
+// point at address 0.
 // KeptFn and the methods of TObjK are the same, but called.
 
 type

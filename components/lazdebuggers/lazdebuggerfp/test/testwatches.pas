@@ -2724,6 +2724,20 @@ var
   t: TWatchExpectationList;
   Src: TCommonSource;
   BrkPrg: TDBGBreakPoint;
+  Thread: Integer;
+  FnAtZero, MethAtZero: Boolean;
+
+  function IsAddrZero(AIdx: Integer): Boolean;
+  var
+    WtchVal: TWatchValue;
+  begin
+    WtchVal := t.Tests[AIdx]^.TstWatch.Values[Thread, 0];
+    Result := (WtchVal <> nil) and (WtchVal.Validity = ddsValid) and
+      (WtchVal.ResultData <> nil) and
+      (WtchVal.ResultData.ValueKind = rdkPointerVal) and
+      (WtchVal.ResultData.AsQWord = 0);
+  end;
+
 begin
   if SkipTest then exit;
   if not TestControlCanTest(ControlTestWatchFunctAddrZero) then exit;
@@ -2745,12 +2759,24 @@ begin
     AssertDebuggerNotInErrorState;
     RunToPause(BrkPrg);
 
+    // Whether the linker removes them depends on the target and its linker.
+    // Where one is kept, it has a real entry point and there is nothing to test.
+    t.Clear;
+    t.AddWithoutExpect('', '@DroppedFn');
+    t.AddWithoutExpect('', '@DropObj.GetValPub');
+    t.EvaluateWatches;
+    Thread := Debugger.Threads.Threads.CurrentThreadId;
+    FnAtZero := IsAddrZero(0);
+    MethAtZero := IsAddrZero(1);
+
     t.Clear;
     t.Add('KeptFn(3)',             weInteger(4)).AddEvalFlag([defAllowFunctionCall]);
     t.Add('KeptObj.GetValPub(5)',  weInteger(15)).AddEvalFlag([defAllowFunctionCall]);
     // Removed by the linker: their entry point is address 0
-    t.Add('DroppedFn(3)',          weMatchErr('function call not possible')).AddEvalFlag([defAllowFunctionCall]);
-    t.Add('DropObj.GetValPub(5)',  weMatchErr('function call not possible')).AddEvalFlag([defAllowFunctionCall]);
+    if FnAtZero then
+      t.Add('DroppedFn(3)',        weMatchErr('function call not possible')).AddEvalFlag([defAllowFunctionCall]);
+    if MethAtZero then
+      t.Add('DropObj.GetValPub(5)', weMatchErr('function call not possible')).AddEvalFlag([defAllowFunctionCall]);
     t.Add('KeptFn(5)',             weInteger(6)).AddEvalFlag([defAllowFunctionCall]);
 
     t.EvaluateWatches;
