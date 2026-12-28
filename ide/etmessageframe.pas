@@ -4647,9 +4647,6 @@ begin
   MsgFilterMsgOfTypeMenuItem.Visible:=aShow;
   MsgRemoveCompOptHideMenuSection.Visible:=aShow;
   MsgRemoveMsgTypeFilterMenuSection.Visible:=aShow;
-  MsgFilterBelowMenuSection.Visible:=aShow;
-  MsgFilterHintsWithoutPosMenuItem.Visible:=aShow;
-  MsgCustomFilterMenuSection.Visible:=aShow;
   MsgAboutSection.Visible:=aShow;
 end;
 
@@ -4746,21 +4743,7 @@ begin
   end;
   MsgTranslateMenuItem.OnClick := @TranslateMenuItemClick;
 
-  // FPC specific menu items.
-  ShowHideFpcMenuItems(FpcMsg);
-  if not FpcMsg then             // This is a user defined external tool.
-    Exit;                        // Don't process FPC compilation specific stuff.
-
-  // Filtering
-  if CanFilterMsgType then begin
-    MsgFilterMsgOfTypeMenuItem.Caption:=Format(lisFilterAllMessagesOfType, [MsgType]);
-    MsgFilterMsgOfTypeMenuItem.Visible:=true;
-  end else begin
-    //assign default caption if item is not visible (needed for EditorToolBar)
-    MsgFilterMsgOfTypeMenuItem.Caption:=lisFilterAllMessagesOfCertainType;
-    MsgFilterMsgOfTypeMenuItem.Visible:=false;
-  end;
-  MsgFilterMsgOfTypeMenuItem.OnClick:=@FilterMsgOfTypeMenuItemClick;
+  // Filters for the whole window, always shown
   MsgFilterHintsWithoutPosMenuItem.Checked:=FMessagesCtrl.ActiveFilter.FilterNotesWithoutPos;
   MsgFilterHintsWithoutPosMenuItem.OnClick:=@FilterHintsWithoutPosMenuItemClick;
 
@@ -4784,6 +4767,23 @@ begin
   MsgFilterHintsMenuItem   .MenuItem.ShortCut := ShortCut(VK_3, [ssCtrl]);
   MsgFilterNotesMenuItem   .MenuItem.ShortCut := ShortCut(VK_4, [ssCtrl]);
   MsgFilterWarningsMenuItem.MenuItem.ShortCut := ShortCut(VK_5, [ssCtrl]);
+  UpdateFilterItems;
+
+  // FPC specific menu items.
+  ShowHideFpcMenuItems(FpcMsg);
+  if not FpcMsg then             // This is a user defined external tool.
+    Exit;                        // Don't process FPC compilation specific stuff.
+
+  // Filtering
+  if CanFilterMsgType then begin
+    MsgFilterMsgOfTypeMenuItem.Caption:=Format(lisFilterAllMessagesOfType, [MsgType]);
+    MsgFilterMsgOfTypeMenuItem.Visible:=true;
+  end else begin
+    //assign default caption if item is not visible (needed for EditorToolBar)
+    MsgFilterMsgOfTypeMenuItem.Caption:=lisFilterAllMessagesOfCertainType;
+    MsgFilterMsgOfTypeMenuItem.Visible:=false;
+  end;
+  MsgFilterMsgOfTypeMenuItem.OnClick:=@FilterMsgOfTypeMenuItemClick;
 
   // FPC Help
   MsgEditFpcHelpMenuItem.Enabled := HasText;
@@ -4818,7 +4818,6 @@ begin
 
   UpdateRemoveCompOptHideMsgItems;
   UpdateRemoveMsgTypeFilterItems;
-  UpdateFilterItems;
   UpdateQuickFixes(Line);
 end;
 
