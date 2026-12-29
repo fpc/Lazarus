@@ -1972,14 +1972,14 @@ begin
 
 end;
 
-procedure TGtk2WidgetSet.SetMenuWidget(const AValue: PGtkWidget);
+procedure TGtk2WidgetSet.SetMenuPopupWidget(const AValue: PGtkWidget);
 begin
-  if FMenuWidget = AValue then
+  if FMenuPopupWidget = AValue then
     Exit;
-  FMenuWidget := AValue;
+  FMenuPopupWidget := AValue;
   if IsWayland then
   begin
-    if (FMenuWidget = nil) and (FComboPopupWidget = nil) then
+    if (FMenuPopupWidget = nil) and (FComboPopupWidget = nil) then
       StopPopupFocusTimer
     else
       StartPopupFocusTimer;
@@ -1993,7 +1993,7 @@ begin
   FComboPopupWidget := AValue;
   if IsWayland then
   begin
-    if (FMenuWidget = nil) and (FComboPopupWidget = nil) then
+    if (FMenuPopupWidget = nil) and (FComboPopupWidget = nil) then
       StopPopupFocusTimer
     else
       StartPopupFocusTimer;
@@ -3029,7 +3029,7 @@ var
 begin
   Result := True; // keep polling while the drop-down is open
   WS := TGtk2WidgetSet(WidgetSet);
-  if (WS.ComboPopupWidget = nil) and (WS.MenuWidget = nil) then
+  if (WS.ComboPopupWidget = nil) and (WS.MenuPopupWidget = nil) then
     Exit;
   {$IFDEF HASX}
   if WS.IsWayland and not gtkFocusIsInApp then
@@ -3084,21 +3084,21 @@ procedure TGtk2WidgetSet.ClosePopups(AForm: TCustomForm);
 var
   WInfo: PWidgetInfo;
 begin
-  if ComboPopupWidget <> nil then
+  if FComboPopupWidget <> nil then
   begin
-    WInfo := GetWidgetInfo(ComboPopupWidget);
+    WInfo := GetWidgetInfo(FComboPopupWidget);
     if (WInfo = nil) or (WInfo^.LCLObject = nil) or not (WInfo^.LCLObject is TControl) or
        (AForm = nil) or (GetParentForm(TControl(WInfo^.LCLObject)) = AForm) then
-      gtk_combo_box_popdown(PGtkComboBox(ComboPopupWidget));
+      gtk_combo_box_popdown(PGtkComboBox(FComboPopupWidget));
   end;
-  if (MenuWidget <> nil) and GTK_IS_MENU(MenuWidget) then
+  if FMenuPopupWidget <> nil then
   begin
-    WInfo := GetWidgetInfo(MenuWidget);
+    WInfo := GetWidgetInfo(FMenuPopupWidget);
     if (WInfo = nil) or (WInfo^.LCLObject = nil) or not (WInfo^.LCLObject is TComponent) or
        (AForm = nil) or (TComponent(WInfo^.LCLObject).Owner = AForm) then
       // gtk_menu_popdown hides the menu but does not emit "deactivate",
       // so the LCL popup loop would keep running. (#42838)
-      gtk_menu_shell_deactivate(PGtkMenuShell(MenuWidget));
+      gtk_menu_shell_deactivate(PGtkMenuShell(FMenuPopupWidget));
   end;
 end;
 
