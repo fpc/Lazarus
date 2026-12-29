@@ -227,6 +227,10 @@ msgstr "Az erőforrás nem érhető el:"
 msgid "Token stack overflow"
 msgstr "Vezérjel-verem túlcsordulás"
 
+#: ipconst.shtmltokentoolong
+msgid "Token is too long"
+msgstr ""
+
 #: ipconst.shtmlunknowntok
 msgid "Unknown token"
 msgstr "Ismeretlen vezérjel"

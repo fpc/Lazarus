@@ -227,6 +227,10 @@ msgstr "Recurso não disponível:"
 msgid "Token stack overflow"
 msgstr "Transbordamento pilha sílaba (Token)"
 
+#: ipconst.shtmltokentoolong
+msgid "Token is too long"
+msgstr ""
+
 #: ipconst.shtmlunknowntok
 msgid "Unknown token"
 msgstr "Sílaba desconhecida"

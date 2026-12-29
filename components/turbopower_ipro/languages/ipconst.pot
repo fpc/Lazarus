@@ -220,6 +220,10 @@ msgstr ""
 msgid "Token stack overflow"
 msgstr ""
 
+#: ipconst.shtmltokentoolong
+msgid "Token is too long"
+msgstr ""
+
 #: ipconst.shtmlunknowntok
 msgid "Unknown token"
 msgstr ""

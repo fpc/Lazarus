@@ -229,6 +229,10 @@ msgstr "Ressource indisponible :"
 msgid "Token stack overflow"
 msgstr "Débordement de pile de jetons (tokens)"
 
+#: ipconst.shtmltokentoolong
+msgid "Token is too long"
+msgstr ""
+
 #: ipconst.shtmlunknowntok
 msgid "Unknown token"
 msgstr "Jeton (\"token\") inconnu"

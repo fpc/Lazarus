@@ -1,15 +1,15 @@
 msgid ""
 msgstr ""
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
 "Project-Id-Version: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2019-02-06 02:54+0300\n"
+"PO-Revision-Date: 2026-12-29 23:03+0300\n"
 "Last-Translator: Maxim Ganetsky <maxkill@mail.ru>\n"
 "Language-Team: \n"
 "Language: ru\n"
-"X-Generator: Poedit 2.2.1\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: Poedit 3.6\n"
 
 #: ipconst.providerunknownpicture
 msgid "Invalid picture format"
@@ -226,6 +226,10 @@ msgstr "Ресурс недоступен:"
 #: ipconst.shtmltokenstackoverfl
 msgid "Token stack overflow"
 msgstr "Переполнение стека элементов"
+
+#: ipconst.shtmltokentoolong
+msgid "Token is too long"
+msgstr "Элемент слишком длинный"
 
 #: ipconst.shtmlunknowntok
 msgid "Unknown token"

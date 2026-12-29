@@ -228,6 +228,10 @@ msgstr "Resurso nėra:"
 msgid "Token stack overflow"
 msgstr "Leksemų dėklo perpilda"
 
+#: ipconst.shtmltokentoolong
+msgid "Token is too long"
+msgstr ""
+
 #: ipconst.shtmlunknowntok
 msgid "Unknown token"
 msgstr "Nežinoma leksema"

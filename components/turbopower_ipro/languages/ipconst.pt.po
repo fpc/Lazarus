@@ -227,6 +227,10 @@ msgstr "Recurso indisponível:"
 msgid "Token stack overflow"
 msgstr "Transporte de símbolos na torre"
 
+#: ipconst.shtmltokentoolong
+msgid "Token is too long"
+msgstr ""
+
 #: ipconst.shtmlunknowntok
 msgid "Unknown token"
 msgstr "Símbolo desconhecido"

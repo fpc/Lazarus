@@ -230,6 +230,10 @@ msgstr "Ресурс недоступний:"
 msgid "Token stack overflow"
 msgstr "Переповнення стеку символів"
 
+#: ipconst.shtmltokentoolong
+msgid "Token is too long"
+msgstr ""
+
 #: ipconst.shtmlunknowntok
 msgid "Unknown token"
 msgstr "Невідомий символ"
