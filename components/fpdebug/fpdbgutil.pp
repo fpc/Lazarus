@@ -1324,9 +1324,13 @@ begin
     // CurrentCount is already 0, but the last worker may still be inside
     // RemoveThread. Wait until it has left FThreadMonitor, before Destroy frees it.
     FThreadMonitor.Enter;
-    FThreadMonitor.Leave;
-    // Free any TFpThreadWorkerTerminateItem items that were not picked up
-    Clear;
+    try
+      // Free any TFpThreadWorkerTerminateItem items that were not picked up.
+      // Keep the lock, so that no new workers can be started meanwhile.
+      Clear;
+    finally
+      FThreadMonitor.Leave;
+    end;
   end;
 end;
 
