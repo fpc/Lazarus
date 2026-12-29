@@ -1031,7 +1031,7 @@ procedure GetFilesInDirectory(const ABaseDir: string; AMask: string;
   ASortCompare: TFileItemCompareEvent = nil);
 var
   DirInfo: TSearchRec;
-  FindResult, i: Integer;
+  FindResult: Integer;
   IsDirectory, IsValidDirectory, IsHidden, AddFile, UseMaskList, CaseSens: Boolean;
   SearchStr, ShortFilename: string;
   MaskList: TMaskList = nil;
@@ -1045,7 +1045,6 @@ begin
   {$if defined(windows) and not defined(wince)}
   // disables the error dialog, while enumerating not-available drives
   // for example listing A: path, without diskette present.
-  // WARNING: Since Application.ProcessMessages is called, it might effect some operations!
   ErrMode:=SetErrorMode(SEM_FAILCRITICALERRORS or SEM_NOALIGNMENTFAULTEXCEPT or SEM_NOGPFAULTERRORBOX or SEM_NOOPENFILEERRORBOX);
   try
   {$endif}
@@ -1087,12 +1086,13 @@ begin
             Files := TFileItemAVLTree.CreateFileItemCompare(ASortCompare);
       end;
 
-      i := 0;
       if UseMaskList then
         SearchStr := IncludeTrailingPathDelimiter(ABaseDir) + AllFilesMask
       else
         SearchStr := IncludeTrailingPathDelimiter(ABaseDir) + AMask; //single mask, let FindFirst/FindNext handle matching
 
+      // Callers retain tree nodes and list items across this scan. Dispatching
+      // messages here could refresh the control and destroy those objects.
       FindResult := FindFirstUTF8(SearchStr, faAnyFile, DirInfo);
       while (FindResult = 0) do
       begin
@@ -1101,12 +1101,6 @@ begin
         //no need to call MaskListMatches (which loops through all masks) if ShortFileName is '.' or '..' since we never process this
         if ((not UseMaskList) or MaskList.Matches(DirInfo.Name)) and IsValidDirectory  then
         begin
-          inc(i);
-          if i = 100 then
-          begin
-            Application.ProcessMessages;
-            i := 0;
-          end;
           IsDirectory := (DirInfo.Attr and FaDirectory = FaDirectory);
           IsHidden := (DirInfo.Attr and faHidden{%H-} = faHidden{%H-});
 
