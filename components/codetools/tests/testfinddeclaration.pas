@@ -202,6 +202,7 @@ type
     procedure TestFindDeclaration_NestedClass_Dot;
     procedure TestFindDeclaration_NestedClasses;
     procedure TestFindDeclaration_NestedAliasClass;
+    procedure TestFindDeclaration_NestedClassAsAncestor;
 
     // helpers
     procedure TestFindDeclaration_ClassHelper;
@@ -1653,6 +1654,25 @@ end;
 procedure TTestFindDeclaration.TestFindDeclaration_NestedAliasClass;
 begin
   FindDeclarations('moduletests/fdt_nestedaliasclass.pas');
+end;
+
+procedure TTestFindDeclaration.TestFindDeclaration_NestedClassAsAncestor;
+begin
+  StartProgram;
+  Add([
+  '{$mode objfpc}',
+  'type',
+  '  TBird = class',
+  '  public type',
+  '    IWing = interface end;',
+  '    TWing = class end;',
+  '  end;',
+  '  TEagle = class(TBird.IWing{declaration:TBird.IWing}) end;',
+  '  THawk = class(TBird.TWing{declaration:TBird.TWing}) end;',
+  'begin',
+  'end.',
+  '']);
+  FindDeclarations(Code);
 end;
 
 procedure TTestFindDeclaration.TestFindDeclaration_ClassHelper;
