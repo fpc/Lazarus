@@ -195,6 +195,18 @@ begin
   Result := CallBackDefaultReturn;
 end;
 
+procedure gtkWSMainMenuShow(widget: PGtkWidget; data: gPointer); cdecl;
+begin
+  if (data <> nil) and GTK_IS_MENU_BAR(gtk_widget_get_parent(PGtkWidget(data))) then
+    TGtk2WidgetSet(WidgetSet).MenuPopupWidget := widget;
+end;
+
+procedure gtkWSMainMenuHide(widget: PGtkWidget; {%H-}data: gPointer); cdecl;
+begin
+  if TGtk2WidgetSet(WidgetSet).MenuPopupWidget = widget then
+    TGtk2WidgetSet(WidgetSet).MenuPopupWidget := nil;
+end;
+
 procedure Gtk2MenuItemToggleSizeRequest(AMenuItem: PGtkMenuItem; requisition: Pgint; LCLItem: TMenuItem); cdecl;
 var
   spacing: guint;
@@ -297,6 +309,10 @@ begin
           g_object_set_data(PGObject(ParentMenuWidget), 'ContainerMenu',
                               ContainerMenu);
           gtk_menu_item_set_submenu(PGTKMenuItem(ParentMenuWidget), ContainerMenu);
+          g_signal_connect(PGtkObject(ContainerMenu), 'show',
+            gtk_signal_func(@gtkWSMainMenuShow), ParentMenuWidget);
+          g_signal_connect(PGtkObject(ContainerMenu), 'hide',
+            gtk_signal_func(@gtkWSMainMenuHide), nil);
         end;
       end;
       gtk_menu_insert(ContainerMenu, MenuItem, AMenuItem.MenuVisibleIndex);
@@ -641,8 +657,8 @@ begin
   {$IFDEF VerboseGtk2Focus}
   DebugLn('gtkWSPopupMenuDeactivate ');
   {$ENDIF}
-  if widget = TGtk2WidgetSet(WidgetSet).MenuWidget then
-    TGtk2WidgetSet(WidgetSet).MenuWidget := nil;
+  if widget = TGtk2WidgetSet(WidgetSet).MenuPopupWidget then
+    TGtk2WidgetSet(WidgetSet).MenuPopupWidget := nil;
   if data <> nil then
     g_idle_add(@gtkWSPopupDelayedClose, Pointer(PWidgetInfo(data)^.LCLObject));
 end;
@@ -677,7 +693,7 @@ var
   WidgetInfo: PWidgetInfo;
   MenuWidget: PGtkWidget;
 begin
-  if TGtk2WidgetSet(WidgetSet).MenuWidget<>nil then //cannot popup when another popup menu is visible
+  if TGtk2WidgetSet(WidgetSet).MenuPopupWidget<>nil then //cannot popup when another popup menu is visible
     Exit;
 
   ReleaseMouseCapture;
@@ -693,7 +709,7 @@ begin
   if GTK_IS_MENU_ITEM(MenuWidget) then
     MenuWidget := gtk_menu_item_get_submenu(PGtkMenuItem(MenuWidget));
 
-  TGtk2WidgetSet(WidgetSet).MenuWidget:=MenuWidget;
+  TGtk2WidgetSet(WidgetSet).MenuPopupWidget := MenuWidget;
   gtk_menu_popup(PGtkMenu(MenuWidget), nil, nil, TGtkMenuPositionFunc(AProc),
                  WidgetInfo, 0, gtk_get_current_event_time());
   TGtk2WidgetSet(WidgetSet).LastFocusIn:=MenuWidget;
@@ -709,7 +725,7 @@ begin
       else
         raise;
     end;
-    if Application.Terminated or not Assigned(TGtk2WidgetSet(WidgetSet).MenuWidget) then
+    if Application.Terminated or not Assigned(TGtk2WidgetSet(WidgetSet).MenuPopupWidget) then
       break;
     Application.Idle(true);
   until False;

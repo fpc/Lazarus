@@ -273,11 +273,11 @@ type
     FDesktopWidget: PGtkWidget;
     FWSFrameRect: TRect;
     {$ENDIF}
-    FMenuWidget: PGtkWidget;
+    FMenuPopupWidget: PGtkWidget;
     FComboPopupWidget: PGtkWidget;
     procedure Gtk2Create;
     procedure Gtk2Destroy;
-    procedure SetMenuWidget(const AValue: PGtkWidget);
+    procedure SetMenuPopupWidget(const AValue: PGtkWidget);
     procedure SetComboPopupWidget(const AValue: PGtkWidget);
 
   protected
@@ -343,7 +343,7 @@ type
     property LastFocusOut: PGtkWidget read FLastFocusOut write FLastFocusOut;
     property MultiThreadingEnabled: boolean read FMultiThreadingEnabled;
     property KeyStateList: TFPList read FKeyStateList_;
-    property MenuWidget: PGtkWidget read FMenuWidget write SetMenuWidget;
+    property MenuPopupWidget: PGtkWidget read FMenuPopupWidget write SetMenuPopupWidget;
     property ComboPopupWidget: PGtkWidget read FComboPopupWidget write SetComboPopupWidget;
   end;
 
