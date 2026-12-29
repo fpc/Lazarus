@@ -4,10 +4,11 @@ program FpTest;
 {off $DEFINE TESTGUI}
 
 uses
+  {$IFDEF UNIX} cthreads, {$ENDIF}
   {$ifdef TESTGUI} Interfaces, Forms, GuiTestRunner, {$ELSE}  consoletestrunner, {$ENDIF}
   TestHelperClasses,
   TestDwarfVarious, TestMemManager, TestPascalParser,
-  TestErrorHandler, TestLineMap, TestAsm;
+  TestErrorHandler, TestLineMap, TestAsm, TestWorkerQueue;
 
 {$R *.res}
 

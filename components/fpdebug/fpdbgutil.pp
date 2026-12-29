@@ -102,6 +102,8 @@ type
   TFpWorkerThread = class(TThread)
   private
     FQueue: TFpThreadWorkerQueue;
+  protected
+    procedure DoTerminate; override;
   public
     constructor Create(AQueue: TFpThreadWorkerQueue);
     procedure Execute; override;
@@ -1118,6 +1120,11 @@ begin
   end;
   if IsMarkedIdle then
     InterLockedDecrement(FQueue.FIdleThreadCount);
+end;
+
+procedure TFpWorkerThread.DoTerminate;
+begin
+  inherited DoTerminate;
   debugln(FQueue.FLogGroup, '%s!%s WorkerThread-Exit', [dbgsThread, DbgSTime]);
   FQueue.RemoveThread(Self);
 end;
@@ -1314,8 +1321,16 @@ begin
         ThreadCount := 0; // Add more TFpThreadWorkerTerminateItem      inc(i);
       inc(i);
     end;
-    // Free any TFpThreadWorkerTerminateItem items that were not picked up
-    Clear;
+    // CurrentCount is already 0, but the last worker may still be inside
+    // RemoveThread. Wait until it has left FThreadMonitor, before Destroy frees it.
+    FThreadMonitor.Enter;
+    try
+      // Free any TFpThreadWorkerTerminateItem items that were not picked up.
+      // Keep the lock, so that no new workers can be started meanwhile.
+      Clear;
+    finally
+      FThreadMonitor.Leave;
+    end;
   end;
 end;
 
