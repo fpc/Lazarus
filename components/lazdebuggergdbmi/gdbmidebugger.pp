@@ -13986,183 +13986,6 @@ function TGDBMIDebuggerCommandEvaluate.DoExecute: Boolean;
 var
   TypeInfoFlags: TGDBTypeCreationFlags;
 
-  function FormatResult(const AInput: String; IsArray: Boolean = False): String;
-  const
-    INDENTSTRING = '  ';
-  var
-    Indent: String;
-    i: Integer;
-    InStr: Boolean;
-    InBrackets, InRounds: Integer;
-    Limit: Integer;
-    Skip: Integer;
-  begin
-    Indent := '';
-    Skip := 0;
-    InStr := False;
-    InBrackets := 0;
-    InRounds := 0;
-    Limit := Length(AInput);
-    Result := '';
-
-    for i := 1 to Limit do
-    begin
-      if Skip>0
-      then begin
-        Dec(SKip);
-        Continue;
-      end;
-
-      if AInput[i] in [#10, #13]
-      then begin
-        //Removes unneeded LineEnding.
-        Continue;
-      end;
-
-      Result := Result + AInput[i];
-      if InStr
-      then begin
-        InStr := AInput[i] <> '''';
-        Continue;
-      end;
-
-      if InBrackets > 0
-      then begin
-        if AInput[i] = ']' then
-          dec(InBrackets);
-        Continue;
-      end;
-
-      case AInput[i] of
-        '[': begin
-          inc(InBrackets);
-        end;
-        '(': begin
-          inc(InRounds);
-        end;
-        ')': begin
-          if InRounds > 0 then
-            dec(InRounds);
-        end;
-        '''': begin
-          InStr:=true;
-        end;
-        '{': begin
-           if (i < Limit) and (AInput[i+1] <> '}')
-           then begin
-             Indent := Indent + INDENTSTRING;
-             if (not IsArray) or (InRounds = 0) then
-               Result := Result + LineEnding + Indent;
-           end;
-        end;
-        '}': begin
-           if (i > 1) and (AInput[i-1] <> '{') and
-              ((not IsArray) or (InRounds = 0))
-           then Delete(Indent, 1, Length(INDENTSTRING));
-        end;
-        ' ': begin
-           if ((i > 1) and (AInput[i-1] = ',')) and
-              ( (not IsArray) or
-                ((Indent = '') and (InRounds <= 1)) or
-                ((Indent = INDENTSTRING) and (InRounds = 0))
-              )
-           then Result := Result + LineEnding + Indent;
-        end;
-        '0': begin
-           if (i > 4) and (i < Limit - 2)
-           then begin
-             //Pascalize pointers  "Var = 0x12345 => Var = $12345"
-             if  (AInput[i-3] = ' ')
-             and (AInput[i-2] = '=')
-             and (AInput[i-1] = ' ')
-             and (AInput[i+1] = 'x')
-             then begin
-               Skip := 1;
-               Result[Length(Result)] := '$';
-             end;
-           end;
-        end;
-      end;
-
-    end;
-  end;
-
-  function WhichIsFirst(const ASource: String; const ASearchable: array of Char): Integer;
-  var
-    j, k: Integer;
-    InString: Boolean;
-  begin
-    InString := False;
-    for j := 1 to Length(ASource) do
-    begin
-      if ASource[j] = '''' then InString := not InString;
-      if InString then Continue;
-
-      for k := Low(ASearchable) to High(ASearchable) do
-      begin
-        if ASource[j] = ASearchable[k] then Exit(j);
-      end;
-    end;
-    Result := -1;
-  end;
-
-  function SkipPairs(var ASource: String; const ABeginChar: Char; const AEndChar: Char): String;
-  var
-    Deep,j: SizeInt;
-    InString: Boolean;
-  begin
-    DebugLn(DBG_VERBOSE, '->->', ASource);
-    Deep := 0;
-    InString := False;
-
-    for j := 1 to Length(ASource) do
-    begin
-      if ASource[j]='''' then InString := not InString;
-      if InString then Continue;
-
-      if ASource[j] = ABeginChar
-      then begin
-        Inc(Deep)
-      end
-      else begin
-        if ASource[j] = AEndChar
-        then Dec(Deep);
-      end;
-
-      if Deep=0
-      then begin
-        Result := Copy(ASource, 1, j);
-        ASource := Copy(ASource, j + 1, Length(ASource) - j);
-        Exit;
-      end;
-    end;
-  end;
-
-  function IsHexC(const ASource: String): Boolean;
-  begin
-    if Length(ASource) <= 2 then Exit(False);
-    if ASource[1] <> '0' then Exit(False);
-    Result := ASource[2] = 'x';
-  end;
-
-  function HexCToHexPascal(const ASource: String; MinChars: Byte = 0): String;
-  var
-    Zeros: String;
-  begin
-    if IsHexC(Asource)
-    then begin
-      Result := Copy(ASource, 3, Length(ASource) - 2);
-      if Length(Result) < MinChars then
-      begin
-        SetLength(Zeros, MinChars - Length(Result));
-        FillChar(Zeros[1], Length(Zeros), '0');
-        Result := Zeros + Result;
-      end;
-      Result := '$' + Result;
-    end
-    else Result := ASource;
-  end;
-
   procedure PutValuesInTypeRecord(const AType: TDBGType; const ATextInfo: String);
   var
     GDBParser: TGDBStringIterator;
@@ -14549,44 +14372,9 @@ var
     end;
   end;
 
-  function PascalizePointer(AString: String; const TypeCast: String = ''): String;
-  var
-    s: String;
+  function PascalizePointer(AString: String; const TypeCast: String = ''): String; overload;
   begin
-    Result := AString;
-    if not IsHexC(AString)
-    then exit;
-
-    // there may be data after the pointer
-    s := GetPart([], [' '], AString, False, True);
-    if s = '0x0'
-    then begin
-      Result := 'nil';
-    end
-    else begin
-      // 0xabc0 => $0000ABC0
-      Result := UpperCase(HexCToHexPascal(s, FTheDebugger.TargetWidth div 4));
-    end;
-
-    if TypeCast <> '' then
-      Result := TypeCast + '(' + Result + ')';
-    if AString <> '' then
-      Result := Result + ' ' + AString;
-  end;
-
-  function FormatCurrency(const AString: String): String;
-  var
-    i, e: Integer;
-    c: Currency;
-  begin
-    Result := AString;
-    Val(Result, i, e);
-    // debugger outputs 12345 for 1,2345 values
-    if e=0 then
-    begin
-      c := i / 10000;
-      Result := CurrToStr(c);
-    end;
+    Result := PascalizePointer(AString, FTheDebugger.TargetWidth, TypeCast);
   end;
 
   function GetVariantValue(AString: String): String;
@@ -14720,30 +14508,6 @@ var
       end;
     finally
       VarList.Free;
-    end;
-  end;
-
-  function StripExprNewlines(const ASource: String): String;
-  var
-    len: Integer;
-    srcPtr, dstPtr: PChar;
-  begin
-    len := Length(ASource);
-    SetLength(Result, len);
-    if len = 0 then Exit;
-    srcPtr := @ASource[1];
-    dstPtr := @Result[1];
-    while len > 0 do
-    begin
-      case srcPtr^ of
-        #0:;
-        #10, #13: dstPtr^ := ' ';
-      else
-        dstPtr^ := srcPtr^;
-      end;
-      Dec(len);
-      Inc(srcPtr);
-      Inc(dstPtr);
     end;
   end;
 
@@ -15002,7 +14766,7 @@ var
     Assert(FTypeInfo = nil, 'Type info must be nil');
     i := 0;
     if FWatchValue <> nil then i := FWatchValue.RepeatCount;
-    FTypeInfo := GetGDBTypeInfo(AnExpression, defFullTypeInfo in FEvalFlags,
+      FTypeInfo := GetGDBTypeInfo(AnExpression, defFullTypeInfo in FEvalFlags,
       TypeInfoFlags+[gtcfExprEvaluate, gtcfExprEvalStrFixed], i);
     Result := FTypeInfo <> nil;
     if (not Result) then begin
