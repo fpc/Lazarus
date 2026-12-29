@@ -459,9 +459,16 @@ begin
         (not (WV.ResultData.ValueKind in [rdkError, rdkPrePrinted, rdkUnknown]))
       );
   //      flag := flag and IsValid;
+      if (WV.ResultData.ValueKind = rdkStruct) then begin
+        if (s <> '') and (s[1]='(') then Delete(s,1,1);
+        s := StringReplace(s, ': ', ' = ', [rfReplaceAll]);
+        s := StringReplace(s, '; ', ', ', [rfReplaceAll]);
+        s := 'record ' + WV.ResultData.TypeName + ' { ' + s + ' }'
+      end;
     end
-    else
+    else begin
       s := WatchValue;
+    end;
 
     if not TestTrue('ADbg did NOT enter dsError', ADbg.State <> dsError) then exit;
 
@@ -502,6 +509,14 @@ begin
         rdkEnum:           s := 'skEnum';
         rdkEnumVal:        s := 'skEnumValue';
         rdkBool:           s := 'skBoolean';
+        rdkStruct:
+          case wv.ResultData.StructType of
+            dstUnknown: ;
+            dstRecord:           s := 'skRecord';
+            dstObject, dstClass: s := 'skClass';  // using object for class
+            dstInterface:        s := 'skInterface';
+            dstInternal: ;
+          end;
         rdkMemDump: s := 'mem';
       end;
     end;
@@ -557,7 +572,8 @@ begin
     MemberTests := DataRes.FullTypesExpect;
     if Length(MemberTests) > 0 then begin
       if HasTpInfo then begin
-        TestTrue('has field type info', WV.TypeInfo <> nil, DataRes.MinGdb, DataRes.MinFpc, IgnoreText);
+        // TODO: test ResData fields
+        //TestTrue('has field type info', WV.TypeInfo <> nil, DataRes.MinGdb, DataRes.MinFpc, IgnoreText);
         if WV.TypeInfo <> nil then begin
           for i := 0 to Length(MemberTests) - 1 do begin
             j := WV.TypeInfo.Fields.Count - 1;

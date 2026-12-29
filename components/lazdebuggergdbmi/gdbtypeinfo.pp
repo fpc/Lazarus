@@ -2423,7 +2423,7 @@ var
         Flags := [];
         if Pos('  procedure ', S) > 0
         then begin
-          Name := GetPart(['procedure '], [' ', ';'], S);
+          Name := GetPart(['procedure '], [' ', ';', '('], S);
           DBGType := TGDBType.Create(
             skProcedure,
             TGDBTypes.CreateFromCSV(GetPart(['('], [')'], S))
@@ -2433,7 +2433,7 @@ var
         end
         else if Pos('  destructor  ~', S) > 0
         then begin
-          Name := GetPart(['destructor  ~'], [' ', ';'], S);
+          Name := GetPart(['destructor  ~'], [' ', ';', '('], S);
           DBGType := TGDBType.Create(
             skProcedure,
             TGDBTypes.CreateFromCSV(GetPart(['('], [')'], S))
@@ -2444,7 +2444,7 @@ var
         end
         else if Pos('  constructor ', S) > 0
         then begin
-          Name := GetPart(['constructor '], [' ', ';'], S);
+          Name := GetPart(['constructor '], [' ', ';', '('], S);
           DBGType := TGDBType.Create(
             skFunction,
             TGDBTypes.CreateFromCSV(GetPart(['('], [')'], S)),
@@ -2456,7 +2456,7 @@ var
         end
         else if Pos('  function ', S) > 0
         then begin
-          Name := GetPart(['function  '], [' ', ';'], S);
+          Name := GetPart(['function  '], [' ', ';', '('], S);
           DBGType := TGDBType.Create(
             skFunction,
             TGDBTypes.CreateFromCSV(GetPart(['('], [')'], S)),

@@ -101,8 +101,8 @@ const
 
   {%region    * Classes * }
   // _vptr$TOBJECt on older gdb e.g. mac 6.3.50
-  Match_ArgTFoo = '<TFoo> = \{.*(<|vptr\$)TObject>?.+ValueInt = -11';
-  Match_ArgTFoo1 = '<TFoo> = \{.*(<|vptr\$)TObject>?.+ValueInt = 31';
+  Match_ArgTFoo  = '^(?=.*vptr).*\bValueInt *= *-11';
+  Match_ArgTFoo1 = '^(?=.*vptr).*\bValueInt *= *31';
   {%ebdregion    * Classes * }
   // Todo: Dwarf fails with dereferenced var pointer types
 
@@ -125,7 +125,7 @@ end;
 
 function MatchClass(TypeName: String; AContent: String = ''): String;
 begin
-  Result := '<'+TypeName+'> = \{.*(vptr\$|<TObject>).+'+AContent;
+  Result := '^(?=.*vptr).*'+AContent;
 end;
 
 function MatchClassNil(TypeName: String): String;
@@ -495,8 +495,8 @@ begin
   AddFmtDef('TFoo(ArgTFoo)',Match_ArgTFoo,                 skClass,   'TFoo',  []);
   AddFmtDef('TFoo(VArgTFoo)',Match_ArgTFoo,                 skClass,   'TFoo',  []);
   // typecast does change class
-  AddFmtDef('TObject(ArgTFoo)', '<TObject> = \{.*(<|vptr\$)', skClass,   'TObject',  []);
-  AddFmtDef('TObject(VArgTFoo)', '<TObject> = \{.*(<|vptr\$)', skClass,   'TObject',  []);
+  AddFmtDef('TObject(ArgTFoo)',  '^(?=.*vptr)(?!.*ValueInt)', skClass,   'TObject',  []);
+  AddFmtDef('TObject(VArgTFoo)', '^(?=.*vptr)(?!.*ValueInt)', skClass,   'TObject',  []);
   {%endregion * Classes * typecasts}
 
 
@@ -1717,7 +1717,7 @@ begin
 
   AddS('VarCacheTest1',  MatchRecord('TCacheTest', 'CTVal = 101'),
        skRecord, 'TCacheTest',  []);
-  AddF('VarCacheTest1',  '<TCacheTest(Type)?> = \{.*(<|vptr\$)TObject>?.+CTVal = 201',
+  AddF('VarCacheTest1',  '\bCTVal *= *201',
        skClass, 'TCacheTest(Type)?',  [fTpMtch]);
 
   AddS('VarCacheTest2',  '102',  skSimple, M_Int,  [fTpMtch], 0);

@@ -13986,6 +13986,66 @@ function TGDBMIDebuggerCommandEvaluate.DoExecute: Boolean;
 var
   TypeInfoFlags: TGDBTypeCreationFlags;
 
+  function IsNil(s: string): boolean;
+  var
+    addr: TDbgPtr;
+    e: Integer;
+  begin
+    Val(s, addr, e); //Get the class mem address
+    Result :=  (e = 0) and (addr = 0);
+  end;
+
+  procedure SetFieldValue(ResField: IDbgWatchDataIntf; const ATxt: String; AKind: TDbgSymbolKind);
+    function ParseEventAddr(p: string): QWord;
+    var
+      s: String;
+      e: word;
+    begin
+      s := Trim(GetPart('','{',p));
+      s := s + Trim(GetPart('}','',p));
+      val(s, Result, e);
+      if e <> 0 then Result := 0;
+    end;
+
+  var
+    i64: Int64;
+    v: qword;
+    Error: word;
+    s: String;
+  begin
+    if ATxt <> '' then begin
+      if (AKind in [skNone, skSimple, skProcedure]) and (StrLIComp(pchar(ATxt), pchar('{function '), 10) = 0) then
+        AKind := skFunction
+      else
+      if (AKind in [skNone, skSimple, skProcedure]) and (StrLIComp(pchar(ATxt), pchar('{procedure '), 11) = 0) then
+        AKind := skProcedure
+      else
+      if ATxt[1] = '-' then begin
+        Val(ATxt, i64, Error);
+        if Error = 0 then begin
+          ResField.CreateNumValue(QWord(i64), True);
+          exit;
+        end;
+      end
+      else begin
+        Val(ATxt, v, Error);
+        if Error = 0 then begin
+          if StrLComp(PChar(ATxt), PChar('0x'), 2) = 0 then
+            ResField.CreatePointerValue(v)
+          else
+            ResField.CreateNumValue(v, False);
+          exit;
+        end;
+      end;
+    end;
+    s := ATxt;
+    case AKind of
+      skFunction:  ResField.CreateProcedureRef(ParseEventAddr(ATxt) , True,  '', Trim(GetPart(':', '}', s)));
+      skProcedure: ResField.CreateProcedureRef(ParseEventAddr(ATxt) , False, '', '');
+      else ResField.CreatePrePrinted(HexCToHexPascal(ATxt));
+     end;
+  end;
+
   procedure PutValuesInTypeRecord(const AType: TDBGType; const ATextInfo: String);
   var
     GDBParser: TGDBStringIterator;
@@ -14048,7 +14108,7 @@ var
     GDBParser.Free;
   end;
 
-  procedure PutValuesInClass(AType: TGDBType; const ATextInfo: String);
+  procedure PutValuesInClass(AType: TGDBType; ATextInfo: String; ResData: IDbgWatchDataIntf);
   var
     //GDBParser: TGDBStringIterator;
     //Payload: String;
@@ -14057,6 +14117,7 @@ var
     //j: Integer;
     AWarnText: string;
     StartPtr, EndPtr: PChar;
+    r: Boolean;
 
     Procedure SkipSpaces;
     begin
@@ -14092,13 +14153,17 @@ var
       SkipSpaces;
     end;
 
-    procedure ProcessAncestor(const ATypeName: String);
+    function ProcessAncestor(const ATypeName: String; CurClassResData: IDbgWatchDataIntf): boolean;
     var
       HelpPtr, HelpPtr2: PChar;
       NewName, NewVal: String;
       i: Integer;
-      NewField: TDBGField;
+      fld: TDBGField;
+      ResField: IDbgWatchDataIntf;
+      FldFlg: TLzDbgFieldFlags;
+      t: TDbgSymbolKind;
     begin
+      Result := True;
       inc(StartPtr); // skip '{'
       SkipSpaces;
       if StartPtr^ = '<' Then begin
@@ -14110,7 +14175,6 @@ var
         SkipSpaces;
         if StartPtr^ <> '=' then begin
           debugln(DBGMI_STRUCT_PARSER, 'WARNING: PutValuesInClass: Expected "=" for ancestor "' + NewName + '" in: ' + AWarnText);
-          AWarnText := '';
           SkipToEndOfField;
           // continue fields, or end
         end
@@ -14121,11 +14185,10 @@ var
           then begin
             //It is not a class
             debugln(DBGMI_STRUCT_PARSER, 'WARNING: PutValuesInClass: Expected "{" for ancestor "' + NewName + '" in: ' + AWarnText);
-            AWarnText := '';
             SkipToEndOfField;
           end
           else
-            ProcessAncestor(NewName);
+            ProcessAncestor(NewName, CurClassResData.SetAnchestor(NewName));
             if StartPtr^ = ',' then inc(StartPtr);
             SkipSpaces;
         end;
@@ -14141,7 +14204,6 @@ var
         SkipSpaces;
         if StartPtr^ <> '=' then begin
           debugln(DBGMI_STRUCT_PARSER, 'WARNING: PutValuesInClass: Expected "=" for field"' + NewName + '" in: ' + AWarnText);
-          AWarnText := '';
           SkipToEndOfField;
           continue;
         end;
@@ -14161,27 +14223,31 @@ var
            or (CompareText(AType.Fields[i].ClassName, ATypeName) <> 0) )
         do dec(i);
 
+        ResField := nil;
+        FldFlg   := [];
+        t := skNone;
         if i < 0 then begin
-          if (CompareText(ATypeName, 'tobject') <> 0) or (PosI('vptr', NewName) < 1) then begin
-            if not(defFullTypeInfo in FEvalFlags) then begin
-              NewField := TDBGField.Create(NewName, TGDBType.Create(skSimple, ''), flPublic, [], '');
-              AType.Fields.Add(NewField);
-              NewField.DBGType.Value.AsString := HexCToHexPascal(NewVal);
-            end
-            else
-              debugln(DBGMI_STRUCT_PARSER, 'WARNING: PutValuesInClass: No field for "' + ATypeName + '"."' + NewName + '"');
-          end;
+          fld := nil;
+          ResField := CurClassResData.AddField(NewName, dfvUnknown, []);
         end
         else begin
-          if (AType.Fields[i].Name <> NewName) and
-             (uppercase(AType.Fields[i].Name) = AType.Fields[i].Name)
-          then
-            AType.Fields[i].Name := NewName; // Adjust to mixed case
-          if (AType.Fields[i].ClassName <> ATypeName) and
-             (uppercase(AType.Fields[i].ClassName) = AType.Fields[i].ClassName)
-          then
-            AType.Fields[i].ClassName := ATypeName; // Adjust to mixed case
-          AType.Fields[i].DBGType.Value.AsString := HexCToHexPascal(NewVal);
+          fld := AType.Fields[i];
+          if ffVirtual     in fld.Flags then FldFlg := FldFlg + [dffVariant];
+          if ffConstructor in fld.Flags then FldFlg := FldFlg + [dffConstructor];
+          if ffDestructor  in fld.Flags then FldFlg := FldFlg + [dffDestructor];
+          if fld.DBGType <> nil then
+            t := fld.DBGType.Kind;
+          case fld.Location of
+            flPrivate:   ResField := CurClassResData.AddField(NewName, dfvPrivate,   FldFlg);
+            flProtected: ResField := CurClassResData.AddField(NewName, dfvProtected, FldFlg);
+            flPublic:    ResField := CurClassResData.AddField(NewName, dfvPublic,    FldFlg);
+            else         ResField := CurClassResData.AddField(NewName, dfvPublished, FldFlg);
+          end;
+        end;
+        if ResField <> nil then begin
+          SetFieldValue(ResField, NewVal, t);
+          if (fld <> nil) and (fld.DBGType <> nil) then
+            ResField.SetTypeName(fld.DBGType.TypeName);
         end;
 
         if (StartPtr^ <> '}') then inc(StartPtr);
@@ -14192,11 +14258,28 @@ var
     end;
 
   begin
-    if ATextInfo = '' then exit;
+    if IsNil(ATextInfo) then begin
+      ResData.CreateStructure(dstClass, 0);
+      if AType <> nil then
+        ResData.SetTypeName(AType.TypeName);
+      exit;
+    end;
+    ATextInfo := ProcessGDBResultStruct(ATextInfo, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
+    if AType = nil then begin
+      ResData.CreatePrePrinted(FormatResult(ATextInfo, False));
+      exit;
+    end;
+
     AWarnText := ATextInfo;
+    GetPart('','{',ATextInfo); // skip to {
+    if ATextInfo = '' then begin
+      ResData.CreatePrePrinted(FormatResult(AWarnText, False));
+      ResData.SetTypeName(AType.TypeName);
+      exit;
+    end;
+
     StartPtr := @ATextInfo[1];
     EndPtr := @ATextInfo[length(ATextInfo)];
-
     while EndPtr^ = ' ' do dec(EndPtr);
 
     SkipSpaces;
@@ -14204,10 +14287,17 @@ var
     then begin
       //It is not a class
       debugln(DBGMI_STRUCT_PARSER, 'ERROR: PutValuesInClass: Expected class, but found: "', ATextInfo, '"');
+      ResData.CreatePrePrinted(FormatResult(AWarnText, False));
+      ResData.SetTypeName(AType.TypeName);
       exit;
     end;
 
-    ProcessAncestor(AType.TypeName);
+    ResData.CreateStructure(dstObject {dstClass}, 0 {TODO: address / TODO: dstClass prints nil, even if the struct has data});
+    ResData.SetTypeName(AType.TypeName);
+    r := ProcessAncestor(AType.TypeName, ResData);
+
+    if not r then
+      ResData.CreateError(FormatResult(AWarnText, False)); // pre-printed is no longer possible
 
   end;
 
@@ -14219,10 +14309,6 @@ var
 
     ValData := FTextValue;
     case FTypeInfo.Kind of
-      skClass: begin
-        GetPart('','{',ValData);
-        PutValuesInClass(FTypeInfo,ValData);
-      end;
       skRecord: begin
         GetPart('','{',ValData);
         PutValuesInTypeRecord(FTypeInfo,ValData);
@@ -14600,23 +14686,7 @@ var
       end;
 
       skClass: begin
-        Val(FTextValue, addr, e); //Get the class mem address
-        if (e = 0) and (addr = 0)
-        then FTextValue := 'nil';
-
-        if (FTextValue <> '') and (FTypeInfo <> nil)
-        then begin
-          FTextValue := '<' + FTypeInfo.TypeName + '> = ' +
-            ProcessGDBResultStruct(FTextValue, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
-        end
-        else
-        if (e = 0) and (addr <> 0)
-        then begin //No error ?
-          AnExpression := GetInstanceClassName(Addr);
-          if AnExpression = '' then AnExpression := '???'; //No instanced class found
-          FTextValue := 'instance of ' + AnExpression + ' ' +
-            ProcessGDBResultStruct(FTextValue, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
-        end;
+        exit; // handled later
       end;
 
       skVariant: begin
@@ -14992,7 +15062,8 @@ begin
               //skSet: ;
               //skRecord: ;
               //skObject: ;
-              //skClass: ;
+              skClass:
+                PutValuesInClass(FTypeInfo, FTextValue, FWatchValue.ResData);
               //skInterface: ;
               //skArray: ;
               else
