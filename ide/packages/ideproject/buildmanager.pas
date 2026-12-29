@@ -437,14 +437,21 @@ end;
 
 function TBuildManager.GetFPCFrontEndOptions: string;
 var
-  s, CfgFilename: String;
+  s, CfgFilename, XpOption: String;
   Opts: TBaseCompilerOptions; //TProjectCompilerOptions;
+  Kinds: TFPCFrontEndParams;
 begin
   Result:='';
   if FBuildTarget<>nil then
   begin
     Opts:=TBaseCompilerOptions(FBuildTarget.LazCompilerOptions);
-    s:=ExtractFPCFrontEndParameters(Opts.CustomOptions);
+    // -Xp makes the default compiler start another binary => only use it if the user trusts it
+    Kinds:=AllFPCFrontEndParams;
+    XpOption:=ExtractFPCFrontEndParameters(Opts.CustomOptions,[fpcpXp]);
+    if (XpOption<>'') and (FBuildTarget is TProject)
+    and not EnvironmentOptions.IsCompilerTrusted(TProject(FBuildTarget).ProjectInfoFile+':'+XpOption) then
+      Exclude(Kinds,fpcpXp);
+    s:=ExtractFPCFrontEndParameters(Opts.CustomOptions,Kinds);
     if GlobalMacroList.SubstituteStr(s) then
     begin
       if s<>'' then

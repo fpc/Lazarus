@@ -4205,6 +4205,35 @@ begin
   AProject.Modified:=WasModified;
 end;
 
+procedure CheckProjectFrontEndDirTrust(AProject: TProject);
+// -Xp in the custom options makes the default compiler start another binary, so it needs the
+// same question as a custom compiler. The answer is stored together with the project file.
+var
+  Option, Key: string;
+begin
+  Option:=ExtractFPCFrontEndParameters(AProject.CompilerOptions.CustomOptions,[fpcpXp]);
+  if Option='' then exit;
+  Key:=AProject.ProjectInfoFile+':'+Option;
+  if EnvironmentOptions.IsCompilerTrusted(Key) then exit;
+  case IDEQuestionDialog(lisTrustCompilerCaption,
+       Format(lisTheProjectWantsToUseTheCompiler,
+              [AProject.GetTitleOrName,
+               LineEnding+LineEnding, Option, LineEnding+LineEnding,
+               LineEnding+LineEnding]),
+       mtConfirmation,
+       [mrYes, lisTrustCompilerThisTime,
+        mrAll, lisTrustCompilerAlways,
+        mrNo, lisDoNotTrustCompiler], '') of
+    mrYes:
+      EnvironmentOptions.AddSessionTrustedCompiler(Key);
+    mrAll:
+      begin
+        EnvironmentOptions.AddTrustedCompiler(Key);
+        EnvironmentOptions.Save(False);
+      end;
+  end;
+end;
+
 function InitOpenedProjectFile(AFileName: string; Flags: TOpenFlags): TModalResult;
 var
   EditorInfoIndex, i, j: Integer;
@@ -4230,6 +4259,7 @@ begin
     Project1.ReadProject(AFilename, EnvironmentOptions.BuildMatrixOptions, True);
     {$IFDEF IDE_MEM_CHECK}CheckHeapWrtMemCnt('InitOpenedProjectFile B4');{$ENDIF}
     CheckProjectCompilerPathTrust(Project1);
+    CheckProjectFrontEndDirTrust(Project1);
     Result:=CompleteLoadingProjectInfo;
     {$IFDEF IDE_MEM_CHECK}CheckHeapWrtMemCnt('InitOpenedProjectFile B5');{$ENDIF}
     if Result<>mrOk then exit;
