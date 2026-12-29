@@ -36,7 +36,8 @@ type
     FParmValueArray: array[TIpHtmlAttributesSet] of string;
     FTitleNode : TIpHtmlNodeTITLE;
     FTokenBuffer: TIpHtmlToken;
-    FTokenStringBuf: PChar; {array[16383] of AnsiChar;}
+    FTokenStringBuf: PChar;
+    FTokenStringBufSize: Integer;
     TBW: Integer;
     
     function GetFlagErrors: Boolean;
@@ -233,7 +234,8 @@ var
 begin
   Result := false;
 
-  Getmem(FTokenStringBuf, FCharStream.Size * 4 + 65536);
+  FTokenStringBufSize := 65536;
+  Getmem(FTokenStringBuf, FTokenStringBufSize);
   try
     FGlobalPos := 0;
     FLineNumber := 1;
@@ -453,6 +455,13 @@ var
 
   procedure AddTokenChar(const Ch: AnsiChar);
   begin
+    { Keep one byte free for the final #0 }
+    if TBW >= FTokenStringBufSize - 1 then begin
+      if FTokenStringBufSize > MaxInt div 2 then
+        raise EIpHtmlException.Create(SHtmlTokenTooLong);
+      ReallocMem(FTokenStringBuf, FTokenStringBufSize * 2);
+      FTokenStringBufSize := FTokenStringBufSize * 2;
+    end;
     FTokenStringBuf[TBW] := Ch;
     Inc(TBW);
   end;

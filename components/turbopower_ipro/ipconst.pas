@@ -64,6 +64,7 @@ resourcestring
   SHTMLLineError = 'Error "%s" at line %d, position %d';
   SHTMLCharStackOverfl = 'Character stack overflow';
   SHTMLTokenStackOverfl = 'Token stack overflow';
+  SHTMLTokenTooLong = 'Token is too long';
   SHTMLInternal = 'Internal error';
   SHTMLNoDataProvider = 'No data provider assigned';
   SHTMLResUnavail = 'Resource unavailable:';
