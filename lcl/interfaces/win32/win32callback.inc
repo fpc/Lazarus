@@ -2079,6 +2079,8 @@ begin
     end;
   end;
 
+  if Msg <> WM_NULL then
+    g_DoneAsyncPerLoop := False;
   case Msg of
     WM_NULL:
       if (Window = Win32WidgetSet.AppHandle) then
