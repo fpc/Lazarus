@@ -2548,12 +2548,14 @@ begin
         Add('do');
       end;
 
-    ctnBeginBlock,ctnWithStatement,ctnOnStatement:
+    ctnBeginBlock,ctnWithStatement,ctnOnStatement,
+    ctnInlineDeclaration,ctnInlineStatement:
     //ctnInitialization,ctnFinalization: //AllPascalStatements
       begin
         if CurrentIdentifierList.IdentComplIncludeKeywords and
            (GatherContext.Node <> nil) and
-           (GatherContext.Node.Desc in [ctnBeginBlock,ctnWithStatement,ctnOnStatement])
+           (GatherContext.Node.Desc in [ctnBeginBlock,ctnWithStatement,ctnOnStatement,
+                                        ctnInlineDeclaration,ctnInlineStatement])
         then
         begin
           if not (ilcfDontAllowProcedures in CurrentIdentifierList.ContextFlags)
@@ -2574,6 +2576,15 @@ begin
             Add('until');
             Add('while');
             Add('with');
+            if AllowInlineVars then begin
+              Add('var');
+              Add('const');
+            end;
+          end else if AllowInlineVars
+          and (CurrentIdentifierList.StartAtomInFront.StartPos>0) then begin
+            MoveCursorToAtomPos(CurrentIdentifierList.StartAtomInFront);
+            if UpAtomIs('FOR') then
+              Add('var'); // for var
           end;
           if (cmsStatementExpressions in Scanner.CompilerModeSwitches)
           and (CurrentIdentifierList.ContextFlags

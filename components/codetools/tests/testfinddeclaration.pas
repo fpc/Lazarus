@@ -247,6 +247,15 @@ type
     procedure TestFindDeclaration_Variant;
     procedure TestFindDeclaration_InComment;
     procedure TestFindReferences_InComment;
+    procedure TestFindDeclaration_InlineVar_Scope;
+    procedure TestFindDeclaration_InlineVar_InferredType;
+    procedure TestFindDeclaration_InlineVar_For;
+    procedure TestFindDeclaration_InlineVar_ForIn;
+    procedure TestFindDeclaration_InlineVar_ForIn_Operator;
+    procedure TestFindDeclaration_InlineVar_ForIn_Generic;
+    procedure TestFindDeclaration_InlineVar_ArrayConstructor;
+    procedure TestFindDeclaration_InlineVar_SmartHint;
+    procedure TestFindReferences_InlineVar;
 
     // darwin objc
     procedure TestFindDeclaration_ObjCClass;
@@ -4731,6 +4740,321 @@ begin
   '  o.classinfo{declaration:System.TObject.ClassInfo}',
   'end.',
   '']);
+  FindDeclarations(Code);
+end;
+
+procedure TTestFindDeclaration.TestFindDeclaration_InlineVar_Scope;
+begin
+  StartProgram;
+  Add([
+  '{$modeswitch inlinevars}',
+  'type',
+  '  TWing = record',
+  '    Size: word;',
+  '  end;',
+  'var',
+  '  a{#ga}: word;',
+  '  w: TWing;',
+  'begin',
+  '  a{@ga}:=1;',
+  '  begin',
+  '    a{@ga}:=2;',
+  '    var a{#ia} := a{@ga}+1;',
+  '    a{@ia}:=3;',
+  '    begin',
+  '      var a{#ja}: longint := SizeOf(a{@ja});',
+  '      a{@ja}:=4;',
+  '    end;',
+  '    a{@ia}:=5;',
+  '  end;',
+  '  a{@ga}:=6;',
+  '  repeat',
+  '    var a{#ra}: word;',
+  '    a{@ra}:=7;',
+  '  until a{@ga}=8;',
+  '  if a{@ga}=1 then',
+  '    var a{#ta} := a{@ga}',
+  '  else',
+  '    a{@ga}:=9;',
+  '  with w do begin',
+  '    var b{#wb} := Size{declaration:TWing.Size};',
+  '    var Size{#ws} := b{@wb};',
+  '    Size{@ws}:=10;',
+  '  end;',
+  '  var c{#c}, d{#d}: word;',
+  '  c{@c}:=d{@d};',
+  'end.']);
+  FindDeclarations(Code);
+end;
+
+procedure TTestFindDeclaration.TestFindDeclaration_InlineVar_InferredType;
+begin
+  StartProgram;
+  Add([
+  '{$modeswitch inlinevars}',
+  'type',
+  '  TEnum = (red, green);',
+  '  TBird = class',
+  '    Size: word;',
+  '    constructor Create;',
+  '    function GetSize: int64;',
+  '  end;',
+  'constructor TBird.Create;',
+  'begin',
+  'end;',
+  'function TBird.GetSize: int64;',
+  'begin',
+  'end;',
+  'begin',
+  '  var i := 3;',
+  '  var c := 3000000000;',
+  '  var l := -3000000000;',
+  '  var h := $123456789;',
+  '  var r := 1.5;',
+  '  var s := ''abc'';',
+  '  var k := ''a'';',
+  '  var b := true;',
+  '  var e := red;',
+  '  var o := TBird.Create;',
+  '  var g := o.GetSize;',
+  '  var z := o.Size{declaration:TBird.Size};',
+  '  var o2 := o;',
+  '  const n = 3;',
+  '  var m := n;',
+  '  o2.Size{declaration:TBird.Size}:=3;',
+  '  v1{guesstype:LongInt} := i;',
+  '  v2{guesstype:Cardinal} := c;',
+  '  v3{guesstype:Int64} := l;',
+  '  v4{guesstype:Int64} := h;',
+  '  v5{guesstype:Extended} := r;',
+  '  v6{guesstype:String} := s;',
+  '  v7{guesstype:Char} := k;',
+  '  v8{guesstype:Boolean} := b;',
+  '  v9{guesstype:TEnum} := e;',
+  '  v10{guesstype:TBird} := o2;',
+  '  v11{guesstype:Int64} := g;',
+  '  v12{guesstype:Word} := z;',
+  '  v13{guesstype:LongInt} := m;',
+  'end.']);
+  FindDeclarations(Code);
+end;
+
+procedure TTestFindDeclaration.TestFindDeclaration_InlineVar_For;
+begin
+  StartProgram;
+  Add([
+  '{$modeswitch inlinevars}',
+  'type',
+  '  TEnum = (red, green);',
+  'var',
+  '  i{#gi}: word;',
+  'begin',
+  '  for var i{#i} := i{@gi} to i{@gi}+1 do begin',
+  '    i{@i};',
+  '    v1{guesstype:Word} := i;',
+  '  end;',
+  '  i{@gi}:=1;',
+  '  for var j := 1 to 3 do',
+  '    v2{guesstype:LongInt} := j;',
+  '  for var k := red to green do',
+  '    v3{guesstype:TEnum} := k;',
+  '  for var i{#i2}: byte := 3 downto i{@gi} do',
+  '    i{@i2};',
+  'end.']);
+  FindDeclarations(Code);
+end;
+
+procedure TTestFindDeclaration.TestFindDeclaration_InlineVar_ForIn;
+begin
+  StartProgram;
+  Add([
+  '{$modeswitch inlinevars}',
+  'type',
+  '  TEnum = (red, green);',
+  '  TEnums = set of TEnum;',
+  '  TBird = class',
+  '    Size: word;',
+  '  end;',
+  '  TBirdEnumerator = class',
+  '    function GetCurrent: TBird;',
+  '    function MoveNext: boolean;',
+  '    property Current: TBird read GetCurrent;',
+  '  end;',
+  '  TFlock = class',
+  '    function GetEnumerator: TBirdEnumerator;',
+  '  end;',
+  'var',
+  '  Flock: TFlock;',
+  '  Arr: array of TBird;',
+  '  Enums: TEnums;',
+  '  s: string;',
+  '  x{#gx}: TFlock;',
+  'begin',
+  '  for var b in Flock do',
+  '    b.Size{declaration:TBird.Size}:=1;',
+  '  for var x{#x} in x{@gx} do',
+  '    x{@x}.Size{declaration:TBird.Size}:=2;',
+  '  for var a in Arr do',
+  '    a.Size{declaration:TBird.Size}:=3;',
+  '  for var e in Enums do',
+  '    v1{guesstype:TEnum} := e;',
+  '  for var c in s do',
+  '    v2{guesstype:Char} := c;',
+  '  for var f in TEnum do',
+  '    v3{guesstype:TEnum} := f;',
+  'end.']);
+  FindDeclarations(Code);
+end;
+
+procedure TTestFindDeclaration.TestFindDeclaration_InlineVar_ForIn_Operator;
+begin
+  StartProgram;
+  Add([
+  '{$modeswitch inlinevars}',
+  'type',
+  '  TBird = class',
+  '    Size: word;',
+  '  end;',
+  '  TBirdEnumerator = class',
+  '    function MoveNext: boolean; enumerator MoveNext;',
+  '    function GetItem: TBird;',
+  '    property Item: TBird read GetItem; enumerator Current;',
+  '  end;',
+  '  TFlock = record',
+  '    Count: word;',
+  '  end;',
+  'operator enumerator(const f: TFlock): TBirdEnumerator;',
+  'begin',
+  'end;',
+  'var',
+  '  Flock: TFlock;',
+  'begin',
+  '  for var b in Flock do',
+  '    b.Size{declaration:TBird.Size}:=1;',
+  'end.']);
+  FindDeclarations(Code);
+end;
+
+procedure TTestFindDeclaration.TestFindDeclaration_InlineVar_ForIn_Generic;
+begin
+  StartProgram;
+  Add([
+  '{$modeswitch inlinevars}',
+  'type',
+  '  generic TEnumerator<T> = class',
+  '    function GetCurrent: T;',
+  '    function MoveNext: boolean;',
+  '    property Current: T read GetCurrent;',
+  '  end;',
+  '  generic TList<T> = class',
+  '  public type',
+  '    TMyEnumerator = specialize TEnumerator<T>;',
+  '  public',
+  '    constructor Create;',
+  '    function GetEnumerator: TMyEnumerator;',
+  '    function First: T;',
+  '  end;',
+  '  TBird = class',
+  '    Size: word;',
+  '  end;',
+  '  TBirdList = specialize TList<TBird>;',
+  'constructor TList.Create;',
+  'begin',
+  'end;',
+  'var',
+  '  Birds: TBirdList;',
+  '  Birds2: specialize TList<TBird>;',
+  'begin',
+  '  for var b in Birds do',
+  '    b.Size{declaration:TBird.Size}:=1;',
+  '  for var b2 in Birds2 do',
+  '    b2.Size{declaration:TBird.Size}:=1;',
+  '  var c := Birds.First;',
+  '  c.Size{declaration:TBird.Size}:=2;',
+  '  var l := TBirdList.Create;',
+  '  l.First.Size{declaration:TBird.Size}:=3;',
+  'end.']);
+  FindDeclarations(Code);
+end;
+
+procedure TTestFindDeclaration.TestFindDeclaration_InlineVar_ArrayConstructor;
+begin
+  StartProgram;
+  Add([
+  '{$modeswitch inlinevars}',
+  'type',
+  '  TEnum = (red, green);',
+  '  TEnums = set of TEnum;',
+  '  TBird = class',
+  '    Size: word;',
+  '  end;',
+  'var',
+  '  Bird: TBird;',
+  'begin',
+  '  var a := [1,2];',
+  '  v1{guesstype:LongInt} := a[0];',
+  '  var b := [Bird,Bird];',
+  '  b[0].Size{declaration:TBird.Size}:=1;',
+  '  for var c in [Bird] do',
+  '    c.Size{declaration:TBird.Size}:=2;',
+  '  for var d in [1,2] do',
+  '    v2{guesstype:LongInt} := d;',
+  '  for var f in [red] do',
+  '    v4{guesstype:TEnum} := f;',
+  '  var e := [red];',
+  '  v3{guesstype:TEnum} := e[0];',
+  'end.']);
+  FindDeclarations(Code);
+end;
+
+procedure TTestFindDeclaration.TestFindDeclaration_InlineVar_SmartHint;
+
+  procedure CheckHint(const MarkerName, Expected: string);
+  var
+    Marker: TFDMarker;
+    CursorPos: TCodeXYPosition;
+    Hint: string;
+  begin
+    Marker:=FindMarker(MarkerName,'#');
+    AssertNotNull('missing marker #'+MarkerName,Marker);
+    MainTool.CleanPosToCaret(Marker.NameStartPos,CursorPos);
+    Hint:=CodeToolBoss.FindSmartHint(Code,CursorPos.X,CursorPos.Y);
+    if Pos(LowerCase(Expected),LowerCase(Hint))<1 then
+      Fail('hint of #'+MarkerName+': expected "'+Expected+'", but found "'+Hint+'"');
+  end;
+
+begin
+  StartProgram;
+  Add([
+  '{$modeswitch inlinevars}',
+  'begin',
+  '  var a{#a} := 3;',
+  '  const b{#b} = 4;',
+  '  var c{#c}: word := 5;',
+  'end.']);
+  ParseSimpleMarkers(Code);
+  CheckHint('a','var a: LongInt');
+  CheckHint('b','const b = 4');
+  CheckHint('c','var c: word');
+end;
+
+procedure TTestFindDeclaration.TestFindReferences_InlineVar;
+begin
+  StartProgram;
+  Add([
+  '{$modeswitch inlinevars}',
+  'var',
+  '  a{#=ga}{@ga}: word;',
+  'begin',
+  '  a{@ga}:=1;',
+  '  begin',
+  '    var a{#=ia}{@ia} := a{@ga};',
+  '    a{@ia}:=a{@ia}+1;',
+  '  end;',
+  '  for var a{#=fa}{@fa} := a{@ga} to 3 do',
+  '    a{@fa};',
+  '  a{@ga}:=2;',
+  'end.']);
   FindDeclarations(Code);
 end;
 

@@ -2027,6 +2027,8 @@ begin
     {$ENDIF}
     exit;
   end;
+  if Is_InlineVar_Untyped(FindDeepestNodeAtPos(VarNameAtom.StartPos,false)) then
+    exit; // e.g. begin var i|:=3;
   {$IFDEF VerboseCompleteLocalVarAssign}
   debugln(['TCodeCompletionCodeTool.CompleteLocalVariableAssignment VarNameAtom=',dbgstr(Src,VarNameAtom.StartPos,VarNameAtom.EndPos-VarNameAtom.StartPos),' AssignmentOperator=',dbgstr(Src,AssignmentOperator.StartPos,AssignmentOperator.EndPos-AssignmentOperator.StartPos),' TermAtom=',dbgstr(Src,TermAtom.StartPos,TermAtom.EndPos-TermAtom.StartPos)]);
   {$ENDIF}

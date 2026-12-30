@@ -60,6 +60,7 @@ type
     procedure TestCompleteBlockCaseExpr;
     procedure TestCompleteBlockTryExpr;
     procedure TestCompleteBlock_TypeOf;
+    procedure TestCompleteBlock_InlineVar;
   end;
 
 implementation
@@ -625,6 +626,25 @@ begin
                +'  if a then begin|'+LineEnding
                +'  end;'+LineEnding
                +'end.');
+end;
+
+procedure TTestCodetoolsCompleteBlock.TestCompleteBlock_InlineVar;
+begin
+  CompleteBlock('{$mode objfpc}{$modeswitch inlinevars}'
+               +LineEnding+'begin'
+               +LineEnding+'  var i := 1;'
+               +LineEnding+'  for var j := 1 to 2 do ;'
+               +LineEnding+'  const c = 3;'
+               +LineEnding+'  if a then begin|'
+               +LineEnding+'end.',
+                '{$mode objfpc}{$modeswitch inlinevars}'
+               +LineEnding+'begin'
+               +LineEnding+'  var i := 1;'
+               +LineEnding+'  for var j := 1 to 2 do ;'
+               +LineEnding+'  const c = 3;'
+               +LineEnding+'  if a then begin|'
+               +LineEnding+'  end;'
+               +LineEnding+'end.');
 end;
 
 initialization

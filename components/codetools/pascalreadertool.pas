@@ -263,6 +263,7 @@ type
     function FindVarNode(StartNode: TCodeTreeNode;
         const UpperVarName: string;
         Visibility: TClassSectionVisibility = csvEverything): TCodeTreeNode;
+    function Is_InlineVar_Untyped(DefinitionNode: TCodeTreeNode): boolean;
     function FindTypeNodeOfDefinition(
         DefinitionNode: TCodeTreeNode): TCodeTreeNode;
     function NodeIsPartOfTypeDefinition(ANode: TCodeTreeNode): boolean;
@@ -2605,6 +2606,17 @@ begin
   end;
 end;
 
+function TPascalReaderTool.Is_InlineVar_Untyped(DefinitionNode: TCodeTreeNode
+  ): boolean;
+// true for an inline variable or constant without type, e.g. begin var a := 3;
+begin
+  Result:=(DefinitionNode<>nil)
+    and (DefinitionNode.Desc in [ctnVarDefinition,ctnConstDefinition])
+    and (DefinitionNode.Parent<>nil)
+    and (DefinitionNode.Parent.Desc=ctnInlineDeclaration)
+    and (FindTypeNodeOfDefinition(DefinitionNode)=nil);
+end;
+
 function TPascalReaderTool.FindTypeNodeOfDefinition(
   DefinitionNode: TCodeTreeNode): TCodeTreeNode;
 // for example: 'var a,b,c: integer;'  only c has a type child
@@ -2627,6 +2639,8 @@ begin
     end;
     if Result.Desc<>ctnVarDefinition then exit(nil);
     Result:=Result.NextBrother;
+    if (Result<>nil) and (Result.Desc<>ctnVarDefinition) then
+      exit(nil); // e.g. inline variable without type
   end;
 end;
 

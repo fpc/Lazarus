@@ -260,6 +260,15 @@ type
         CreateNodes: boolean): boolean;
     function ReadWithStatement(ExceptionOnError, CreateNodes: boolean): boolean;
     function ReadOnStatement(ExceptionOnError, CreateNodes: boolean): boolean;
+    function Is_InlineVar_Start: boolean;
+    function Is_InlineVar_For: boolean;
+    function Is_InlineVar_InList(BehindCaseLabel: boolean): boolean;
+    procedure Read_InlineVar_Header(IsFor, CreateNodes: boolean);
+    procedure Read_InlineVar_Declaration(IsInList, CreateNodes: boolean);
+    procedure Read_InlineVar_For(CreateNodes: boolean);
+    procedure Close_InlineVar_Scopes(EndPos: integer; var ScopeCount: integer);
+    procedure ReadAnonymousFunctionInStatement(CreateNodes: boolean);
+    function GetEndPosOfStatement: integer;
     procedure ReadVariableType;
     function ReadHintModifiers(AllowSemicolonSep: boolean): boolean;
     function ReadTilTypeOfProperty(PropertyNode: TCodeTreeNode): boolean;
@@ -288,6 +297,7 @@ type
     function AllowStatementExpressions: boolean; inline;
     function AllowTypeInquiry: boolean; inline;
     function AllowRecordComposition: boolean; inline;
+    function AllowInlineVars: boolean; inline;
     function Is_TypeOf_Start: boolean;
     procedure ReadRecordComposition;
   public
@@ -2882,8 +2892,12 @@ begin
 end;
 
 function TPascalParserTool.KeyWordFuncSectionInitFinalization: boolean;
+var
+  InlineScopeCount: integer;
+  IsInList: boolean;
 begin
   Result:=false;
+  InlineScopeCount:=0;
   //debugln(['TPascalParserTool.KeyWordFuncSectionInitFinalization ',GetAtom]);
   if UpAtomIs('INITIALIZATION') then begin
     if (not CurSection in [ctnInterface,ctnImplementation,
@@ -2917,10 +2931,12 @@ begin
     ReadNextAtom;
     if (CurPos.StartPos>SrcLen) then break;
     if CurPos.Flag=cafEND then begin
+      Close_InlineVar_Scopes(CurPos.StartPos,InlineScopeCount);
       Result:=KeyWordFuncEndPoint;
       break;
     end else if (CurSection=ctnInitialization) and UpAtomIs('FINALIZATION') then
     begin
+      Close_InlineVar_Scopes(CurPos.StartPos,InlineScopeCount);
       CurNode.EndPos:=CurPos.EndPos;
       EndChildNode;
       CreateChildNode;
@@ -2934,6 +2950,13 @@ begin
         SaveRaiseEndOfSourceExpected(20170421195551);
     end else if UpAtomIs('WITH') then begin
       ReadWithStatement(true,true);
+    end else if Is_InlineVar_Start then begin
+      IsInList:=Is_InlineVar_InList(false);
+      Read_InlineVar_Declaration(IsInList,true);
+      if IsInList then
+        inc(InlineScopeCount);
+    end else if Is_InlineVar_For then begin
+      Read_InlineVar_For(true);
     end;
   until false;
   //debugln(['TPascalParserTool.KeyWordFuncSectionInitFinalization END ',GetAtom]);
@@ -3073,6 +3096,9 @@ var BlockType: TEndBlockType;
   BlockStartPos: integer;
   Desc: TCodeTreeNodeDesc;
   IfType: TIfType;
+  InCaseElse: boolean;
+  IsInList: boolean;
+  InlineScopeCount: integer; // number of open ctnInlineDeclaration
 
   procedure SaveRaiseExceptionWithBlockStartHint(const AMessage: string);
   var CaretXY: TCodeXYPosition;
@@ -3116,6 +3142,7 @@ var BlockType: TEndBlockType;
 
   procedure CloseNode;
   begin
+    Close_InlineVar_Scopes(CurPos.StartPos,InlineScopeCount);
     if Desc<>ctnNone then begin
       CurNode.EndPos:=CurPos.EndPos;
       EndChildNode;
@@ -3137,6 +3164,8 @@ begin
   TryType:=ttNone;
   IfType:=itNone;
   Desc:=ctnNone;
+  InCaseElse:=false;
+  InlineScopeCount:=0;
   //debugln(['TPascalParserTool.ReadTilBlockEnd START ',GetAtom]);
   if UpAtomIs('BEGIN') then begin
     BlockType:=ebtBegin;
@@ -3216,6 +3245,7 @@ begin
       if AutomaticallyEnded then break;
       if (BlockType=ebtTry) and (TryType=ttNone) then begin
         if StopOnBlockMiddlePart then break;
+        Close_InlineVar_Scopes(CurPos.StartPos,InlineScopeCount);
         TryType:=ttFinally;
       end else
         RaiseStrExpectedWithBlockStartHint('"end"');
@@ -3223,6 +3253,7 @@ begin
       if AutomaticallyEnded then break;
       if (BlockType=ebtTry) and (TryType=ttNone) then begin
         if StopOnBlockMiddlePart then break;
+        Close_InlineVar_Scopes(CurPos.StartPos,InlineScopeCount);
         TryType:=ttExcept;
       end else
         RaiseStrExpectedWithBlockStartHint('"end"');
@@ -3241,9 +3272,29 @@ begin
           break;
         end;
       end else if BlockType=ebtCase then begin
+        InCaseElse:=true;
+      end else if BlockType=ebtTry then begin
+        // e.g. try except on E: Exception do ; else |
+        Close_InlineVar_Scopes(CurPos.StartPos,InlineScopeCount);
       end;
+    end else if (BlockType=ebtCase) and UpAtomIs('OTHERWISE') then begin
+      InCaseElse:=true;
     end else if CreateNodes and UpAtomIs('WITH') then begin
       ReadWithStatement(true,CreateNodes);
+      if (BlockType=ebtIf) and (CurPos.Flag=cafSemicolon) then
+        break;
+    end else if (BlockType<>ebtRecord) and Is_InlineVar_Start then begin
+      IsInList:=(BlockType<>ebtIf)
+           and Is_InlineVar_InList((BlockType=ebtCase) and not InCaseElse);
+      Read_InlineVar_Declaration(IsInList,CreateNodes);
+      if IsInList and CreateNodes then
+        inc(InlineScopeCount);
+      if (BlockType=ebtIf) and (CurPos.Flag=cafSemicolon) then
+        break;
+    end else if (BlockType<>ebtRecord) and Is_InlineVar_For then begin
+      Read_InlineVar_For(CreateNodes);
+      if (BlockType=ebtIf) and (CurPos.Flag=cafSemicolon) then
+        break;
     end else if UpAtomIs('ON') and (BlockType=ebtTry)
     and (TryType=ttExcept) then begin
       ReadOnStatement(true,CreateNodes);
@@ -3637,6 +3688,16 @@ begin
     end else if UpAtomIs('WITH') then begin
       Result:=ReadWithStatement(ExceptionOnError,CreateNodes);
       exit;
+    end else if Is_InlineVar_Start then begin
+      Read_InlineVar_Declaration(false,CreateNodes);
+      exit;
+    end else if Is_InlineVar_For then begin
+      Read_InlineVar_For(CreateNodes);
+      exit;
+    end else if (UpAtomIs('PROCEDURE') or UpAtomIs('FUNCTION'))
+    and AllowAnonymousFunctions then begin
+      ReadAnonymousFunctionInStatement(CreateNodes);
+      ReadNextAtom;
     end else begin
       case CurPos.Flag of
       cafEND:
@@ -3750,9 +3811,9 @@ function TPascalParserTool.ReadOnStatement(ExceptionOnError,
 // on Exception do ;
 // on Unit.Exception do ;
 // on Unit.Exception do else ;
-// on Unit.Exception do ; else ;
+// Note: the ELSE is not read, because it starts a list of statements
 var
-  NeedUndo: Boolean;
+  EndPos: Integer;
 begin
   Result:=false;
   if CreateNodes then begin
@@ -3798,26 +3859,285 @@ begin
   end;
   ReadTilStatementEnd(ExceptionOnError,CreateNodes);
   if CreateNodes then begin
-    CurNode.EndPos:=CurPos.EndPos;
-    EndChildNode; // ctnOnStatement
-    CurNode.EndPos:=CurPos.EndPos;
-    EndChildNode; // ctnOnBlock
+    EndPos:=GetEndPosOfStatement;
+    EndChildNode(EndPos); // ctnOnStatement
+    EndChildNode(EndPos); // ctnOnBlock
   end;
-  NeedUndo:=false;
-  if CurPos.Flag=cafSemicolon then begin
-    // for example: on E: Exception do ; else ;
-    ReadNextAtom;
-    NeedUndo:=true;
-  end;
-  if UpAtomIs('ELSE') then begin
-    // for example: on E: Exception do else ;
-    ReadNextAtom;
-    ReadTilStatementEnd(ExceptionOnError,CreateNodes);
-    NeedUndo:=false;
-  end;
-  if NeedUndo then
-    UndoReadNextAtom;
   Result:=true;
+end;
+
+function TPascalParserTool.Is_InlineVar_Start: boolean;
+// true if CurPos is on the 'var' or 'const' of an inline declaration
+begin
+  Result:=(CurPos.Flag=cafWord) and AllowInlineVars
+    and (UpAtomIs('VAR') or UpAtomIs('CONST'));
+end;
+
+function TPascalParserTool.Is_InlineVar_For: boolean;
+// true if CurPos is on the 'for' of 'for var'
+begin
+  Result:=false;
+  if (CurPos.Flag<>cafWord) or not AllowInlineVars then exit;
+  if not UpAtomIs('FOR') then exit;
+  ReadNextAtom;
+  Result:=UpAtomIs('VAR');
+  UndoReadNextAtom;
+end;
+
+function TPascalParserTool.Is_InlineVar_InList(BehindCaseLabel: boolean): boolean;
+{ CurPos is on 'var' or 'const' of an inline declaration
+  Returns true if the declaration belongs to a list of statements and is visible
+  til the end of the list. Returns false if it is a statement on its own.
+    begin var i: word; end    true
+    MyLabel: var i: word;     true
+    while b do var i: word;   false
+    case b of 1: var i: word; false, BehindCaseLabel=true
+}
+var
+  Prior: TAtomPosition;
+begin
+  Prior:=LastAtoms.GetPriorAtom;
+  if Prior.StartPos<1 then exit(true);
+  if Prior.Flag=cafColon then exit(not BehindCaseLabel);
+  Result:=not (CompareSrcIdentifiers(Prior.StartPos,PChar('DO'))
+            or CompareSrcIdentifiers(Prior.StartPos,PChar('THEN')));
+end;
+
+procedure TPascalParserTool.Read_InlineVar_Header(IsFor, CreateNodes: boolean);
+{ reads names and type of an inline declaration
+  CurPos is on 'var' or 'const'
+  After reading CurPos is behind the names and the type, e.g. on := = ; in
+}
+
+  procedure SkipType;
+  begin
+    while CurPos.StartPos<=SrcLen do begin
+      if CurPos.Flag in [cafSemicolon,cafAssignment,cafEqual,cafEND] then exit;
+      if CurPos.Flag in [cafRoundBracketOpen,cafEdgedBracketOpen] then
+        ReadTilBracketClose(true)
+      else if UpAtomIs('RECORD') then
+        ReadTilBlockEnd(false,false)
+      else if UpAtomIs('IN') or WordIsStatemendEnd then
+        exit;
+      ReadNextAtom;
+    end;
+  end;
+
+var
+  IsConst: Boolean;
+  p: Integer;
+  TypeNode: TCodeTreeNode;
+begin
+  IsConst:=UpAtomIs('CONST');
+  ReadNextAtom;
+  while (CurPos.Flag=cafEdgedBracketOpen) and (not IsConst) and AllowAttributes do
+  begin
+    if CreateNodes then
+      ReadAttribute
+    else
+      ReadTilBracketClose(true);
+    ReadNextAtom;
+  end;
+  // read names
+  repeat
+    AtomIsIdentifierSaveE(20261230120000);
+    if CreateNodes then begin
+      CreateChildNode;
+      if IsConst then
+        CurNode.Desc:=ctnConstDefinition
+      else
+        CurNode.Desc:=ctnVarDefinition;
+      CurNode.EndPos:=CurPos.EndPos;
+    end;
+    ReadNextAtom;
+    if IsConst or IsFor or (CurPos.Flag<>cafComma) then break;
+    if CreateNodes then
+      EndChildNode;
+    ReadNextAtom;
+  until false;
+  // read type
+  if CurPos.Flag=cafColon then begin
+    ReadNextAtom;
+    if CreateNodes then begin
+      ParseType(CurPos.StartPos);
+      p:=LastAtoms.GetPriorAtom.EndPos;
+      if p<=CurNode.StartPos then
+        p:=CurPos.StartPos;
+      CurNode.EndPos:=p;
+      // some types include the atom behind, e.g. the := in 'var p: ^T := nil'
+      TypeNode:=CurNode.LastChild;
+      while (TypeNode<>nil) and (TypeNode.EndPos>p) do begin
+        TypeNode.EndPos:=p;
+        TypeNode:=TypeNode.LastChild;
+      end;
+    end else
+      SkipType;
+  end;
+  if CreateNodes then
+    EndChildNode; // ctnVarDefinition, ctnConstDefinition
+end;
+
+procedure TPascalParserTool.Read_InlineVar_Declaration(IsInList,
+  CreateNodes: boolean);
+{ modeswitch InlineVars
+  CurPos is on 'var' or 'const'
+  After reading CurPos is on the last atom of the declaration, that is the
+  semicolon or the atom in front of 'end', 'else', 'until', ...
+
+  If IsInList and CreateNodes then the ctnInlineDeclaration and the
+  ctnInlineStatement are still open, see Close_InlineVar_Scopes.
+
+  examples:
+    var a: b;
+    var a,b: c;
+    var a: b := c;
+    var a := b;
+    var [c] a: b;
+    const a = b;
+    const a: b = c;
+}
+var
+  HasType, HasValue: Boolean;
+  EndPos: Integer;
+begin
+  if CreateNodes then begin
+    CreateChildNode;
+    CurNode.Desc:=ctnInlineDeclaration;
+  end;
+  Read_InlineVar_Header(false,CreateNodes);
+  HasType:=CreateNodes and (CurNode.LastChild.FirstChild<>nil);
+  HasValue:=(CurPos.Flag=cafEqual) or (CurPos.Flag=cafAssignment);
+  if CreateNodes and not (HasType or HasValue) then
+    SaveRaiseStringExpectedButAtomFound(20261230120001,':=');
+  if HasType then begin
+    // the identifier is visible in its initial value
+    CreateChildNode;
+    CurNode.Desc:=ctnInlineStatement;
+  end;
+  if HasValue then begin
+    ReadNextAtom;
+    ReadTilStatementEnd(true,CreateNodes);
+  end else if (CurPos.Flag=cafEND) or WordIsStatemendEnd then
+    UndoReadNextAtom
+  else if CurPos.Flag<>cafSemicolon then
+    SaveRaiseCharExpectedButAtomFound(20261230120002,';');
+  if not CreateNodes then exit;
+
+  if IsInList then begin
+    if not HasType then begin
+      // the identifier is not visible in its initial value
+      CreateChildNode;
+      CurNode.Desc:=ctnInlineStatement;
+      CurNode.StartPos:=CurPos.EndPos;
+    end;
+  end else begin
+    EndPos:=GetEndPosOfStatement;
+    if HasType then
+      EndChildNode(EndPos); // ctnInlineStatement
+    EndChildNode(EndPos); // ctnInlineDeclaration
+  end;
+end;
+
+procedure TPascalParserTool.Read_InlineVar_For(CreateNodes: boolean);
+{ modeswitch InlineVars
+  CurPos is on 'for'
+  After reading CurPos is on the last atom of the statement
+
+  examples:
+    for var a := b to c do ;
+    for var a: b := c downto d do ;
+    for var a in b do ;
+    for var a: b in c do ;
+}
+var
+  EndPos: Integer;
+begin
+  if CreateNodes then begin
+    CreateChildNode;
+    CurNode.Desc:=ctnInlineDeclaration;
+  end;
+  ReadNextAtom; // read 'var'
+  Read_InlineVar_Header(true,CreateNodes);
+  if (CurPos.Flag<>cafAssignment) and not UpAtomIs('IN') then
+    SaveRaiseStringExpectedButAtomFound(20261230120003,':=');
+  // the identifier is not visible in the bounds and the collection
+  repeat
+    ReadNextAtom;
+    if (CurPos.StartPos>SrcLen) or (CurPos.Flag in [cafSemicolon,cafEND]) then
+      SaveRaiseStringExpectedButAtomFound(20261230120004,'"do"');
+    if CurPos.Flag=cafWord then begin
+      if UpAtomIs('DO') then
+        break
+      else if (UpAtomIs('PROCEDURE') or UpAtomIs('FUNCTION'))
+      and AllowAnonymousFunctions then
+        ReadAnonymousFunctionInStatement(CreateNodes)
+      else if (UpAtomIs('CASE') or UpAtomIs('TRY'))
+      and AllowStatementExpressions then begin
+        if not ReadTilStatementExprEnd then
+          SaveRaiseStringExpectedButAtomFound(20261230120005,'end');
+      end;
+    end;
+  until false;
+  // read statement
+  if CreateNodes then begin
+    CreateChildNode;
+    CurNode.Desc:=ctnInlineStatement;
+    CurNode.StartPos:=CurPos.EndPos;
+  end;
+  ReadNextAtom;
+  ReadTilStatementEnd(true,CreateNodes);
+  if CreateNodes then begin
+    EndPos:=GetEndPosOfStatement;
+    EndChildNode(EndPos); // ctnInlineStatement
+    EndChildNode(EndPos); // ctnInlineDeclaration
+  end;
+end;
+
+procedure TPascalParserTool.Close_InlineVar_Scopes(EndPos: integer;
+  var ScopeCount: integer);
+// close the nodes left open by Read_InlineVar_Declaration
+begin
+  while ScopeCount>0 do begin
+    EndChildNode(EndPos); // ctnInlineStatement
+    EndChildNode(EndPos); // ctnInlineDeclaration
+    dec(ScopeCount);
+  end;
+end;
+
+procedure TPascalParserTool.ReadAnonymousFunctionInStatement(CreateNodes: boolean);
+// CurPos is on 'procedure' or 'function'
+// After reading CurPos is on the 'end' of the anonymous function
+var
+  Node: TCodeTreeNode;
+  StartPos: Integer;
+begin
+  if CreateNodes then begin
+    ReadAnonymousFunction(true);
+    exit;
+  end;
+  // the nodes already exist
+  StartPos:=CurPos.StartPos;
+  Node:=FindDeepestNodeAtPos(StartPos,false);
+  while (Node<>nil) and (Node.StartPos=StartPos) do begin
+    if (Node.Desc=ctnProcedure) and (Node.EndPos>StartPos) then begin
+      while (CurPos.EndPos<Node.EndPos) and (CurPos.StartPos<=SrcLen) do
+        ReadNextAtom;
+      exit;
+    end;
+    Node:=Node.Parent;
+  end;
+end;
+
+function TPascalParserTool.GetEndPosOfStatement: integer;
+// CurPos is on the last atom of a statement
+// A statement without semicolon is valid until the next atom. This is important
+// when the cursor is behind the last atom, but in front of the next atom.
+begin
+  if CurPos.Flag in [cafSemicolon,cafEND] then
+    exit(CurPos.EndPos);
+  ReadNextAtom;
+  Result:=CurPos.StartPos;
+  UndoReadNextAtom;
 end;
 
 procedure TPascalParserTool.ReadVariableType;
@@ -5411,7 +5731,8 @@ function TPascalParserTool.KeyWordFuncTypeProc: boolean;
   Include the finishing semicolon, but don't include finishing = or )
 }
 var
-  IsFunction, EqualFound, IsReferenceTo, IsVarOrConst, CanHaveHints: boolean;
+  IsFunction, EqualFound, IsReferenceTo, IsVarOrConst, CanHaveHints,
+    IsInlineVar: boolean;
   n: TCodeTreeNode;
   NodeEnd: Integer;
 begin
@@ -5420,6 +5741,11 @@ begin
   n := CurNode;
   if IsReferenceTo then n := n.Parent;
   IsVarOrConst:=(n<>nil) and ((n.Desc=ctnVarDefinition) or (n.Desc=ctnConstDefinition));
+  // check for inline variable, e.g. begin var p: array of procedure; end;
+  while (n<>nil) and (n.Desc in AllPascalTypes-AllClasses) do
+    n:=n.Parent;
+  IsInlineVar:=(n<>nil) and (n.Desc in [ctnVarDefinition,ctnConstDefinition])
+    and (n.Parent<>nil) and (n.Parent.Desc=ctnInlineDeclaration);
   IsFunction:=UpAtomIs('FUNCTION');
   CreateChildNode;
   CurNode.Desc:=ctnProcedureType;
@@ -5449,7 +5775,20 @@ begin
     ReadNextAtom;
   end;
 
-  if (CurPos.Flag=cafEqual) and IsVarOrConst then begin
+  if IsInlineVar then begin
+    // only modifiers without semicolon
+    // for example  'var f: procedure stdcall := nil;'
+    while (CurPos.StartPos<=SrcLen)
+    and IsKeyWordProcedureTypeSpecifier.DoIdentifier(@Src[CurPos.StartPos]) do begin
+      if UpAtomIs('IS') then begin
+        ReadNextAtom;
+        if not UpAtomIs('NESTED') then
+          SaveRaiseStringExpectedButAtomFound(20261230120006,'nested');
+      end;
+      NodeEnd := CurPos.EndPos;
+      ReadNextAtom;
+    end;
+  end else if (CurPos.Flag=cafEqual) and IsVarOrConst then begin
     // for example  'const f: procedure = nil;'
   end else begin
     CanHaveHints := True;
@@ -5658,10 +5997,10 @@ var
 
   procedure ReadTillTypeEnd;
   begin
-    // read till ';', ':', ')', '=', 'end'
+    // read till ';', ':', ')', '=', ':=', 'end'
     while (CurPos.StartPos<=SrcLen) do begin
       if (CurPos.Flag in [cafSemicolon,cafColon,cafRoundBracketClose,
-        cafEqual,cafEdgedBracketClose])
+        cafEqual,cafAssignment,cafEdgedBracketClose])
       or (AtomIsKeyWord
           and (not IsKeyWordInConstAllowed.DoIdentifier(@Src[CurPos.StartPos])))
       then
@@ -6766,6 +7105,7 @@ begin
   {$ENDIF}
   Last:=LastAtoms.GetAtomAt(-1);
   if not (Last.Flag in [cafAssignment,cafComma,cafEdgedBracketOpen,cafRoundBracketOpen])
+  and not ((Last.Flag=cafEqual) and AllowInlineVars) // e.g. const a = procedure begin end;
   then begin
     if ExceptionOnError then
       SaveRaiseUnexpectedKeyWord(20181211235540)
@@ -6962,6 +7302,12 @@ end;
 function TPascalParserTool.AllowRecordComposition: boolean;
 begin
   Result:=cmsRecordComposition in Scanner.CompilerModeSwitches;
+end;
+
+function TPascalParserTool.AllowInlineVars: boolean;
+begin
+  Result:=(cmsInlineVars in Scanner.CompilerModeSwitches)
+    or (Scanner.PascalCompiler=pcDelphi);
 end;
 
 procedure TPascalParserTool.ReadRecordComposition;
@@ -7205,12 +7551,19 @@ begin
 end;
 
 function TPascalParserTool.FindFirstSectionChild: TCodeTreeNode;
+// returns the first node of the first non empty section, skipping the source name
+var
+  SectionNode: TCodeTreeNode;
 begin
-  Result:=Tree.Root;
-  while (Result<>nil) and (Result.FirstChild=nil) do
-    Result:=Result.NextBrother;
-  if (Result=nil) then exit;
-  Result:=Result.FirstChild;
+  Result:=nil;
+  SectionNode:=Tree.Root;
+  while SectionNode<>nil do begin
+    Result:=SectionNode.FirstChild;
+    if (Result<>nil) and (Result.Desc=ctnSrcName) then
+      Result:=Result.NextBrother;
+    if Result<>nil then exit;
+    SectionNode:=SectionNode.NextBrother;
+  end;
 end;
 
 function TPascalParserTool.FindSectionNodeAtPos(P: integer): TCodeTreeNode;

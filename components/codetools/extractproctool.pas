@@ -300,6 +300,25 @@ var
     end;
   end;
   
+  function IsParameterOfNewProc(ProcVar: TExtractedProcVariable): boolean;
+  // true if variable is used in the selection and in the rest of the old proc
+  begin
+    Result:=ProcVar.UsedInSelection and ProcVar.UsedInNonSelection
+        and (ProcVar.Node<>ResultNode);
+    if Result and (ProcType=eptSubProcedure) then
+      // a sub procedure can access the local variables, except inline variables
+      Result:=(ProcVar.Node.Parent<>nil)
+          and (ProcVar.Node.Parent.Desc=ctnInlineDeclaration);
+  end;
+
+  function ExtractVariableType(VarNode: TCodeTreeNode): string;
+  begin
+    if Is_InlineVar_Untyped(VarNode) then
+      Result:=Find_InlineVar_TypeAsString(VarNode)
+    else
+      Result:=ExtractDefinitionNodeType(VarNode);
+  end;
+
   function ReplaceSelectionWithCall: boolean;
   var
     Indent: Integer;
@@ -316,7 +335,7 @@ var
     ParamListCode:='';
     // gather all variables, that are used in the selection and in the rest of
     // the old proc (in front or behind). These are the parameters for the new proc.
-    if (VarTree<>nil) and (ProcType<>eptSubProcedure) then begin
+    if VarTree<>nil then begin
       AVLNode:=VarTree.FindLowest;
       while AVLNode<>nil do begin
         ProcVar:=TExtractedProcVariable(AVLNode.Data);
@@ -328,8 +347,7 @@ var
           ' ReadAfterSelection=',dbgs(ProcVar.ReadAfterSelection),
           '');
         {$ENDIF}
-        if (ProcVar.UsedInSelection and ProcVar.UsedInNonSelection)
-        and (ResultNode<>ProcVar.Node) then begin
+        if IsParameterOfNewProc(ProcVar) then begin
           // parameter
           if ParamListCode<>'' then ParamListCode:=ParamListCode+',';
           ParamListCode:=ParamListCode+GetIdentifier(@Src[ProcVar.Node.StartPos]);
@@ -590,7 +608,7 @@ var
     BaseParamListCode:='';
     // gather all variables, that are used in the selection and in the rest of
     // the old proc. These are the parameters for the new proc.
-    if (VarTree<>nil) and (ProcType<>eptSubProcedure) then begin
+    if VarTree<>nil then begin
       AVLNode:=VarTree.FindLowest;
       while AVLNode<>nil do begin
         ProcVar:=TExtractedProcVariable(AVLNode.Data);
@@ -602,15 +620,14 @@ var
           ' ReadAfterSelection=',dbgs(ProcVar.ReadAfterSelection),
           '');
         {$ENDIF}
-        if ProcVar.UsedInSelection and ProcVar.UsedInNonSelection
-        and (ProcVar.Node<>ResultNode) then begin
+        if IsParameterOfNewProc(ProcVar) then begin
           // extract identifier and type
           if CompleteParamListCode<>'' then
             CompleteParamListCode:=CompleteParamListCode+';';
           if BaseParamListCode<>'' then
             BaseParamListCode:=BaseParamListCode+';';
           ParamName:=GetIdentifier(@Src[ProcVar.Node.StartPos]);
-          ParamTypeCode:=ExtractDefinitionNodeType(ProcVar.Node);
+          ParamTypeCode:=ExtractVariableType(ProcVar.Node);
           {$IFDEF CTDebug}
           DebugLn('TExtractProcTool.CreateProcParamList C ParamName="',ParamName,'" ParamType="',ParamTypeCode,'"');
           {$ENDIF}
@@ -623,7 +640,8 @@ var
             ParamSpecifier:='var ';
           CompleteParamListCode:=CompleteParamListCode
                                  +ParamSpecifier+ParamName+':'+ParamTypeCode;
-          BaseParamListCode:=BaseParamListCode+':'+ParamTypeCode;
+          // same format as ExtractProcHead without parameter names: no colon
+          BaseParamListCode:=BaseParamListCode+ParamTypeCode;
         end;
         AVLNode:=VarTree.FindSuccessor(AVLNode);
       end;
@@ -633,7 +651,7 @@ var
       BaseParamListCode:='('+BaseParamListCode+')';
     end;
     if ResultNode<>nil then begin
-      ResultType:=ExtractDefinitionNodeType(ResultNode);
+      ResultType:=ExtractVariableType(ResultNode);
       CompleteParamListCode:=CompleteParamListCode+':'+ResultType;
     end;
     {$IFDEF CTDebug}
@@ -675,6 +693,13 @@ var
           VarSectionCode:=VarSectionCode+Beauty.GetIndentStr(Beauty.Indent);
           VariableName:=GetIdentifier(@Src[ProcVar.Node.StartPos]);
           VarTypeNode:=FindTypeNodeOfDefinition(ProcVar.Node);
+          if VarTypeNode=nil then begin
+            // inline variable without type
+            VarSectionCode:=VarSectionCode+VariableName+':'
+                          +ExtractVariableType(ProcVar.Node)+';'+Beauty.LineEnd;
+            AVLNode:=VarTree.FindSuccessor(AVLNode);
+            continue;
+          end;
           {$IFDEF CTDebug}
           DebugLn('TExtractProcTool.CreateProcVarSection VarTypeNode=',copy(Src,VarTypeNode.StartPos,VarTypeNode.EndPos-VarTypeNode.StartPos));
           {$ENDIF}
@@ -743,6 +768,23 @@ var
     Result:=true;
   end;
   
+  procedure MoveInsertPosBehindDirectives(InsertNode: TCodeTreeNode;
+    var InsertPos: integer);
+  // InsertNode is the first declaration of the program or implementation
+  // -> insert behind the directives in front of it, e.g. the mode switches
+  var
+    NewInsertPos: Integer;
+    OldPos, NewPos: TCodePosition;
+  begin
+    NewInsertPos:=FindLineEndOrCodeInFrontOfPosition(InsertNode.StartPos,true);
+    if NewInsertPos<=InsertPos then exit;
+    // do not insert into an include file
+    if not CleanPosToCodePos(InsertPos,OldPos) then exit;
+    if not CleanPosToCodePos(NewInsertPos,NewPos) then exit;
+    if OldPos.Code<>NewPos.Code then exit;
+    InsertPos:=NewInsertPos;
+  end;
+
   function FindInsertPositionForProcBody(
     out InsertPos, Indent: integer): boolean;
   var
@@ -795,10 +837,13 @@ var
         if InsertNode.PriorBrother<>nil then begin
           InsertPos:=FindLineEndOrCodeAfterPosition(
                                                 InsertNode.PriorBrother.EndPos);
+          if InsertNode.PriorBrother.Desc=ctnSrcName then
+            MoveInsertPosBehindDirectives(InsertNode,InsertPos);
         end else if InsertNode.Parent.Desc=ctnImplementation then begin
           MoveCursorToNodeStart(InsertNode.Parent);
           ReadNextAtom;
           InsertPos:=FindLineEndOrCodeAfterPosition(CurPos.EndPos);
+          MoveInsertPosBehindDirectives(InsertNode,InsertPos);
         end else begin
           InsertPos:=FindLineEndOrCodeInFrontOfPosition(InsertNode.StartPos,true);
         end;
@@ -1839,7 +1884,11 @@ var
       DebugLn('AddVariableAtCursor Searching ',GetIdentifier(Params.Identifier));
       {$ENDIF}
       try
-        FindDeclarationOfIdentAtParam(Params);
+        if (VarNode.Desc=ctnVarDefinition) and (VarNode.StartPos=VarStartPos) then
+          // the declaration of an inline variable
+          Params.SetResult(Self,VarNode)
+        else
+          FindDeclarationOfIdentAtParam(Params);
       except
         on E: ECodeToolError do begin
           {$IFDEF CTDebug}
@@ -1857,6 +1906,11 @@ var
       // check if declaration is local variable
       if (Params.NewCodeTool=Self) and (Params.NewNode<>nil) then begin
         VarNode:=Params.NewNode;
+        if (VarNode.Parent<>nil) and (VarNode.Parent.Desc=ctnInlineDeclaration)
+        and (VarNode.StartPos>=BlockStartPos) and (VarNode.StartPos<BlockEndPos)
+        then
+          // the declaration of the inline variable is part of the selection
+          exit(true);
         if (VarNode.Desc=ctnVarDefinition)
         and (VarNode.HasAsParent(BlockNode)) then begin
           // Now we know: VarNode is a variable defined in the main proc

@@ -101,14 +101,14 @@ type
       identifier valid at the context node.
 
       Every node that defines local identifiers contains a node cache.
-      These are: class, interface, proc, record, withstatement
+      These are: class, interface, proc, record, withstatement, inline declaration
       
       Because node caches can store information of used units, the cache must be
       deleted every time a used unit is changed.
   }
 const
   AllNodeCacheDescs =
-    AllClasses+[ctnProcedure, ctnWithVariable];
+    AllClasses+[ctnProcedure, ctnWithVariable, ctnInlineDeclaration];
   
 type
   TNodeCacheEntryFlag = (ncefSearchedInParents, ncefSearchedInAncestors, ncefOverlapped);

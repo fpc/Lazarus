@@ -836,7 +836,7 @@ type
     FFirstBaseTypeCache: TBaseTypeCache;
     FDependentCodeTools: TAVLTree;// the codetools, that depend on this codetool
     FDependsOnCodeTools: TAVLTree;// the codetools, that this codetool depends on
-    FTypeOfNodesInProgress: TFPList;// list of ctnTypeOf nodes, to detect cycles
+    FTypeOfNodesInProgress: TFPList;// list of ctnTypeOf nodes and untyped inline variables, to detect cycles
     FRecordCompositionsInProgress: array of TCodeTreeNode;// ctnRecordType nodes whose compositions are searched, to detect cycles
     FClearingDependentNodeCaches: boolean;
     FCheckingNodeCacheDependencies: boolean;
@@ -927,6 +927,12 @@ type
       MaxEndPos: integer = -1; AliasType: PFindContext = nil): TExpressionType;
     function FindExpressionTypeOf_TypeOf(TypeOfNode: TCodeTreeNode;
       Params: TFindDeclarationParams; AliasType: PFindContext = nil): TExpressionType;
+    procedure ConvertConstToVarExprType(var ExprType: TExpressionType);
+    function FindExpressionTypeOf_InlineVar(DefNode: TCodeTreeNode;
+      Params: TFindDeclarationParams; AliasType: PFindContext = nil): TExpressionType;
+    function FindForInExprType(StartPos, EndPos: integer;
+      ContextNode: TCodeTreeNode; Params: TFindDeclarationParams;
+      AliasType: PFindContext = nil): TExpressionType;
     function FindExpressionTypeOfPredefinedIdentifier(StartPos: integer;
       Params: TFindDeclarationParams; AliasType: PFindContext = nil): TExpressionType;
     function FindExpressionTypeOfConstSet(Node: TCodeTreeNode): TExpressionType;
@@ -1124,6 +1130,7 @@ type
 
     function FindSmartHint(const CursorPos: TCodeXYPosition;
                     Flags: TFindSmartFlags = DefaultFindSmartHintFlags): string;
+    function Find_InlineVar_TypeAsString(DefNode: TCodeTreeNode): string;
     function GetSmartHint(Node: TCodeTreeNode; XYPos: TCodeXYPosition;
                           WithPosition: boolean; WithDefinition: boolean = True): string;
 
@@ -4311,6 +4318,25 @@ begin
   Result:=NewTool.GetSmartHint(NewNode,NewPos,true);
 end;
 
+function TFindDeclarationTool.Find_InlineVar_TypeAsString(
+  DefNode: TCodeTreeNode): string;
+// returns the type of an inline variable without type
+var
+  Params: TFindDeclarationParams;
+  ExprType: TExpressionType;
+  AliasType: TFindContext;
+begin
+  AliasType:=CleanFindContext;
+  Params:=TFindDeclarationParams.Create(Self,DefNode);
+  try
+    Params.Flags:=fdfDefaultForExpressions;
+    ExprType:=FindExpressionTypeOf_InlineVar(DefNode,Params,@AliasType);
+  finally
+    Params.Free;
+  end;
+  Result:=FindExprTypeAsString(ExprType,DefNode.StartPos,@AliasType);
+end;
+
 function TFindDeclarationTool.GetSmartHint(Node: TCodeTreeNode;
   XYPos: TCodeXYPosition; WithPosition: boolean; WithDefinition: boolean
   ): string;
@@ -4370,6 +4396,34 @@ function TFindDeclarationTool.GetSmartHint(Node: TCodeTreeNode;
     else
       Result := '';
   end;
+
+  function Extract_InlineVar_Hint(DefNode: TCodeTreeNode): string;
+  // var a := 3   returns  ': LongInt'
+  // const a = 3  returns  ' = 3'
+  var
+    StartPos: Integer;
+  begin
+    Result:='';
+    try
+      if DefNode.Desc=ctnConstDefinition then begin
+        MoveCursorToNodeStart(DefNode);
+        ReadNextAtom; // name
+        ReadNextAtom; // =
+        ReadNextAtom;
+        StartPos:=CurPos.StartPos;
+        Result:=' = '+copy(ExtractCode(StartPos,FindEndOfExpression(StartPos),
+                                       [phpCommentsToSpace]),1,50);
+      end else begin
+        Result:=Find_InlineVar_TypeAsString(DefNode);
+        if Result<>'' then
+          Result:=': '+Result;
+      end;
+    except
+      on E: ECodeToolError do
+        ; // e.g. unfinished code, show the hint without type
+    end;
+  end;
+
 var
   IdentNode, TypeNode, ANode: TCodeTreeNode;
   ClassStr, NodeStr, SetStr: String;
@@ -4550,6 +4604,8 @@ begin
                 ExtractCode(TypeNode.StartPos, TypeNode.EndPos,[]);
             end;
           end;
+        end else if Is_InlineVar_Untyped(Node) then begin
+          Result+=Extract_InlineVar_Hint(Node);
         end else begin
           case Node.Desc of
           ctnConstDefinition:
@@ -5950,7 +6006,7 @@ var
     Proceed = true;
   var
     n: TCodeTreeNode;
-    DoneTypeName: boolean;
+    DoneTypeName, InInlineVarValue: boolean;
   begin
     repeat
       DoneTypeName := False;
@@ -6076,8 +6132,16 @@ var
         exit(Proceed);
       end;
 
+      // an untyped inline variable is not visible in its initial value and
+      // a 'for var' is not visible in its bounds and collection
+      //  -> skip the definitions
+      InInlineVarValue:=(ContextNode.Parent<>nil)
+        and (ContextNode.Parent.Desc=ctnInlineDeclaration)
+        and not (ContextNode.Desc in [ctnInlineStatement,ctnVarDefinition,ctnConstDefinition]);
+
       if ((not (fdfSearchForward in Flags))
-           and (ContextNode.PriorBrother<>nil))
+           and (ContextNode.PriorBrother<>nil)
+           and not InInlineVarValue)
       or ((fdfSearchForward in Flags)
           and (ContextNode.NextBrother<>nil)
           and (ContextNode.NextBrother.Desc<>ctnImplementation)) then
@@ -6893,9 +6957,19 @@ begin
       then begin
         // instead of variable/const/type definition, return the type
         TestContext.Node:=FindTypeNodeOfDefinition(Result.Node);
-        if TestContext.Node=nil then
+        if TestContext.Node=nil then begin
+          if Is_InlineVar_Untyped(Result.Node) then begin
+            // e.g. begin var a := b;
+            ExprType:=FindExpressionTypeOf_InlineVar(Result.Node,Params);
+            if (ExprType.Desc=xtContext) and (ExprType.Context.Node<>nil) then begin
+              Result:=ExprType.Context;
+              continue;
+            end;
+            // predefined type, see ConvertNodeToExpressionType
+          end;
           // some constants and variants do not have a type
           break;
+        end;
         Result.Node:=TestContext.Node;
       end else
       if (Result.Node.Desc in AllClasses)
@@ -7794,7 +7868,7 @@ var
   var
     p: LongInt;
   begin
-    if Node.Desc=ctnBeginBlock then
+    if Node.Desc in [ctnBeginBlock,ctnInlineDeclaration,ctnInlineStatement] then
       exit; // e.g. Result in function
     p:=Node.StartPos;
     if Node.Desc in [ctnProcedure,ctnProcedureHead] then begin
@@ -8039,13 +8113,14 @@ var
       AddReference(IdentStartPos);
     end else
     if (DeclarationTool=Self) and FirstPredefinedResult
-        and (CursorNode.Desc=ctnBeginBlock)
+        and (CursorNode.Desc in [ctnBeginBlock,ctnInlineDeclaration,ctnInlineStatement])
         and IdentifierIsDefaultResultReference(Self,CursorNode,IdentStartPos) then
     begin
       // predefined Result itself found, any occurence must be tested
       AddReference(IdentStartPos);
     end else
-    if (DeclarationTool=Self) and FirstTrueSelf and (CursorNode.Desc=ctnBeginBlock)
+    if (DeclarationTool=Self) and FirstTrueSelf
+        and (CursorNode.Desc in [ctnBeginBlock,ctnInlineDeclaration,ctnInlineStatement])
         and IdentifierIsDefaultSelfReference(Self,CursorNode,IdentStartPos) then
     begin
       // predefined Self itself found, any occurence must be tested
@@ -8635,6 +8710,15 @@ var
                 MaxPos:=iDefaultResultNode.Parent.EndPos;
             end;
           end;
+        end;
+      ctnInlineDeclaration:
+        if iDefaultResultNode=nil then // not for predefined Result / Self
+        begin
+          // an inline variable is only accessible in its statement list
+          if MinPos<Node.StartPos then
+            MinPos:=Node.StartPos;
+          if MaxPos>Node.EndPos then
+            MaxPos:=Node.EndPos;
         end;
       ctnOnBlock:
         begin
@@ -13049,6 +13133,13 @@ var
       ExprType.Context.Node:=nil;
       exit;
     end;
+    if (ExprType.Desc=xtConstSet) and (ExprType.SubDesc<>xtNone) then begin
+      // array constructor, e.g. var a := [1,2]; a[0]
+      ExprType.Desc:=ExprType.SubDesc;
+      ExprType.SubDesc:=xtNone;
+      ConvertConstToVarExprType(ExprType);
+      exit;
+    end;
     if ExprType.Context.Node=nil then begin
       MoveCursorToCleanPos(NextAtom.StartPos);
       ReadNextAtom;
@@ -13477,6 +13568,10 @@ begin
     CurAliasType:=AliasType
   else
     CurAliasType:=nil;
+  if Tool.Is_InlineVar_Untyped(Node) then begin
+    // e.g. begin var a := 3;
+    Result:=Tool.FindExpressionTypeOf_InlineVar(Node,Params,CurAliasType);
+  end else
   case Node.Desc of
   ctnRangeType:
     begin
@@ -14028,6 +14123,247 @@ begin
     Params.Load(OldInput,true);
     FTypeOfNodesInProgress.Remove(TypeOfNode);
   end;
+end;
+
+procedure TFindDeclarationTool.ConvertConstToVarExprType(
+  var ExprType: TExpressionType);
+// convert the type of a constant to the type of a variable initialized with it
+begin
+  case ExprType.Desc of
+  xtConstOrdInteger: ExprType.Desc:=xtLongint;
+  xtConstBoolean: ExprType.Desc:=xtBoolean;
+  xtConstReal: ExprType.Desc:=xtExtended;
+  xtConstString: ExprType.Desc:=GetDefaultStringType;
+  xtNil: ExprType.Desc:=xtPointer;
+  xtContext:
+    if (ExprType.Context.Node<>nil)
+    and (ExprType.Context.Node.Desc=ctnEnumIdentifier) then
+      ExprType.Context.Node:=ExprType.Context.Node.Parent;
+  end;
+end;
+
+function TFindDeclarationTool.FindExpressionTypeOf_InlineVar(
+  DefNode: TCodeTreeNode; Params: TFindDeclarationParams;
+  AliasType: PFindContext): TExpressionType;
+{ returns the type of an inline variable or constant without type
+  examples:
+    var a := b;
+    const a = b;
+    for var a := b to c do
+    for var a in b do
+}
+
+  procedure CheckIntegerSize(StartPos, EndPos: integer);
+  // the type of a single integer constant depends on its value
+  var
+    IsNegative: Boolean;
+    Value: QWord;
+    Code: Integer;
+  begin
+    MoveCursorToCleanPos(StartPos);
+    ReadNextAtom;
+    IsNegative:=AtomIsChar('-');
+    if IsNegative or AtomIsChar('+') then
+      ReadNextAtom;
+    if (CurPos.EndPos<>EndPos) or not AtomIsNumber then exit;
+    Val(StringReplace(GetAtom,'_','',[rfReplaceAll]),Value,Code);
+    if Code<>0 then exit;
+    if IsNegative then begin
+      if Value>QWord($80000000) then
+        Result.Desc:=xtInt64;
+    end else if Value>QWord(High(Int64)) then
+      Result.Desc:=xtQWord
+    else if Value>QWord(High(Cardinal)) then
+      Result.Desc:=xtInt64
+    else if Value>QWord(High(Longint)) then
+      Result.Desc:=xtCardinal;
+  end;
+
+  procedure CheckArrayConstructor(StartPos, EndPos: integer);
+  // [red,blue] creates an array, not a set
+  var
+    SetContext: TFindContext;
+  begin
+    if (Result.Desc<>xtContext) or (Result.Context.Node=nil) then exit;
+    SetContext:=Result.Context;
+    if SetContext.Node.Desc=ctnTypeDefinition then
+      SetContext.Node:=SetContext.Node.FirstChild; // e.g. TEnums = set of TEnum
+    if (SetContext.Node=nil)
+    or (SetContext.Node.Desc<>ctnSetType)
+    or (SetContext.Node.FirstChild=nil) then exit;
+    MoveCursorToCleanPos(StartPos);
+    ReadNextAtom;
+    if CurPos.Flag<>cafEdgedBracketOpen then exit;
+    ReadTilBracketClose(true);
+    if CurPos.EndPos<>EndPos then exit;
+    Result:=SetContext.Tool.ConvertNodeToExpressionType(
+                                            SetContext.Node.FirstChild,Params);
+    ConvertConstToVarExprType(Result);
+    Result.SubDesc:=Result.Desc;
+    Result.Desc:=xtConstSet;
+  end;
+
+var
+  DeclNode, ProcNode: TCodeTreeNode;
+  IsFor, IsForIn: Boolean;
+  StartPos, EndPos: Integer;
+  SubParams: TFindDeclarationParams;
+begin
+  {$IFDEF CheckNodeTool}CheckNodeTool(DefNode);{$ENDIF}
+  Result:=CleanExpressionType;
+  if AliasType<>nil then
+    AliasType^:=CleanFindContext;
+  DeclNode:=DefNode.Parent;
+  MoveCursorToNodeStart(DeclNode);
+  ReadNextAtom;
+  IsFor:=UpAtomIs('FOR');
+  MoveCursorToNodeStart(DefNode);
+  ReadNextAtom; // name
+  ReadNextAtom;
+  IsForIn:=IsFor and UpAtomIs('IN');
+  if not (IsForIn or (CurPos.Flag in [cafAssignment,cafEqual])) then
+    exit;
+  ReadNextAtom;
+  StartPos:=CurPos.StartPos;
+
+  if (not IsFor) and (UpAtomIs('PROCEDURE') or UpAtomIs('FUNCTION')) then begin
+    // anonymous function
+    ProcNode:=FindDeepestNodeAtPos(StartPos,false);
+    if (ProcNode<>nil) and (ProcNode.Desc=ctnProcedure) then begin
+      Result.Desc:=xtContext;
+      Result.Context:=CreateFindContext(Self,ProcNode);
+    end;
+    exit;
+  end;
+
+  if FTypeOfNodesInProgress=nil then
+    FTypeOfNodesInProgress:=TFPList.Create;
+  if FTypeOfNodesInProgress.IndexOf(DefNode)>=0 then begin
+    MoveCursorToNodeStart(DefNode);
+    RaiseException(20261230120010,ctsCircleInDefinitions);
+  end;
+
+  EndPos:=FindEndOfExpression(StartPos);
+  if EndPos<=StartPos then exit;
+
+  FTypeOfNodesInProgress.Add(DefNode);
+  SubParams:=TFindDeclarationParams.Create(Params);
+  try
+    SubParams.GenParams:=Params.GenParams;
+    SubParams.Flags:=fdfDefaultForExpressions+[fdfFunctionResult];
+    // the variable is not visible in the expression -> search from DeclNode
+    SubParams.ContextNode:=DeclNode;
+    if IsForIn then
+      Result:=FindForInExprType(StartPos,EndPos,DeclNode,SubParams,AliasType)
+    else begin
+      Result:=FindExpressionResultType(SubParams,StartPos,EndPos,AliasType);
+      if DefNode.Desc=ctnVarDefinition then begin
+        if Result.Desc=xtConstOrdInteger then
+          CheckIntegerSize(StartPos,EndPos)
+        else
+          CheckArrayConstructor(StartPos,EndPos);
+      end;
+    end;
+    if DefNode.Desc=ctnVarDefinition then
+      ConvertConstToVarExprType(Result);
+
+    if fodDoNotCache in SubParams.NewFlags then begin
+      Include(Params.Flags,fdfDoNotCache);
+      Include(Params.NewFlags,fodDoNotCache);
+    end;
+    // keep the parameters of a specialized generic, e.g. var List := TList<TBird>.Create;
+    Params.GenParams:=SubParams.GenParams;
+  finally
+    SubParams.Free;
+    FTypeOfNodesInProgress.Remove(DefNode);
+  end;
+end;
+
+function TFindDeclarationTool.FindForInExprType(StartPos, EndPos: integer;
+  ContextNode: TCodeTreeNode; Params: TFindDeclarationParams;
+  AliasType: PFindContext): TExpressionType;
+// returns the type of the loop variable of  for variable in StartPos..EndPos do
+
+  procedure RaiseTermHasNoIterator(id: int64);
+  begin
+    MoveCursorToCleanPos(StartPos);
+    RaiseException(id,'Can not find an enumerator for '''
+      +TrimCodeSpace(copy(Src,StartPos,EndPos-StartPos))+'''');
+  end;
+
+var
+  TermExprType: TExpressionType;
+  TermNode: TCodeTreeNode;
+  TermTool: TFindDeclarationTool;
+  ElementAlias: TFindContext;
+begin
+  Params.ContextNode:=ContextNode;
+  TermExprType:=FindExpressionResultType(Params,StartPos,EndPos);
+  // first search for an operator
+  if FindOperatorEnumerator(ContextNode,TermExprType,
+    foeEnumeratorCurrentExprType,Result)
+  then
+    exit;
+
+  Result:=CleanExpressionType;
+  ElementAlias:=CleanFindContext;
+  case TermExprType.Desc of
+  xtContext:
+    begin
+      TermNode:=TermExprType.Context.Node;
+      TermTool:=TermExprType.Context.Tool;
+      if (TermNode.Desc=ctnTypeDefinition) and (TermNode.FirstChild<>nil)
+      and (TermNode.FirstChild.Desc=ctnSetType) then
+        TermNode:=TermNode.FirstChild; // e.g. for var Color in [red] do
+      case TermNode.Desc of
+      ctnClass, ctnClassInterface, ctnObject, ctnRecordType,
+      ctnClassHelper, ctnRecordHelper, ctnTypeHelper:
+        if not TermTool.FindEnumeratorOfClass(TermNode,true,Result,
+          @ElementAlias,Params)
+        then
+          RaiseTermHasNoIterator(20261230120011);
+      ctnOpenArrayType, ctnRangedArrayType:
+        if (TermNode.LastChild<>nil)
+        and (TermNode.LastChild.Desc in AllPascalTypes) then
+          // Note: this works for any element type, e.g. 'array of record'
+          Result:=TermTool.ConvertNodeToExpressionType(TermNode.LastChild,Params,
+                                                       @ElementAlias)
+        else
+          RaiseTermHasNoIterator(20261230120012);
+      ctnSetType:
+        if TermNode.FirstChild<>nil then
+          Result:=TermTool.ConvertNodeToExpressionType(TermNode.FirstChild,Params,
+                                                       @ElementAlias)
+        else
+          RaiseTermHasNoIterator(20261230120013);
+      ctnEnumerationType, ctnEnumIdentifier:
+        // e.g. for var Color in TColor do
+        Result:=TermExprType;
+      else
+        RaiseTermHasNoIterator(20261230120014);
+      end;
+    end;
+  xtConstSet:
+    begin
+      // e.g. for var i in [1,2] do
+      Result:=TermExprType;
+      Result.Desc:=TermExprType.SubDesc;
+      Result.SubDesc:=xtNone;
+    end;
+  xtString, xtAnsiString, xtShortString, xtPChar, xtConstString:
+    Result.Desc:=xtChar;
+  xtWideString, xtUnicodeString:
+    Result.Desc:=xtWideChar;
+  xtChar, xtAnsiChar, xtWideChar, xtSmallInt, xtShortInt, xtByte, xtWord,
+  xtBoolean, xtByteBool, xtWordBool, xtLongBool, xtQWordBool,
+  xtBoolean8, xtBoolean16, xtBoolean32, xtBoolean64:
+    // e.g. for var b in Byte do
+    Result.Desc:=TermExprType.Desc;
+  else
+    RaiseTermHasNoIterator(20261230120015);
+  end;
+  if AliasType<>nil then
+    AliasType^:=ElementAlias;
 end;
 
 function TFindDeclarationTool.FindExpressionTypeOfPredefinedIdentifier(
@@ -15290,7 +15626,8 @@ begin
     if UpAtomIs('SPECIALIZE') and (not (Scanner.CompilerMode in [cmDELPHI,cmDELPHIUNICODE]))
     then begin
       Node:=FindDeepestNodeAtPos(CurPos.StartPos,false);
-      if (Node<>nil) and (Node.Desc in [ctnSpecialize, ctnBeginBlock, ctnWithVariable]) then
+      if (Node<>nil) and (Node.Desc in [ctnSpecialize, ctnBeginBlock, ctnWithVariable,
+        ctnInlineDeclaration, ctnInlineStatement]) then
         exit(vatSpecialize)
       else
         exit(vatIdentifier);

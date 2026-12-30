@@ -18,7 +18,7 @@ uses
   // LazUtils
   LazLoggerBase,
   // CodeTools
-  CodeToolManager, CodeCache, CodeAtom, CodeTree, PascalParserTool, DefineTemplates, ExprEval,
+  CodeToolManager, CodeCache, CodeAtom, CodeTree, BasicCodeTools, PascalParserTool, DefineTemplates, ExprEval,
   // (project)
   TestGlobals;
 
@@ -52,6 +52,8 @@ type
   { TTestPascalParser }
 
   TTestPascalParser = class(TCustomTestPascalParser)
+  private
+    procedure Check_InlineVar_Scopes(const Expected: string);
   published
     procedure TestAtomRing;
     procedure TestTruncatedSectionAtEOFNoLF;
@@ -85,6 +87,15 @@ type
     procedure TestParse_RecordComposition;
     procedure TestParse_RecordComposition_NoModeSwitch;
     procedure TestParse_RecordComposition_FieldNameFail;
+    procedure TestParse_InlineVar;
+    procedure TestParse_InlineVar_Const;
+    procedure TestParse_InlineVar_For;
+    procedure TestParse_InlineVar_SingleStatement;
+    procedure TestParse_InlineVar_StatementLists;
+    procedure TestParse_InlineVar_ProcType;
+    procedure TestParse_InlineVar_AnonymousFunction;
+    procedure TestParse_InlineVar_InitFinalization;
+    procedure TestParse_InlineVar_NoModeSwitchFail;
     procedure TestParseProcAnoArg;
     procedure TestParseProcAnoArgSubFunc;
     procedure TestParseThreadVar;
@@ -1295,6 +1306,210 @@ begin
   'begin',
   'end.']);
   CheckParseError(CodeXYPosition(13,6,Code),'identifier expected, but : found');
+end;
+
+procedure TTestPascalParser.Check_InlineVar_Scopes(const Expected: string);
+// check the start and end line of the scopes of all inline variables
+var
+  Tool: TCodeTool;
+  Node, DefNode: TCodeTreeNode;
+  Names, Actual: string;
+  StartXY, EndXY: TCodeXYPosition;
+begin
+  DoParseModule(Code,Tool);
+  CheckNodeTree('InlineVar',Tool,Self);
+  Actual:='';
+  Node:=Tool.Tree.Root;
+  while Node<>nil do begin
+    if Node.Desc=ctnInlineDeclaration then begin
+      Names:='';
+      DefNode:=Node.FirstChild;
+      while DefNode<>nil do begin
+        if DefNode.Desc in [ctnVarDefinition,ctnConstDefinition] then begin
+          if Names<>'' then
+            Names:=Names+',';
+          Names:=Names+GetIdentifier(@Tool.Src[DefNode.StartPos]);
+        end;
+        DefNode:=DefNode.NextBrother;
+      end;
+      Tool.CleanPosToCaret(Node.StartPos,StartXY);
+      // a statement without semicolon ends at the next atom
+      Tool.CleanPosToCaret(Node.EndPos,EndXY);
+      Actual:=Actual+Names+' '+IntToStr(StartXY.Y)+'-'+IntToStr(EndXY.Y)+';';
+    end;
+    Node:=Node.Next;
+  end;
+  AssertEquals('scopes of inline variables',Expected,Actual);
+end;
+
+procedure TTestPascalParser.TestParse_InlineVar;
+begin
+  Add([
+  'program test1;',
+  '{$mode objfpc}{$modeswitch inlinevars}',
+  'type TArr = array of byte;',
+  'begin',
+  '  var a: word;',
+  '  var b, c: longint;',
+  '  var d: byte := 3;',
+  '  var e := d+1;',
+  '  var p: ^byte := nil;',
+  '  var s: set of byte := [];',
+  '  var r: record x: word; end;',
+  '  var f: array[1..2] of byte;',
+  '  e:=1;',
+  'end.']);
+  Check_InlineVar_Scopes('a 5-14;b,c 6-14;d 7-14;e 8-14;p 9-14;s 10-14;r 11-14;f 12-14;');
+end;
+
+procedure TTestPascalParser.TestParse_InlineVar_Const;
+begin
+  Add([
+  'program test1;',
+  '{$mode objfpc}{$modeswitch inlinevars}',
+  'begin',
+  '  const a = 3;',
+  '  const b: word = 4;',
+  '  begin',
+  '    const c = ''c'';',
+  '  end;',
+  'end.']);
+  Check_InlineVar_Scopes('a 4-9;b 5-9;c 7-8;');
+end;
+
+procedure TTestPascalParser.TestParse_InlineVar_For;
+begin
+  Add([
+  'program test1;',
+  '{$mode objfpc}{$modeswitch inlinevars}',
+  'var arr: array of byte;',
+  'begin',
+  '  for var a := 1 to 3 do ;',
+  '  for var b: byte := 3 downto 1 do begin',
+  '    a:=b;',
+  '  end;',
+  '  for var c in arr do',
+  '    for var d: byte in arr do',
+  '      a:=d;',
+  '  for a in arr do ;',
+  'end.']);
+  Check_InlineVar_Scopes('a 5-5;b 6-8;c 9-11;d 10-11;');
+end;
+
+procedure TTestPascalParser.TestParse_InlineVar_SingleStatement;
+begin
+  Add([
+  'program test1;',
+  '{$mode objfpc}{$modeswitch inlinevars}',
+  'begin',
+  '  if true then',
+  '    var a := 1',
+  '  else',
+  '    var b := 2;',
+  '  while false do',
+  '    var c: word;',
+  '  case 1 of',
+  '  1: var d := 1;',
+  '  2: ;',
+  '  end;',
+  '  if true then',
+  '    for var e := 1 to 2 do ;',
+  '  var f := 1;',
+  'end.']);
+  Check_InlineVar_Scopes('a 5-6;b 7-7;c 9-9;d 11-11;e 15-15;f 16-17;');
+end;
+
+procedure TTestPascalParser.TestParse_InlineVar_StatementLists;
+begin
+  Add([
+  'program test1;',
+  '{$mode objfpc}{$modeswitch inlinevars}',
+  'label l;',
+  'begin',
+  '  repeat',
+  '    var a := 1;',
+  '  until true;',
+  '  try',
+  '    var b := 1;',
+  '  finally',
+  '    var c := 1;',
+  '  end;',
+  '  try',
+  '    var d := 1;',
+  '  except',
+  '    on E: TObject do',
+  '      var e1 := 1;',
+  '    else',
+  '      var g := 1;',
+  '  end;',
+  '  case 1 of',
+  '  1: ;',
+  '  else',
+  '    var h := 1;',
+  '  end;',
+  '  l: var i := 1;',
+  'end.']);
+  Check_InlineVar_Scopes('a 6-7;b 9-10;c 11-12;d 14-15;e1 17-17;g 19-20;h 24-25;i 26-27;');
+end;
+
+procedure TTestPascalParser.TestParse_InlineVar_ProcType;
+begin
+  Add([
+  'program test1;',
+  '{$mode objfpc}{$modeswitch inlinevars}',
+  'begin',
+  '  var a: procedure;',
+  '  var b: procedure stdcall := nil;',
+  '  var c: function(x: word): byte of object := nil;',
+  '  var d: array of procedure;',
+  '  d:=nil;',
+  'end.']);
+  Check_InlineVar_Scopes('a 4-9;b 5-9;c 6-9;d 7-9;');
+end;
+
+procedure TTestPascalParser.TestParse_InlineVar_AnonymousFunction;
+begin
+  Add([
+  'program test1;',
+  '{$mode objfpc}{$modeswitch anonymousfunctions}{$modeswitch functionreferences}{$modeswitch inlinevars}',
+  'begin',
+  '  var a := function(x: word): word',
+  '    begin',
+  '      var b := x;',
+  '      Result:=b;',
+  '    end;',
+  '  const c = procedure begin end;',
+  '  a(3);',
+  'end.']);
+  Check_InlineVar_Scopes('a 4-11;b 6-8;c 9-11;');
+end;
+
+procedure TTestPascalParser.TestParse_InlineVar_InitFinalization;
+begin
+  Add([
+  'unit test1;',
+  '{$mode objfpc}{$modeswitch inlinevars}',
+  'interface',
+  'implementation',
+  'initialization',
+  '  var a := 1;',
+  '  for var b := 1 to 2 do ;',
+  'finalization',
+  '  var c := 1;',
+  'end.']);
+  Check_InlineVar_Scopes('a 6-8;b 7-7;c 9-10;');
+end;
+
+procedure TTestPascalParser.TestParse_InlineVar_NoModeSwitchFail;
+begin
+  Add([
+  'program test1;',
+  '{$mode delphi}',
+  'begin',
+  '  var i: word;',
+  'end.']);
+  CheckParseError(CodeXYPosition(3,4,Code),
+    'unexpected keyword "var" in begin..end found. start at (3,1)');
 end;
 
 procedure TTestPascalParser.TestParseProcAnoArg;

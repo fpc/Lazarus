@@ -46,6 +46,7 @@ type
     procedure Test_GatherIdentifiers_CaseExpr;
     procedure Test_GatherIdentifiers_TryExpr;
     procedure Test_GatherIdentifiers_TypeOf;
+    procedure Test_GatherIdentifiers_InlineVar;
 
     // CreateDeclarationPathAt
     procedure Test_CreateDeclarationPathAt_Basic;
@@ -652,6 +653,59 @@ begin
   GatherAt('b');
   AssertTrue('variable i in type of operand',HasIdentifier('i'));
   AssertFalse('while in type of operand',HasIdentifier('while'));
+end;
+
+procedure TTestIdentCompletion.Test_GatherIdentifiers_InlineVar;
+
+  function HasIdentifier(const aName: string): boolean;
+  var
+    i: Integer;
+  begin
+    for i:=0 to CodeToolBoss.IdentifierList.GetFilteredCount-1 do
+      if CompareText(CodeToolBoss.IdentifierList.FilteredItems[i].Identifier,aName)=0 then
+        exit(true);
+    Result:=false;
+  end;
+
+  procedure GatherAt(const MarkerName: string);
+  var
+    SrcMark: TFDMarker;
+    CursorPos: TCodeXYPosition;
+  begin
+    SrcMark:=FindMarker(MarkerName,'#');
+    AssertNotNull('missing src marker #'+MarkerName,SrcMark);
+    MainTool.CleanPosToCaret(SrcMark.CleanPos,CursorPos);
+    CodeToolBoss.GatherIdentifiers(Code,CursorPos.X,CursorPos.Y);
+    AssertTrue('CodeToolBoss.GatherIdentifiers: '+CodeToolBoss.ErrorMessage,CodeToolBoss.ErrorId=0);
+  end;
+
+begin
+  StartProgram;
+  CodeToolBoss.IdentComplIncludeKeywords:=true;
+  Add([
+  '{$modeswitch inlinevars}',
+  'begin',
+  '  {#a};',
+  '  begin',
+  '    var Bird := 1;',
+  '    {#b};',
+  '  end;',
+  '  {#c};',
+  '  for {#d}',
+  'end.']);
+  ParseSimpleMarkers(Code);
+  GatherAt('a');
+  AssertFalse('Bird in front of declaration',HasIdentifier('Bird'));
+  AssertTrue('var at start of statement',HasIdentifier('var'));
+  AssertTrue('const at start of statement',HasIdentifier('const'));
+  GatherAt('b');
+  AssertTrue('Bird behind declaration',HasIdentifier('Bird'));
+  AssertTrue('while behind declaration',HasIdentifier('while'));
+  GatherAt('c');
+  AssertFalse('Bird behind block',HasIdentifier('Bird'));
+  GatherAt('d');
+  AssertTrue('var behind for',HasIdentifier('var'));
+  CodeToolBoss.IdentComplIncludeKeywords:=false;
 end;
 
 procedure TTestIdentCompletion.Test_CreateDeclarationPathAt_Basic;

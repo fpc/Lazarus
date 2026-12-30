@@ -18,6 +18,7 @@ uses
   // CodeTools
   CodeToolManager, CodeCache, CodeTree, CustomCodeTool, LinkScanner,
   CTUnitGraph, BasicCodeTools, FindDeclarationTool, ChangeDeclarationTool, StdCodeTools,
+  ExtractProcTool,
   // (project)
   TestFindDeclaration, TestGlobals;
 
@@ -61,6 +62,8 @@ type
     procedure TestPossibleInitsForVarEnum;
 
     procedure TestRenameVarReferences;
+    procedure TestExtractProc_InlineVar;
+    procedure TestExtractProc_BehindDirectives;
     procedure TestRenameProcReferences;
     procedure TestRenameProcedureArg;
     procedure TestRenameProcedureArgCaseSensitive;
@@ -775,6 +778,85 @@ begin
   '  if Cow{#Check}=nil then ;',
   'end.']);
   TestPossibleInitForVar(['7,6|Cow:=red;','7,6|Cow:=green;','7,6|Cow:=blue;']);
+end;
+
+procedure TTestRefactoring.TestExtractProc_InlineVar;
+var
+  NewCode: TCodeBuffer;
+  NewX, NewY, NewTopLine, BlockTopLine, BlockBottomLine: integer;
+begin
+  StartProgram;
+  Add([
+  '{$modeswitch inlinevars}',
+  'procedure Fly;',
+  'begin',
+  '  var i := 3;',
+  '  var k := i;',
+  '  writeln(i,k);',
+  'end;',
+  '',
+  'begin',
+  'end.']);
+  NewCode:=nil;
+  NewX:=0;
+  NewY:=0;
+  NewTopLine:=0;
+  BlockTopLine:=0;
+  BlockBottomLine:=0;
+  // extract 'var k := i; writeln(i,k);'
+  // i becomes a parameter, k moves with its declaration
+  if not CodeToolBoss.ExtractProc(Code,Point(1,9),Point(1,11),eptProcedure,
+    'NewProc',nil,NewCode,NewX,NewY,NewTopLine,BlockTopLine,BlockBottomLine)
+  then
+    Fail('ExtractProc failed: '+CodeToolBoss.ErrorMessage);
+  if Pos('procedure newproc(const i: longint);',LowerCase(Code.Source))<1 then
+    Fail('missing parameter i: '+Code.Source);
+  if Pos('NewProc(i);',Code.Source)<1 then
+    Fail('missing call: '+Code.Source);
+  if Pos('var i := 3;',Code.Source)<1 then
+    Fail('missing declaration of i: '+Code.Source);
+  if Pos('procedure NewProc(',Code.Source)<Pos('{$modeswitch inlinevars}',Code.Source) then
+    Fail('new procedure is in front of the modeswitch: '+Code.Source);
+end;
+
+procedure TTestRefactoring.TestExtractProc_BehindDirectives;
+var
+  NewCode: TCodeBuffer;
+  NewX, NewY, NewTopLine, BlockTopLine, BlockBottomLine: integer;
+  NewProcPos: SizeInt;
+begin
+  Add([
+  'unit test1;',
+  '{$mode objfpc}{$H+}',
+  'interface',
+  'procedure Fly;',
+  'implementation',
+  '',
+  '{$R-}',
+  '// comment of Fly',
+  'procedure Fly;',
+  'begin',
+  '  writeln(1);',
+  '  writeln(2);',
+  'end;',
+  '',
+  'end.']);
+  NewCode:=nil;
+  NewX:=0;
+  NewY:=0;
+  NewTopLine:=0;
+  BlockTopLine:=0;
+  BlockBottomLine:=0;
+  // extract 'writeln(2);'
+  if not CodeToolBoss.ExtractProc(Code,Point(1,12),Point(1,13),eptProcedure,
+    'NewProc',nil,NewCode,NewX,NewY,NewTopLine,BlockTopLine,BlockBottomLine)
+  then
+    Fail('ExtractProc failed: '+CodeToolBoss.ErrorMessage);
+  NewProcPos:=Pos('procedure NewProc;',Code.Source);
+  if NewProcPos<Pos('{$R-}',Code.Source) then
+    Fail('new procedure is missing or in front of the directive: '+Code.Source);
+  if NewProcPos>Pos('// comment of Fly',Code.Source) then
+    Fail('new procedure is behind the comment of Fly: '+Code.Source);
 end;
 
 procedure TTestRefactoring.TestRenameVarReferences;

@@ -100,6 +100,7 @@ type
     procedure TestCompleteLocalVar_IfExprCommonAncestor;
     procedure TestCompleteLocalVar_CaseExpr;
     procedure TestCompleteLocalVar_TryExpr;
+    procedure TestCompleteLocalVar_InlineVar;
     procedure TestCompleteLocalVarForAnonymousFunction1;
     procedure TestCompleteLocalVarForAnonymousFunction2;
     procedure TestCompleteLocalVar_Initialization;
@@ -3075,6 +3076,54 @@ begin
   '',
   'end.'
   ]);
+end;
+
+procedure TTestCodeCompletion.TestCompleteLocalVar_InlineVar;
+begin
+  // cursor on the inline variable: nothing to declare
+  Test('TestCompleteLocalVar_InlineVar',
+    ['program Project1;',
+    '{$mode objfpc}{$modeswitch inlinevars}',
+    'procedure Fly;',
+    'begin',
+    '  var i := 3;',
+    '  j:=i;',
+    'end;',
+    'begin',
+    'end.'],
+    5,7,
+    ['program Project1;',
+    '{$mode objfpc}{$modeswitch inlinevars}',
+    'procedure Fly;',
+    'begin',
+    '  var i := 3;',
+    '  j:=i;',
+    'end;',
+    'begin',
+    'end.']);
+  // use inferred type
+  Test('TestCompleteLocalVar_InlineVar assign',
+    ['program Project1;',
+    '{$mode objfpc}{$modeswitch inlinevars}',
+    'procedure Fly;',
+    'begin',
+    '  var i := 3;',
+    '  j:=i;',
+    'end;',
+    'begin',
+    'end.'],
+    6,3,
+    ['program Project1;',
+    '{$mode objfpc}{$modeswitch inlinevars}',
+    'procedure Fly;',
+    'var',
+    '  j: LongInt;',
+    'begin',
+    '  var i := 3;',
+    '  j:=i;',
+    'end;',
+    'begin',
+    'end.']);
 end;
 
 initialization

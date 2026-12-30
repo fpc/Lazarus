@@ -161,6 +161,9 @@ const
   ctnOnIdentifier       =113;// e.g. 'on Exception', Note: on E:Exception creates a ctnVarDefinition
   ctnOnStatement        =114;
   ctnParamsRound        =115;
+  ctnInlineDeclaration  =116;// inline 'var', 'const' or 'for var', ends at the end of the scope,
+                             // children: ctnAttribute, ctnVarDefinition(s) or ctnConstDefinition, ctnInlineStatement
+  ctnInlineStatement    =117;// the statements, where the identifiers of the ctnInlineDeclaration are visible
 
   ctnReferenceTo        =120; // 1st child = ctnProcedureType
   ctnConstant           =121;
@@ -213,6 +216,7 @@ const
   AllProcTypes = [ctnProcedureType,ctnReferenceTo];
   AllPascalStatements = [ctnBeginBlock,ctnWithStatement,ctnWithVariable,
                          ctnOnBlock,ctnOnIdentifier,ctnOnStatement,
+                         ctnInlineDeclaration,ctnInlineStatement,
                          ctnInitialization,ctnFinalization];
   AllFindContextDescs = AllIdentifierDefinitions + AllCodeSections + AllClasses +
      [ctnProcedure];
@@ -560,6 +564,8 @@ begin
   ctnOnBlock: Result:='On Block';
   ctnOnIdentifier: Result:='On Identifier';
   ctnOnStatement: Result:='On Statement';
+  ctnInlineDeclaration: Result:='Inline Declaration';
+  ctnInlineStatement: Result:='Inline Statement';
   ctnParamsRound: Result:='Params()';
 
   ctnReferenceTo: Result:='Reference To';

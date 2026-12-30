@@ -230,6 +230,7 @@ type
     cmsReorderedoperators, { allow "not in" and "is not" operators}
     cmsTypeInquiry,        { allow "type of" operator }
     cmsRecordComposition,  { allow "contains" in records }
+    cmsInlineVars,         { allow inline variables and constants in statement blocks }
 
     cmsExternalClass,      { pas2js: allow  class external [pkgname] name [symbol] }
     cmsIgnoreAttributes,   { pas2js: ignore attributes }
@@ -329,6 +330,7 @@ const
     'REORDEREDOPERATORS',
     'TYPEINQUIRY',
     'RECORDCOMPOSITION',
+    'INLINEVARS',
     'EXTERNALCLASS',
     'IGNOREATTRIBUTES',
     'OMITRTTI'
