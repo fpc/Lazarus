@@ -256,6 +256,9 @@ type
     procedure TestFindDeclaration_InlineVar_ArrayConstructor;
     procedure TestFindDeclaration_InlineVar_SmartHint;
     procedure TestFindReferences_InlineVar;
+    procedure TestFindDeclaration_InlineConst_Scope;
+    procedure TestFindDeclaration_InlineConst_InferredType;
+    procedure TestFindReferences_InlineConst;
 
     // darwin objc
     procedure TestFindDeclaration_ObjCClass;
@@ -5054,6 +5057,84 @@ begin
   '  for var a{#=fa}{@fa} := a{@ga} to 3 do',
   '    a{@fa};',
   '  a{@ga}:=2;',
+  'end.']);
+  FindDeclarations(Code);
+end;
+
+procedure TTestFindDeclaration.TestFindDeclaration_InlineConst_Scope;
+begin
+  StartProgram;
+  Add([
+  '{$modeswitch inlinevars}',
+  'const',
+  '  a{#ga} = 1;',
+  'var',
+  '  x: word;',
+  'begin',
+  '  x:=a{@ga};',
+  '  begin',
+  '    const a{#ia} = a{@ga}+1;',
+  '    x:=a{@ia};',
+  '    const b{#b}: word = a{@ia};',
+  '    begin',
+  '      const a{#ja} = 3;',
+  '      x:=a{@ja}+b{@b};',
+  '    end;',
+  '    x:=a{@ia};',
+  '  end;',
+  '  if x=1 then',
+  '    const a{#ta} = a{@ga}',
+  '  else',
+  '    x:=a{@ga};',
+  '  x:=a{@ga};',
+  'end.']);
+  FindDeclarations(Code);
+end;
+
+procedure TTestFindDeclaration.TestFindDeclaration_InlineConst_InferredType;
+begin
+  StartProgram;
+  Add([
+  '{$modeswitch inlinevars}',
+  'type',
+  '  TEnum = (red, green);',
+  'begin',
+  '  const i = 3;',
+  '  const c = 3000000000;',
+  '  const l = -3000000000;',
+  '  const r = 1.5;',
+  '  const s = ''abc'';',
+  '  const b = true;',
+  '  const e = red;',
+  '  const w: word = 4;',
+  '  v1{guesstype:Integer} := i;',
+  '  v2{guesstype:Cardinal} := c;',
+  '  v3{guesstype:Int64} := l;',
+  '  v4{guesstype:Extended} := r;',
+  '  v5{guesstype:String} := s;',
+  '  v6{guesstype:Boolean} := b;',
+  '  v7{guesstype:TEnum} := e;',
+  '  v8{guesstype:Word} := w;',
+  'end.']);
+  FindDeclarations(Code);
+end;
+
+procedure TTestFindDeclaration.TestFindReferences_InlineConst;
+begin
+  StartProgram;
+  Add([
+  '{$modeswitch inlinevars}',
+  'const',
+  '  a{#=ga}{@ga} = 1;',
+  'var',
+  '  x: word;',
+  'begin',
+  '  x:=a{@ga};',
+  '  begin',
+  '    const a{#=ia}{@ia} = a{@ga};',
+  '    x:=a{@ia}+a{@ia};',
+  '  end;',
+  '  x:=a{@ga};',
   'end.']);
   FindDeclarations(Code);
 end;

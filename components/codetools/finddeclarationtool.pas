@@ -4320,7 +4320,7 @@ end;
 
 function TFindDeclarationTool.Find_InlineVar_TypeAsString(
   DefNode: TCodeTreeNode): string;
-// returns the type of an inline variable without type
+// returns the type of an inline variable or constant without type
 var
   Params: TFindDeclarationParams;
   ExprType: TExpressionType;
@@ -4334,6 +4334,7 @@ begin
   finally
     Params.Free;
   end;
+  ConvertConstToVarExprType(ExprType); // e.g. const a = 3 is a LongInt
   Result:=FindExprTypeAsString(ExprType,DefNode.StartPos,@AliasType);
 end;
 
@@ -14257,12 +14258,10 @@ begin
       Result:=FindForInExprType(StartPos,EndPos,DeclNode,SubParams,AliasType)
     else begin
       Result:=FindExpressionResultType(SubParams,StartPos,EndPos,AliasType);
-      if DefNode.Desc=ctnVarDefinition then begin
-        if Result.Desc=xtConstOrdInteger then
-          CheckIntegerSize(StartPos,EndPos)
-        else
-          CheckArrayConstructor(StartPos,EndPos);
-      end;
+      if Result.Desc=xtConstOrdInteger then
+        CheckIntegerSize(StartPos,EndPos)
+      else if DefNode.Desc=ctnVarDefinition then
+        CheckArrayConstructor(StartPos,EndPos);
     end;
     if DefNode.Desc=ctnVarDefinition then
       ConvertConstToVarExprType(Result);

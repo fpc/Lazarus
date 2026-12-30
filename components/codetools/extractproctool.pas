@@ -636,7 +636,9 @@ var
             ParamSpecifier:=''
           else
             ParamSpecifier:='const ';
-          if ProcVar.ReadAfterSelection then
+          if ProcVar.ReadAfterSelection
+          and ((ProcVar.Node.Desc<>ctnConstDefinition) or ProcVar.WriteInSelection)
+          then
             ParamSpecifier:='var ';
           CompleteParamListCode:=CompleteParamListCode
                                  +ParamSpecifier+ParamName+':'+ParamTypeCode;
@@ -1761,10 +1763,18 @@ var
   {$ENDIF}
   VarCandidates: TAVLTree; // tree of PChar
 
+  function IsVariableOrInlineConst(Node: TCodeTreeNode): boolean;
+  // Note: a sub procedure can not access inline constants of its parent procedure
+  begin
+    Result:=(Node.Desc=ctnVarDefinition)
+      or ((Node.Desc=ctnConstDefinition)
+        and (Node.Parent<>nil) and (Node.Parent.Desc=ctnInlineDeclaration));
+  end;
+
   procedure ScanForLocalVariables(Node: TCodeTreeNode);
   begin
     if Node=nil then exit;
-    if Node.Desc=ctnVarDefinition then begin
+    if IsVariableOrInlineConst(Node) then begin
       VarCandidates.Add(@Src[Node.StartPos]);
     end;
     Node:=Node.FirstChild;
@@ -1884,8 +1894,8 @@ var
       DebugLn('AddVariableAtCursor Searching ',GetIdentifier(Params.Identifier));
       {$ENDIF}
       try
-        if (VarNode.Desc=ctnVarDefinition) and (VarNode.StartPos=VarStartPos) then
-          // the declaration of an inline variable
+        if IsVariableOrInlineConst(VarNode) and (VarNode.StartPos=VarStartPos) then
+          // the declaration of an inline variable or constant
           Params.SetResult(Self,VarNode)
         else
           FindDeclarationOfIdentAtParam(Params);
@@ -1911,12 +1921,13 @@ var
         then
           // the declaration of the inline variable is part of the selection
           exit(true);
-        if (VarNode.Desc=ctnVarDefinition)
+        if IsVariableOrInlineConst(VarNode)
         and (VarNode.HasAsParent(BlockNode)) then begin
           // Now we know: VarNode is a variable defined in the main proc
           // or one of its sub procs
           ClosestProcNode:=VarNode.GetNodeOfType(ctnProcedure);
-          if ClosestProcNode=BlockNode then begin
+          // Note: the main block of a program has no procedure node
+          if ClosestProcNode=BlockNode.GetNodeOfType(ctnProcedure) then begin
             // VarNode is a variable defined by the main proc
             IsParameter:=VarNode.GetNodeOfType(ctnProcedureHead)<>nil;
             ParameterType:=ptNone;
@@ -2018,7 +2029,13 @@ begin
     // collect local variables to speed up search
     ScanForLocalVariables(BlockNode);
 
-    if not ScanNodesForVariablesRecursive(BlockNode) then exit;
+    if BlockNode.Desc=ctnProcedure then begin
+      if not ScanNodesForVariablesRecursive(BlockNode) then exit;
+    end else begin
+      // main block of a program, initialization or finalization
+      // only inline variables and constants are local
+      if not ScanSourceForVariables(BlockNode.StartPos,BlockNode.EndPos) then exit;
+    end;
   finally
     VarCandidates.Free;
     DeactivateGlobalWriteLock;

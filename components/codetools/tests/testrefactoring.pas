@@ -43,6 +43,10 @@ type
 
   TTestRefactoring = class(TCustomTestRefactoring)
   private
+    function Extract_InlineConst_Header(StartLine, EndLine: integer;
+      ProcType: TExtractProcType): string;
+    procedure Check_InlineConst_Header(const Header, Param: string);
+  private
     FVirtualUnit: TCodeBuffer;
     function OnSearchVirtualUnit(const SrcFilename: string;
       const TheUnitName, TheUnitInFilename: string): TCodeBuffer;
@@ -64,6 +68,9 @@ type
     procedure TestRenameVarReferences;
     procedure TestExtractProc_InlineVar;
     procedure TestExtractProc_BehindDirectives;
+    procedure TestExtractProc_InlineConst;
+    procedure TestExtractProc_InlineConst_SubProc;
+    procedure TestExtractProc_InlineConst_MainBlock;
     procedure TestRenameProcReferences;
     procedure TestRenameProcedureArg;
     procedure TestRenameProcedureArgCaseSensitive;
@@ -857,6 +864,98 @@ begin
     Fail('new procedure is missing or in front of the directive: '+Code.Source);
   if NewProcPos>Pos('// comment of Fly',Code.Source) then
     Fail('new procedure is behind the comment of Fly: '+Code.Source);
+end;
+
+function TTestRefactoring.Extract_InlineConst_Header(StartLine,
+  EndLine: integer; ProcType: TExtractProcType): string;
+// extract whole lines and return the header of the new procedure
+var
+  NewCode: TCodeBuffer;
+  NewX, NewY, NewTopLine, BlockTopLine, BlockBottomLine: integer;
+  p: SizeInt;
+begin
+  NewCode:=nil;
+  NewX:=0;
+  NewY:=0;
+  NewTopLine:=0;
+  BlockTopLine:=0;
+  BlockBottomLine:=0;
+  if not CodeToolBoss.ExtractProc(Code,Point(1,StartLine),Point(1,EndLine),
+    ProcType,'NewProc',nil,NewCode,NewX,NewY,NewTopLine,BlockTopLine,BlockBottomLine)
+  then
+    Fail('ExtractProc failed: '+CodeToolBoss.ErrorMessage);
+  p:=Pos('procedure NewProc(',Code.Source);
+  if p<1 then
+    Fail('missing new procedure with parameters: '+Code.Source);
+  Result:=copy(Code.Source,p,length(Code.Source));
+  Result:=copy(Result,1,Pos(')',Result));
+end;
+
+procedure TTestRefactoring.Check_InlineConst_Header(const Header, Param: string);
+begin
+  if Pos(LowerCase(Param),LowerCase(Header))<1 then
+    Fail('missing parameter "'+Param+'" in "'+Header+'": '+Code.Source);
+end;
+
+procedure TTestRefactoring.TestExtractProc_InlineConst;
+var
+  Header: string;
+begin
+  StartProgram;
+  Add([
+  '{$modeswitch inlinevars}',
+  'procedure Fly;',
+  'begin',
+  '  const c = 3;',
+  '  const w: word = 4;',
+  '  writeln(c,w);',
+  '  writeln(c);',
+  'end;',
+  '',
+  'begin',
+  'end.']);
+  Header:=Extract_InlineConst_Header(10,11,eptProcedure);
+  Check_InlineConst_Header(Header,'const c: longint');
+  Check_InlineConst_Header(Header,'const w: word');
+end;
+
+procedure TTestRefactoring.TestExtractProc_InlineConst_SubProc;
+var
+  Header: string;
+begin
+  StartProgram;
+  Add([
+  '{$modeswitch inlinevars}',
+  'procedure Fly;',
+  'begin',
+  '  const c = 3;',
+  '  const w: word = 4;',
+  '  writeln(c,w);',
+  '  writeln(c);',
+  'end;',
+  '',
+  'begin',
+  'end.']);
+  Header:=Extract_InlineConst_Header(10,11,eptSubProcedure);
+  Check_InlineConst_Header(Header,'const c: longint');
+  Check_InlineConst_Header(Header,'const w: word');
+end;
+
+procedure TTestRefactoring.TestExtractProc_InlineConst_MainBlock;
+var
+  Header: string;
+begin
+  StartProgram;
+  Add([
+  '{$modeswitch inlinevars}',
+  'begin',
+  '  var i := 3;',
+  '  const c = 4;',
+  '  writeln(i,c);',
+  'end.']);
+  Header:=Extract_InlineConst_Header(9,10,eptProcedure);
+  Check_InlineConst_Header(Header,'const i: longint');
+  Check_InlineConst_Header(Header,'const c: longint');
 end;
 
 procedure TTestRefactoring.TestRenameVarReferences;
