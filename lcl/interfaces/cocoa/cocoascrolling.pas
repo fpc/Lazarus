@@ -1038,6 +1038,7 @@ begin
     _vertScrollBar.release;
   end;
   FreeAndNil( _manager );
+  inherited dealloc;
 end;
 
 procedure TCocoaManualScrollView.setFrame(newValue: NSRect);

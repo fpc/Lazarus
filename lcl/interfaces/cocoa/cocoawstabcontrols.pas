@@ -169,13 +169,18 @@ end;
 class procedure TCocoaWSCustomPage.DestroyHandle(const AWinControl: TWinControl);
 var
   tv: TCocoaTabPageView;
+  lTabPage: TCocoaTabPage;
   ndx: NSInteger;
 begin
   tv := TCocoaTabPageView(AWinControl.Handle);
-  ndx := tv.tabView.exttabIndexOfTabViewItem(tv.tabPage);
+  lTabPage := tv.tabPage;
+  ndx := tv.tabView.exttabIndexOfTabViewItem(lTabPage);
   if (ndx >= 0) and (ndx < tv.tabView.fulltabs.count) then
-    tv.tabview.exttabRemoveTabViewItem(tv.tabPage);
+    tv.tabview.exttabRemoveTabViewItem(lTabPage);
   TCocoaWSWinControl.DestroyHandle(AWinControl);
+  // allocated in CreateHandle, it retains the view of the page
+  lTabPage.lclClearCallback;
+  lTabPage.release;
 end;
 
 class procedure TCocoaWSCustomPage.UpdateProperties(const ACustomPage: TCustomPage);
