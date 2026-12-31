@@ -7624,12 +7624,20 @@ function TGtk2WidgetSet.RestoreDC(DC: HDC; SavedDC: Integer): Boolean;
 var
   DevCtx: TGtkDeviceContext absolute DC;
   SavedDevCtx: TGtkDeviceContext;
+  Count: Integer;
 begin
   if not IsValidDC(DC) then Exit(False);
-  if SavedDC <= 0 then Exit(False);
+  Count := 0;
+  SavedDevCtx := DevCtx.SavedContext;
+  while SavedDevCtx <> nil do
+  begin
+    Inc(Count);
+    SavedDevCtx := SavedDevCtx.SavedContext;
+  end;
+  if (SavedDC <= 0) or (SavedDC > Count) then Exit(False);
   repeat
     SavedDevCtx := DevCtx.SavedContext;
-    Dec(SavedDC);
+    Dec(Count);
 
     // TODO copy bitmap too
     // clear the GDIObjects in pSavedDC, so they are not freed by DeleteDC
@@ -7640,7 +7648,7 @@ begin
 
     // free saved DC
     DeleteDC(HDC(SavedDevCtx));
-  until SavedDC <= 0;
+  until Count < SavedDC;
 end;
 
 {------------------------------------------------------------------------------
@@ -7679,7 +7687,11 @@ begin
     aSavedDC.CopyDataFrom(DevCtx, False, True, False);
     aSavedDC.SavedContext := DevCtx.SavedContext;
     DevCtx.SavedContext:= aSavedDC;
-    Result := 1;
+    // the number of the state is its depth
+    repeat
+      Inc(Result);
+      aSavedDC := aSavedDC.SavedContext;
+    until aSavedDC = nil;
   end;
 end;
 
