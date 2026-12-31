@@ -1,5 +1,8 @@
 {%MainUnit lazfileutils.pas}
 
+const
+  MoveFileExMaxTries = 20;
+
 function ResolveDots(const AFilename: string): string;
 //trim double path delims and expand special dirs like .. and .
 //on Windows change also '/' to '\' except for filenames starting with '\\?\'
@@ -444,5 +447,12 @@ begin
     if (faVolumeId{%H-} and Attr)  > 0 then Result[7] := 'V';
     if (faSymLink{%H-} and Attr)   > 0 then Result[8] := 'L';
   end;
+end;
+
+function MoveFileCheckParams(const OldName, NewName: String; OverwriteExisting: Boolean): Boolean; inline;
+begin
+ Result := FileExistsUtf8(OldName) and
+           not DirectoryExistsUtf8(NewName) and
+           (OverwriteExisting or not FileExistsUtf8(NewName));
 end;
 

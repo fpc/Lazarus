@@ -124,6 +124,8 @@ function FileGetAttrUTF8(const FileName: String): Longint;
 function FileSetAttrUTF8(const Filename: String; Attr: longint): Longint;
 function DeleteFileUTF8(const FileName: String): Boolean;
 function RenameFileUTF8(const OldName, NewName: String): Boolean;
+function MoveFileUTF8(const OldName, NewName: String; OverwriteExisting: Boolean = False): Boolean;
+function MoveFileUTF8Ex(const OldName, NewName: String; OverwriteExisting: Boolean; Tries: Cardinal): Boolean;
 function FileSearchUTF8(const Name, DirList : String; ImplicitCurrentDir : Boolean = True): String;
 function FileIsReadOnlyUTF8(const FileName: String): Boolean;
 function GetCurrentDirUTF8: String;
@@ -131,6 +133,7 @@ function SetCurrentDirUTF8(const NewDir: String): Boolean;
 function CreateDirUTF8(const NewDir: String): Boolean;
 function RemoveDirUTF8(const Dir: String): Boolean;
 function ForceDirectoriesUTF8(const Dir: string): Boolean;
+
 
 function FileOpenUTF8(Const FileName : string; Mode : Integer) : THandle;
 function FileCreateUTF8(Const FileName : string) : THandle; overload;

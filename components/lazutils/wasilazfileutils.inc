@@ -158,6 +158,32 @@ begin
     InvalidateFileStateCache;
 end;
 
+function MoveFileUTF8(const OldName, NewName: String; OverwriteExisting: Boolean = False): Boolean;
+begin
+   Result :=  MoveFileCheckParams(OldName, NewName, OverwriteExisting);
+   if not Result then
+     Exit;
+   Result := RenameFileUtf8(OldName, NewName);
+end;
+
+function MoveFileUTF8Ex(const OldName, NewName: String; OverwriteExisting: Boolean; Tries: Cardinal): Boolean;
+var
+  i: Integer;
+begin
+   Result :=  MoveFileCheckParams(OldName, NewName, OverwriteExisting);
+   if not Result then
+     Exit;
+   if (Tries = 0) then Tries := 1;
+   if (Tries > MoveFileExMaxTries) then Tries := MoveFileExMaxTries;
+   for i := 1 to Tries do
+   begin
+     Result := RenameFileUtf8(OldName, NewName);
+     if Result or (i = Tries) then
+       Exit;
+     Sleep(20);
+   end;
+end;
+
 function SetCurrentDirUTF8(const NewDir: String): Boolean;
 begin
   Result:=SysUtils.SetCurrentDir(UTF8ToSys(NewDir));
