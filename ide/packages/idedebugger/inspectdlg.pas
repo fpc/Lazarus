@@ -443,7 +443,7 @@ const
 
 var
   Res, Fld, Fld1, Fld2: TWatchResultData;
-  FldCnt, MethCnt, f, m: Integer;
+  FldCnt, MethCnt, i, f, m: Integer;
   FldInfo: TWatchResultDataFieldInfo;
   AnchType, s: String;
   filter: TCaption;
@@ -506,7 +506,14 @@ begin
         FGridMethods.Cells[0,m] := FldInfo.FieldName;
         FGridMethods.Cells[1,m] := TypeDesc(FldInfo, Fld, Fld2);
 
-        FGridMethods.Cells[2,m] := '';
+        if Fld2.ValueKind in [rdkFunction, rdkFunctionRef] then begin
+          s := Fld2.AsDesc;
+          i := pos(')', s); if i > 0 then Delete(s, 1,i);
+          i := pos(':', s); if i > 0 then Delete(s, 1,i);
+          FGridMethods.Cells[2,m] := s;
+        end
+        else
+          FGridMethods.Cells[2,m] := '';
 
         if Fld2 = nil then Fld2 := Fld;
         if Fld2 <> nil
