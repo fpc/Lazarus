@@ -453,6 +453,7 @@ type
     procedure KeyDown(var Key: Word; Shift: TShiftState); override;
     procedure ReadState(Reader: TReader); override;
     function  DialogChar(var Message: TLMKey): boolean; override;
+    procedure SetChildOrder(Child: TComponent; Order: Integer); override;
     procedure InternalSetPageIndex(AValue: Integer); // No OnChange
     procedure ShowControl(APage: TControl); override;
     function IndexOfTabAt(X, Y: Integer): Integer; virtual; overload;
