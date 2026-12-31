@@ -1109,6 +1109,16 @@ begin
     Result := destPage.DialogChar(Message);
 end;
 
+procedure TCustomTabControl.SetChildOrder(Child: TComponent; Order: Integer);
+var
+  CurIndex: Integer;
+begin
+  if not (Child is TCustomPage) then Exit;
+  CurIndex := IndexOf(TCustomPage(Child));
+  if (CurIndex < 0) or (Order < 0) or (Order >= PageCount) then Exit;
+  TNBPages(FAccess).Move(CurIndex, Order);
+end;
+
 procedure TCustomTabControl.DoAutoAdjustLayout(
   const AMode: TLayoutAdjustmentPolicy; const AXProportion,
   AYProportion: Double);
