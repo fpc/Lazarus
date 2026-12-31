@@ -176,6 +176,7 @@ type
         GDIBrushColor: TGDIColor;
         GDIBrushFill: TGdkFill;
         GDIBrushPixMap: PGdkPixmap;
+        GDIBrushIsBitmap: Boolean; // 1bit pattern: uses text and back color of the DC
       );
       gdiFont: (
         GDIFontObject: TGtkIntfFont;

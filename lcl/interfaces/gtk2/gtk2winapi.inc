@@ -1060,6 +1060,7 @@ begin
                 begin
                   GObject^.GDIBrushPixmap := {%H-}PGdiObject(lbHatch)^.GDIBitmapObject;
                   GObject^.GDIBrushFill := GDK_STIPPLED;
+                  GObject^.GDIBrushIsBitmap := True;
                 end;
                 gbPixmap:
                 begin
