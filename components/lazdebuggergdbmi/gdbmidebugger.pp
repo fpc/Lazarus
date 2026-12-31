@@ -14043,18 +14043,20 @@ var
      end;
   end;
 
-  procedure PutValuesInTypeRecord(const AType: TDBGType; ATextInfo: String; ResData: IDbgWatchDataIntf);
+  procedure PutValuesInTypeRecord(const AType: TGDBType; ATextInfo: String; ResData: IDbgWatchDataIntf);
   var
     GDBParser: TGDBStringIterator;
     NewName, Payload, AWarnText: String;
     Composite: Boolean;
     StopChar: Char;
-    j: Integer;
     ResField: IDbgWatchDataIntf;
+    FldInfoList: TGdbFieldTypeInfoList;
+    FldInfo: TGdbFieldTypeInfo;
   begin
     GDBParser := TGDBStringIterator.Create(ATextInfo);
     GDBParser.ParseNext(Composite, Payload, StopChar);
     GDBParser.Free;
+    FldInfoList := AType.FieldInfo;
 
     if not Composite
     then begin
@@ -14074,22 +14076,13 @@ var
     //Parse information between brackets...
     GetPart('','{',ATextInfo);
     GDBParser := TGDBStringIterator.Create(Payload);
-    for j := 0 to AType.Fields.Count-1 do
-    begin
+
+    while GDBParser.FReadPointer <= GDBParser.FDataSize do begin
       if not GDBParser.ParseNext(Composite, NewName, StopChar)
       then begin
         debugln(DBGMI_STRUCT_PARSER, 'Premature end of parsing');
         AWarnText := ProcessGDBResultStruct(AWarnText, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
         ResData.CreateError(FormatResult('record ' + AType.TypeName + ' '+ AWarnText, False));
-        Break;
-      end;
-
-      s := uppercase(AType.Fields[j].Name);
-      if CompareText(NewName, s) <> 0
-      then begin
-        debugln(DBGMI_STRUCT_PARSER, 'Field name does not match, expected "', AType.Fields[j].Name, '" but found "', Payload,'"');
-        ATextInfo := ProcessGDBResultStruct(ATextInfo, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
-        ResData.CreateError(FormatResult('record ' + AType.TypeName + ' '+ ATextInfo, False));
         Break;
       end;
 
@@ -14110,18 +14103,17 @@ var
         Break;
       end;
 
-      //if Composite
-      //then THackDBGType(AType.Fields[j].DBGType).FKind := skRecord;
+      if not FldInfoList.TryGetData(UpperCase(NewName), FldInfo) then begin
+        FldInfo := Default(TGdbFieldTypeInfo);
+        FldInfo.Visibility := dfvUnknown;
+      end;
+
 
       // GDBTypeInfo does not set any FieldFlags
-      case AType.Fields[j].Location of
-        flPrivate:   ResField := ResData.AddField(NewName, dfvPrivate,   []);
-        flProtected: ResField := ResData.AddField(NewName, dfvProtected, []);
-        else         ResField := ResData.AddField(NewName, dfvPublic,    []);
-      end;
+      ResField := ResData.AddField(NewName, FldInfo.Visibility,   []);
       SetFieldValue(ResField, Payload, skNone);
-      if AType.Fields[j].DBGType <> nil then
-        ResField.SetTypeName(AType.Fields[j].DBGType.TypeName);
+      if FldInfo.TypeName <> '' then
+        ResField.SetTypeName(FldInfo.TypeName);
     end;
 
     GDBParser.Free;
@@ -14137,6 +14129,8 @@ var
     AWarnText: string;
     StartPtr, EndPtr: PChar;
     r: Boolean;
+    FldInfoList: TGdbFieldTypeInfoList;
+    FldInfo: TGdbFieldTypeInfo;
 
     Procedure SkipSpaces;
     begin
@@ -14176,11 +14170,7 @@ var
     var
       HelpPtr, HelpPtr2: PChar;
       NewName, NewVal: String;
-      i: Integer;
-      fld: TDBGField;
       ResField: IDbgWatchDataIntf;
-      FldFlg: TLzDbgFieldFlags;
-      t: TDbgSymbolKind;
     begin
       Result := True;
       inc(StartPtr); // skip '{'
@@ -14236,38 +14226,16 @@ var
         while HelpPtr2^ = ' ' do dec(HelpPtr2);
         NewVal := copy(HelpPtr, 1, HelpPtr2 + 1 - HelpPtr);  // name of field
 
-        i := AType.Fields.Count - 1;
-        while (i >= 0)
-        and ( (CompareText(AType.Fields[i].Name, NewName) <> 0)
-           or (CompareText(AType.Fields[i].ClassName, ATypeName) <> 0) )
-        do dec(i);
+        if not FldInfoList.TryGetData(UpperCase(ATypeName)+#01+UpperCase(NewName), FldInfo) then begin
+          FldInfo := Default(TGdbFieldTypeInfo);
+          FldInfo.Visibility := dfvUnknown;
+        end;
 
         ResField := nil;
-        FldFlg   := [];
-        t := skNone;
-        if i < 0 then begin
-          fld := nil;
-          ResField := CurClassResData.AddField(NewName, dfvUnknown, []);
-        end
-        else begin
-          fld := AType.Fields[i];
-          if ffVirtual     in fld.Flags then FldFlg := FldFlg + [dffVariant];
-          if ffConstructor in fld.Flags then FldFlg := FldFlg + [dffConstructor];
-          if ffDestructor  in fld.Flags then FldFlg := FldFlg + [dffDestructor];
-          if fld.DBGType <> nil then
-            t := fld.DBGType.Kind;
-          case fld.Location of
-            flPrivate:   ResField := CurClassResData.AddField(NewName, dfvPrivate,   FldFlg);
-            flProtected: ResField := CurClassResData.AddField(NewName, dfvProtected, FldFlg);
-            flPublic:    ResField := CurClassResData.AddField(NewName, dfvPublic,    FldFlg);
-            else         ResField := CurClassResData.AddField(NewName, dfvPublished, FldFlg);
-          end;
-        end;
-        if ResField <> nil then begin
-          SetFieldValue(ResField, NewVal, t);
-          if (fld <> nil) and (fld.DBGType <> nil) then
-            ResField.SetTypeName(fld.DBGType.TypeName);
-        end;
+        ResField := CurClassResData.AddField(NewName, FldInfo.Visibility, FldInfo.Flags);
+        SetFieldValue(ResField, NewVal, FldInfo.Kind);
+        if FldInfo.TypeName <> '' then
+          ResField.SetTypeName(FldInfo.TypeName);
 
         if (StartPtr^ <> '}') then inc(StartPtr);
         SkipSpaces;
@@ -14311,6 +14279,7 @@ var
       exit;
     end;
 
+    FldInfoList := AType.FieldInfo;
     ResData.CreateStructure(dstObject {dstClass}, 0 {TODO: address / TODO: dstClass prints nil, even if the struct has data});
     ResData.SetTypeName(AType.TypeName);
     r := ProcessAncestor(AType.TypeName, ResData);

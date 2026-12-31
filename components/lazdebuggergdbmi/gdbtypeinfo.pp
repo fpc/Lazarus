@@ -34,7 +34,7 @@ unit GDBTypeInfo;
 interface
 
 uses
-  Classes, SysUtils, math,
+  Classes, SysUtils, math, fgl,
   // LazUtils
   {$ifdef FORCE_LAZLOGGER_DUMMY} LazLoggerDummy {$else} LazLoggerBase {$endif}, LazStringUtils,
   // DebuggerIntf
@@ -62,6 +62,15 @@ uses
 
 *)
 type
+
+  TGdbFieldTypeInfo = record
+    Flags: TLzDbgFieldFlags;
+    Visibility: TLzDbgFieldVisibility;
+    TypeName, FuncResType: String;
+    Kind: TDBGSymbolKind;
+  end;
+
+  TGdbFieldTypeInfoList = specialize TFPGMap<AnsiString, TGdbFieldTypeInfo>;
 
   TGDBPTypeResultFlag =
     (ptprfParamByRef,
@@ -383,6 +392,7 @@ type
     FRepeatFirstIndex: Integer;
     FStringExprEvaluatedAsText: String;
     FTypeInfoAncestor: TGDBType;
+    FFieldInfo: TGdbFieldTypeInfoList;
 
     FArrayIndexValues: Array of TGDBType;
     FArrayIndexValueLimit: Integer;
@@ -426,6 +436,7 @@ type
     // Expression with index fixed by -1 for string access
     property HasStringExprEvaluatedAsText: Boolean read FHasStringExprEvaluatedAsText;
     property StringExprEvaluatedAsText: String read FStringExprEvaluatedAsText;
+    property FieldInfo: TGdbFieldTypeInfoList read FFieldInfo;
   public
     // InternalTypeName: include ^ for TObject, if needed
     property InternalTypeName: string read FInternalTypeName;
@@ -2233,12 +2244,15 @@ var
   i: Integer;
 begin
   inherited Destroy;
+  if FTypeInfoAncestor <> nil then
+    FTypeInfoAncestor.FFieldInfo := nil;
   FreeAndNil(FTypeInfoAncestor);
   for i := 0 to Length(FArrayIndexValues) - 1 do
     FArrayIndexValues[i].Free;
   FArrayIndexValues := nil;
   FreeAndNil(FParsedExpression);
   FreeAndNil(FRepeatCountEval);
+  FreeAndNil(FFieldInfo);
 end;
 
 function TGDBType.ProcessExpression: Boolean;
@@ -2346,25 +2360,27 @@ var
   var
     n: Integer;
     S, S1, S2: String;
-    Field: TDBGField;
     nest, oldnest: integer;
-    Location: TDBGFieldLocation;
+    CurVis: TLzDbgFieldVisibility;
+    Info: TGdbFieldTypeInfo;
+    shrt: Boolean;
   begin
-    FFields := TDBGFields.Create;
+    FFieldInfo := TGdbFieldTypeInfoList.Create;
     InitLinesFrom(FReqResults[gptrPTypeExpr]);
     nest := 0;
+    shrt := True;
 
     //concatenate all lines and skip last end
-    Location := flPublic;
+    CurVis := dfvPublic;
     for n := 1 to Lines.Count - 2 do begin
       S := Lines[n];
 
       oldnest := nest;
       if nest = 0 then begin
-        if S = '  private'        then begin Location := flPrivate;   continue; end
-        else if S = '  protected' then begin Location := flProtected; continue; end
-        else if S = '  public'    then begin Location := flPublic;    continue; end
-        else if S = '  published' then begin Location := flPublished; continue; end;
+        if S = '  private'        then begin CurVis := dfvPrivate;   continue; end
+        else if S = '  protected' then begin CurVis := dfvProtected; continue; end
+        else if S = '  public'    then begin CurVis := dfvPublic;    continue; end
+        else if S = '  published' then begin CurVis := dfvPublished; continue; end;
       end
       else
       if (LowerCase(trim(S)) = 'end;') or
@@ -2372,7 +2388,7 @@ var
       then
         dec(nest);
 
-      S1 := Trim(GetPart([' '], [':'], S));
+      S1 := uppercase(Trim(GetPart([' '], [':'], S)));
       S := Trim(S);
       if ( (StrLIComp(pchar(S), pchar(': record '), 9) = 0) or
            ( (Length(S)=8) and (StrLIComp(pchar(S), pchar(': record'), 8) = 0) )
@@ -2381,19 +2397,20 @@ var
       then
         inc(nest);
       if oldnest = 0 then begin
+        if (S1 <> 'ST') and (S1 <> 'LENGTH') then shrt := False;
         S2 := Trim(GetPart([':'], [';'], S));
-        Field := TDBGField.Create(
-          S1,
-          TGDBType.Create(skSimple, S2),
-          Location
-        );
-        FFields.Add(Field);
+
+        Info := Default(TGdbFieldTypeInfo);
+        Info.Visibility := CurVis;
+        Info.Flags      := [];
+        Info.TypeName   := S2;
+        Info.Kind       := skSimple;
+        FFieldInfo.Add(S1, Info);
       end;
     end;
 
-    FMaybeShortString := (FFields.Count = 2) and // shortstring have 2 fields: length and st
-       (CompareText(FFields[0].Name, 'length') = 0) and
-       (CompareText(FFields[1].Name, 'st') = 0);
+    // shortstring have 2 fields: length and st
+    FMaybeShortString := shrt and (FFieldInfo.Count = 2);
 
     if (FTypeName = 'Variant') or
        (FTypeName = 'VARIANT') then
@@ -2422,75 +2439,68 @@ var
     S, S2: String;
 
     Name: String;
-    DBGType: TDBGType;
-    Location: TDBGFieldLocation;
-    Flags: TDBGFieldFlags;
+    CurVis: TLzDbgFieldVisibility;
+    Info: TGdbFieldTypeInfo;
   begin
     include(FAttributes, saInternalPointer);
     FKind := skClass;
     InitLinesFrom(FReqResults[gptrPTypeExpr]);
-    FFields := TDBGFields.Create;
+    if FFieldInfo = nil then
+      FFieldInfo := TGdbFieldTypeInfoList.Create;
     if Lines.Count < 1 then exit;
     s := Lines[0];
     FAncestor := GetPart([': public '], [' '], s);
 
-    Location := flPublished;
+    CurVis := dfvPublished;
     n := 0;
     while n <  Lines.Count - 2 do
     begin
       inc(n);
       S := Lines[n];
-      if S = '' then Continue; // TODO: clear location (private, peblic)
+      if S = '' then Continue; // TODO: clear CurVis (private, peblic)
       if S = 'end' then break;
-      if S = '  private' then Location := flPrivate
-      else if S = '  protected' then Location := flProtected
-      else if S = '  public' then Location := flPublic
-      else if S = '  published' then Location := flPublished
+      if S = '  private' then CurVis := dfvPrivate
+      else if S = '  protected' then CurVis := dfvProtected
+      else if S = '  public' then CurVis := dfvPublic
+      else if S = '  published' then CurVis := dfvPublished
       else begin
-        Flags := [];
+        Info := Default(TGdbFieldTypeInfo);
+        Info.Visibility := CurVis;
         if Pos('  procedure ', S) > 0
         then begin
           Name := GetPart(['procedure '], [' ', ';', '('], S);
-          DBGType := TGDBType.Create(
-            skProcedure,
-            TGDBTypes.CreateFromCSV(GetPart(['('], [')'], S))
-          );
+          Info.Kind := skProcedure;
+          GetPart(['('], [')'], S); // read proc-params
           if GetPart(['; '], [';'], S) = 'virtual'
-          then Flags := [ffVirtual];
+          then Info.Flags := [dffVirtual];
         end
         else if Pos('  destructor  ~', S) > 0
         then begin
           Name := GetPart(['destructor  ~'], [' ', ';', '('], S);
-          DBGType := TGDBType.Create(
-            skProcedure,
-            TGDBTypes.CreateFromCSV(GetPart(['('], [')'], S))
-          );
+          Info.Kind := skProcedure;
+          GetPart(['('], [')'], S); // read proc-params
           if GetPart(['; '], [';'], S) = 'virtual'
-          then Flags := [ffVirtual];
-          Include(Flags, ffDestructor);
+          then Info.Flags := [dffVirtual];
+          Include(Info.Flags, dffDestructor);
         end
         else if Pos('  constructor ', S) > 0
         then begin
           Name := GetPart(['constructor '], [' ', ';', '('], S);
-          DBGType := TGDBType.Create(
-            skFunction,
-            TGDBTypes.CreateFromCSV(GetPart(['('], [')'], S)),
-            TGDBType.Create(skSimple, GetPart([' : '], [';'], S))
-          );
+          Info.Kind := skFunction;
+          GetPart(['('], [')'], S); // read proc-params
+          Info.FuncResType := GetPart([' : '], [';'], S);
           if GetPart(['; '], [';'], S) = 'virtual'
-          then Flags := [ffVirtual];
-          Include(Flags, ffConstructor);
+          then Info.Flags := [dffVirtual];
+          Include(Info.Flags, dffConstructor);
         end
         else if Pos('  function ', S) > 0
         then begin
           Name := GetPart(['function  '], [' ', ';', '('], S);
-          DBGType := TGDBType.Create(
-            skFunction,
-            TGDBTypes.CreateFromCSV(GetPart(['('], [')'], S)),
-            TGDBType.Create(skSimple, GetPart([' : '], [';'], S))
-          );
+          Info.Kind := skFunction;
+          GetPart(['('], [')'], S); // read proc-params
+          Info.FuncResType := GetPart([' : '], [';'], S);
           if GetPart(['; '], [';'], S) = 'virtual'
-          then Flags := [ffVirtual];
+          then Info.Flags := [dffVirtual];
         end
         else begin
           Name := GetPart(['    '], [' '], S);
@@ -2528,9 +2538,11 @@ var
               S2 := S2 + ' ' + S;
             end;
           end;
-          DBGType := TGDBType.Create(skSimple, S2);
+          Info.Kind       := skSimple;
+          Info.TypeName   := S2;
         end;
-        FFields.Add(TDBGField.Create(Name, DBGType, Location, Flags, FTypeName));
+
+        FFieldInfo.Add(UpperCaseSymbols(FTypeName)+#01+UpperCaseSymbols(Name), Info);
       end;
     end;
   end;
@@ -2557,15 +2569,14 @@ var
       FTypeInfoAncestor := TGDBType.CreateForExpression(FAncestor,
         FCreationFlags*[gtcfClassIsPointer, gtcfFullTypeInfo, gtcfSkipTypeName] + [gtcfExprIsType]
       );
+      if FFieldInfo = nil then
+        FFieldInfo := TGdbFieldTypeInfoList.Create;
+      FTypeInfoAncestor.FFieldInfo := FFieldInfo;
       AddSubType(FTypeInfoAncestor);
     end;
     if not FTypeInfoAncestor.IsFinished then
       exit;
 
-    // add ancestor
-    if FTypeInfoAncestor.FFields <> nil then
-      for i := 0 to FTypeInfoAncestor.FFields.Count - 1 do
-        FFields.Add(FTypeInfoAncestor.FFields[i]);
     Result := True;
   end;
 
