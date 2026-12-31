@@ -2818,7 +2818,8 @@ begin
       end;
     end;
   end;
-  Result:=GetEditorClass(PropInfo^.Name,PropInfo^.PropType,Obj);
+  if Result=nil then
+    Result:=GetEditorClass(PropInfo^.Name,PropInfo^.PropType,Obj);
 end;
 
 function GetEditorClass(PropName: shortstring; Info: PTypeInfo; Obj: TPersistent
