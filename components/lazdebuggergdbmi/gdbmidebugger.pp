@@ -12133,8 +12133,8 @@ begin
 
   if Result
   and (FParsableData[BeginString] = '{')
+  and (FParsableData[EndString] = '}')
   then begin
-    Result := FParsableData[EndString] = '}';
     inc(BeginString);
     dec(EndString);
     ADecomposable := True;
@@ -14028,6 +14028,18 @@ var
     Result :=  (e = 0) and (addr = 0);
   end;
 
+  function CheckForFunction(const ATxt: String; AKind: TDbgSymbolKind): TDbgSymbolKind;
+  begin
+    Result := AKind;
+    if ATxt <> '' then begin
+      if (AKind in [skNone, skSimple, skProcedure]) and (StrLIComp(pchar(ATxt), pchar('{function '), 10) = 0) then
+        Result := skFunction
+      else
+      if (AKind in [skNone, skSimple, skProcedure]) and (StrLIComp(pchar(ATxt), pchar('{procedure '), 11) = 0) then
+        Result := skProcedure
+    end
+  end;
+
   procedure SetFieldValue(ResField: IDbgWatchDataIntf; const ATxt: String; AKind: TDbgSymbolKind);
     function ParseEventAddr(p: string): QWord;
     var
@@ -14047,27 +14059,24 @@ var
     s: String;
   begin
     if ATxt <> '' then begin
-      if (AKind in [skNone, skSimple, skProcedure]) and (StrLIComp(pchar(ATxt), pchar('{function '), 10) = 0) then
-        AKind := skFunction
-      else
-      if (AKind in [skNone, skSimple, skProcedure]) and (StrLIComp(pchar(ATxt), pchar('{procedure '), 11) = 0) then
-        AKind := skProcedure
-      else
-      if ATxt[1] = '-' then begin
-        Val(ATxt, i64, Error);
-        if Error = 0 then begin
-          ResField.CreateNumValue(QWord(i64), True);
-          exit;
-        end;
-      end
-      else begin
-        Val(ATxt, v, Error);
-        if Error = 0 then begin
-          if StrLComp(PChar(ATxt), PChar('0x'), 2) = 0 then
-            ResField.CreatePointerValue(v)
-          else
-            ResField.CreateNumValue(v, False);
-          exit;
+      AKind := CheckForFunction(ATxt, AKind);
+      if not (AKind in [skFunction, skProcedure]) then begin
+        if ATxt[1] = '-' then begin
+          Val(ATxt, i64, Error);
+          if Error = 0 then begin
+            ResField.CreateNumValue(QWord(i64), True);
+            exit;
+          end;
+        end
+        else begin
+          Val(ATxt, v, Error);
+          if Error = 0 then begin
+            if StrLComp(PChar(ATxt), PChar('0x'), 2) = 0 then
+              ResField.CreatePointerValue(v)
+            else
+              ResField.CreateNumValue(v, False);
+            exit;
+          end;
         end;
       end;
     end;
@@ -14082,52 +14091,60 @@ var
   procedure PutValuesInTypeRecord(const AType: TGDBType; ATextInfo: String; ResData: IDbgWatchDataIntf);
   var
     GDBParser: TGDBStringIterator;
-    NewName, Payload, AWarnText: String;
-    Composite: Boolean;
+    NewName, Payload, tn: String;
+    Composite, r: Boolean;
     StopChar: Char;
     ResField: IDbgWatchDataIntf;
     FldInfoList: TGdbFieldTypeInfoList;
     FldInfo: TGdbFieldTypeInfo;
     addr: TDBGPtr;
   begin
-    GDBParser := TGDBStringIterator.Create(ATextInfo);
-    GDBParser.ParseNext(Composite, Payload, StopChar);
-    GDBParser.Free;
-    FldInfoList := AType.FieldInfo;
+    if AType <> nil then begin
+      GDBParser := TGDBStringIterator.Create(ATextInfo);
+      GDBParser.ParseNext(Composite, Payload, StopChar);
+      GDBParser.Free;
+      FldInfoList := AType.FieldInfo;
+      tn := AType.TypeName;
 
-    if not Composite
+      if not Composite
+      then begin
+        //It is not a record
+        debugln(DBGMI_STRUCT_PARSER, 'Expected record, but found: "', ATextInfo, '"');
+        ATextInfo := ProcessGDBResultStruct(ATextInfo, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
+        ResData.CreatePrePrinted(FormatResult('record ' + AType.TypeName + ' '+ ATextInfo, False));
+        ResData.SetTypeName(tn);
+        exit;
+      end;
+    end
+    else begin
+      Payload := ATextInfo;
+      FldInfoList := nil;
+      tn := '';
+    end;
+
+    GDBParser := TGDBStringIterator.Create(Payload);
+    r := GDBParser.ParseNext(Composite, NewName, StopChar);
+    if ( (AType = nil) or (trim(Payload) <> '') ) and
+       ( (not r) or (StopChar <> '=') )
     then begin
-      //It is not a record
-      debugln(DBGMI_STRUCT_PARSER, 'Expected record, but found: "', ATextInfo, '"');
       ATextInfo := ProcessGDBResultStruct(ATextInfo, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
-      ResData.CreatePrePrinted(FormatResult('record ' + AType.TypeName + ' '+ ATextInfo, False));
-      ResData.SetTypeName(AType.TypeName);
+      if (AType <> nil) then
+        ResData.CreateError(FormatResult('record ' + tn + ' '+ ATextInfo, False))
+      else
+        ResData.CreatePrePrinted('{ '+ATextInfo+' }'); // maybe not a record
       exit;
     end;
-    AWarnText := ATextInfo;
 
 
     ResData.CreateStructure(dstRecord, 0);
-    ResData.SetTypeName(AType.TypeName);
-
-    //Parse information between brackets...
-    GetPart('','{',ATextInfo);
-    GDBParser := TGDBStringIterator.Create(Payload);
+    ResData.SetTypeName(tn);
 
     while GDBParser.FReadPointer <= GDBParser.FDataSize do begin
-      if not GDBParser.ParseNext(Composite, NewName, StopChar)
-      then begin
-        debugln(DBGMI_STRUCT_PARSER, 'Premature end of parsing');
-        AWarnText := ProcessGDBResultStruct(AWarnText, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
-        ResData.CreateError(FormatResult('record ' + AType.TypeName + ' '+ AWarnText, False));
-        Break;
-      end;
-
       if StopChar <> '='
       then begin
         debugln(DBGMI_STRUCT_PARSER, 'Expected assignment, but other found.');
-        AWarnText := ProcessGDBResultStruct(AWarnText, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
-        ResData.CreateError(FormatResult('record ' + AType.TypeName + ' '+ AWarnText, False));
+        ATextInfo := ProcessGDBResultStruct(ATextInfo, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
+        ResData.CreateError(FormatResult('record ' + tn + ' '+ ATextInfo, False));
         Break;
       end;
 
@@ -14135,22 +14152,31 @@ var
       if not GDBParser.ParseNext(Composite, Payload, StopChar)
       then begin
         debugln(DBGMI_STRUCT_PARSER, 'Premature end of parsing');
-        AWarnText := ProcessGDBResultStruct(AWarnText, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
-        ResData.CreateError(FormatResult('record ' + AType.TypeName + ' '+ AWarnText, False));
+        ATextInfo := ProcessGDBResultStruct(ATextInfo, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
+        ResData.CreateError(FormatResult('record ' + tn + ' '+ ATextInfo, False));
         Break;
       end;
 
-      if not FldInfoList.TryGetData(UpperCase(NewName), FldInfo) then begin
+      if (FldInfoList=nil) or (not FldInfoList.TryGetData(UpperCase(NewName), FldInfo)) then begin
         FldInfo := Default(TGdbFieldTypeInfo);
         FldInfo.Visibility := dfvUnknown;
+        FldInfo.Kind := skNone;
       end;
 
       // GDBTypeInfo does not set any FieldFlags
       ResField := ResData.AddField(NewName, FldInfo.Visibility,   []);
+      if Composite then begin
+        FldInfo.Kind := CheckForFunction(Payload, FldInfo.Kind);
+        if FldInfo.Kind in [skFunction, skProcedure] then
+          SetFieldValue(ResField, Payload, skNone)
+        else
+          PutValuesInTypeRecord(nil, Payload, ResField);
+      end
+      else
       if GDBParser.WasString then begin
         GetLeadingAddr(Payload, addr, True);
         if Payload <> '' then
-          Payload := MakePrintable(ProcessGDBResultText(Payload, [prNoLeadingTab, prStripAddressFromString]));
+          Payload := ProcessGDBResultText(Payload, [prNoLeadingTab, prStripAddressFromString]);
         ResField.CreateString(Payload);
         ResField.SetDataAddress(addr);
       end
@@ -14158,6 +14184,18 @@ var
         SetFieldValue(ResField, Payload, skNone);
       if FldInfo.TypeName <> '' then
         ResField.SetTypeName(FldInfo.TypeName);
+
+
+      if GDBParser.FReadPointer > GDBParser.FDataSize then
+        break;
+      // get next field name
+      if not GDBParser.ParseNext(Composite, NewName, StopChar)
+      then begin
+        debugln(DBGMI_STRUCT_PARSER, 'Premature end of parsing');
+        ATextInfo := ProcessGDBResultStruct(ATextInfo, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
+        ResData.CreateError(FormatResult('record ' + tn + ' '+ ATextInfo, False));
+        Break;
+      end;
     end;
 
     GDBParser.Free;
