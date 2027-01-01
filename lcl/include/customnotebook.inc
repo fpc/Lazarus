@@ -804,27 +804,6 @@ begin
   Result:=false;
 end;
 
-procedure TCustomTabControl.KeyDown(var Key: Word; Shift: TShiftState);
-begin
-  if (nboKeyboardTabSwitch in Options) and (Key = VK_TAB) and (PageCount > 0) then 
-  begin
-    if Shift = [ssCtrl] then 
-    begin
-      Key := 0;
-      PageIndex := (PageIndex + 1) mod PageCount;
-      Exit;
-    end
-    else if Shift = [ssCtrl, ssShift] then 
-    begin
-      Key := 0;
-      PageIndex := (PageIndex + PageCount - 1) mod PageCount;
-      Exit;
-    end;
-  end;
-
-  inherited KeyDown(Key, Shift);
-end;
-
 {------------------------------------------------------------------------------
   TCustomTabControl GetPageCount
  ------------------------------------------------------------------------------}
@@ -1205,6 +1184,12 @@ begin
     end;
 end;
 
+procedure TCustomTabControl.CMTabStopChanged(var Message: TLMessage);
+begin
+  if HandleAllocated then
+    TWSCustomTabControlClass(WidgetSetClass).SetTabStop(Self, TabStop);
+end;
+
 function HasFocusedControl(APage: TCustomPage): Boolean;
 var
   lForm: TCustomForm;
@@ -1324,5 +1309,25 @@ procedure TCustomTabControl.DoImageListDestroyResolutionHandle(
 begin
   TWSCustomTabControlClass(WidgetSetClass).SetImageList(Self, nil);
   Application.QueueAsyncCall(@SetImageListAsync, 0);
+end;
+
+function TCustomTabControl.DoCtrlTab(const AForward: Boolean): Boolean;
+var
+  T: TCustomTabControl;
+begin
+  if Self is TTabControl then   // TTabControl
+    T := TTabControlNoteBookStrings(TTabControl(Self).Tabs).NoteBook
+  else
+    T := Self;                  // TPageControl
+  if (nboKeyboardTabSwitch in T.Options) and (T.PageCount > 0) then
+  begin
+    if AForward then
+      T.PageIndex := (T.PageIndex + 1) mod T.PageCount
+    else
+      T.PageIndex := (T.PageIndex + T.PageCount - 1) mod T.PageCount;
+    Result := True;
+  end
+  else
+    Result := inherited;
 end;
 

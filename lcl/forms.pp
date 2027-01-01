@@ -1739,6 +1739,7 @@ type
     // on key down
     procedure DoArrowKey(AControl: TWinControl; var Key: Word; Shift: TShiftState);
     procedure DoTabKey(AControl: TWinControl; var Key: Word; Shift: TShiftState);
+    procedure DoCtrlTabKey(AControl: TWinControl; var Key: Word; Shift: TShiftState);
     // on key up
     procedure DoEscapeKey(AControl: TWinControl; var Key: Word; Shift: TShiftState);
     procedure DoReturnKey(AControl: TWinControl; var Key: Word; Shift: TShiftState);

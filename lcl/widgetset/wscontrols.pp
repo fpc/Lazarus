@@ -122,6 +122,7 @@ type
     class procedure SetFont(const AWinControl: TWinControl; const AFont: TFont); virtual;
     class procedure SetPos(const AWinControl: TWinControl; const ALeft, ATop: Integer); virtual;
     class procedure SetSize(const AWinControl: TWinControl; const AWidth, AHeight: Integer); virtual;
+    class procedure SetTabStop(const AWinControl: TWinControl; const AValue: Boolean); virtual;
     class procedure SetText(const AWinControl: TWinControl; const AText: String); virtual;
     class procedure SetCursor(const AWinControl: TWinControl; const ACursor: HCursor); virtual;
     class procedure SetShape(const AWinControl: TWinControl; const AShape: HBITMAP); virtual;
@@ -397,6 +398,11 @@ begin
 end;
 
 class procedure TWSWinControl.SetSize(const AWinControl: TWinControl; const AWidth, AHeight: Integer);
+begin
+end;
+
+class procedure TWSWinControl.SetTabStop(const AWinControl: TWinControl;
+  const AValue: Boolean);
 begin
 end;
 

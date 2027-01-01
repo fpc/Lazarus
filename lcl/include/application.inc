@@ -1761,6 +1761,7 @@ begin
     // handle navigation key
     DoTabKey(AControl, Key, Shift);
     DoArrowKey(AControl, Key, Shift);
+    DoCtrlTabKey(AControl, Key, Shift);
   end
   else
   begin
@@ -2284,6 +2285,22 @@ begin
     // traverse tabstop controls inside form
     AControl.PerformTab(not (ssShift in Shift));
     Key := VK_UNKNOWN;
+  end;
+end;
+
+type
+  TWinControlAccess = class(TWinControl);
+
+procedure TApplication.DoCtrlTabKey(AControl: TWinControl; var Key: Word;
+  Shift: TShiftState);
+begin
+  if (Key = VK_TAB) and ((Shift = [ssCtrl]) or (Shift = [ssCtrl, ssShift])) and
+     AControl.Focused then
+  begin
+    // for Ctrl+Tab/Shift+Ctrl+Tab key combi: if self or any parent is a
+    // TCustomTabControl with nboKeyboardTabSwitch option, process it
+    if TWinControlAccess(AControl).DoCtrlTab(Shift = [ssCtrl]) then
+      Key := VK_UNKNOWN;
   end;
 end;
 

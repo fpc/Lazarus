@@ -437,6 +437,7 @@ type
       AWidth: Integer; AReferenceHandle: TLCLHandle);
     procedure SetImageListAsync(Data: PtrInt);
   protected
+    function DoCtrlTab(const AForward: Boolean): Boolean; override;
     procedure DoAutoAdjustLayout(const AMode: TLayoutAdjustmentPolicy;
       const AXProportion, AYProportion: Double); override;
     function GetPageClass: TCustomPageClass; virtual;
@@ -444,13 +445,13 @@ type
     procedure SetOptions(const AValue: TCTabControlOptions); virtual;
     procedure AddRemovePageHandle(APage: TCustomPage); virtual;
     procedure CNNotify(var Message: TLMNotify); message CN_NOTIFY;
+    procedure CMTabStopChanged(var Message: TLMessage); message CM_TABSTOPCHANGED;
     class procedure WSRegisterClass; override;
     procedure CreateWnd; override;
     procedure Loaded; override;
     procedure DoChange; virtual;
     procedure InitializeWnd; override;
     procedure Change; virtual;
-    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
     procedure ReadState(Reader: TReader); override;
     function  DialogChar(var Message: TLMKey): boolean; override;
     procedure SetChildOrder(Child: TComponent; Order: Integer); override;
