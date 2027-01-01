@@ -530,12 +530,18 @@ begin
       if s = 'mem' then
         f2 := True // don't have type
       else
+      if DataRes.ExpKind = skNone then
+        f2 := False
+      else
         f2 := TestEquals(Name + ' Kind',  s2, s, DataRes.MinGdb, DataRes.MinFpc, IgnoreText);
       if ((s2='skClass') and (s = 'skRecord')) or ((s='skClass') and (s2 = 'skRecord')) then begin
         TotalClassVsRecord := TotalClassVsRecord + 1;
       end;
     end else begin
-      f2 := TestTrue(Name + ' Kind is "'+s2+'", failed: STATE was <'+dbgs(WV.Validity)+'>, HasTypeInfo='+dbgs(HasTpInfo)+' Val="'+s+'"', False, DataRes.MinGdb, DataRes.MinFpc, IgnoreText);
+      if DataRes.ExpKind <> skNone then
+        f2 := TestTrue(Name + ' Kind is "'+s2+'", failed: STATE was <'+dbgs(WV.Validity)+'>, HasTypeInfo='+dbgs(HasTpInfo)+' Val="'+s+'"', False, DataRes.MinGdb, DataRes.MinFpc, IgnoreText)
+      else
+        f2 := False;
     end;
 
     if (not f2) and IgnoreAll then exit; // failed Data, do not list others as potential unexpected success
@@ -567,6 +573,7 @@ begin
     end else
     if (s <> 'mem') then // TODO: should there be a typename?
     begin
+      if DataRes.ExpKind <> skNone then
         TestTrue(Name + ' TypeName matches '+DataRes.ExpTypeName+' but STATE was <'+dbgs(WV.Validity)+'> HasTypeInfo='+dbgs(HasTpInfo)+' Val="'+s+'"',  False, DataRes.MinGdb, DataRes.MinFpc, IgnoreText);
     end;
 

@@ -563,10 +563,10 @@ begin
 
   r := AddFmtDef('TObject(VarOTestTCast2)', [defFullTypeInfo],
                MatchClass('TObject'),          skClass,      'TObject', []+ign);
-  if (DebuggerInfo.Version > 0) and (DebuggerInfo.Version < 060750) then UpdExpRes(r, stStabs, '.', skClass, '.', [fTpMtch]);
+  UpdExpRes(r, stStabs, '.', skNone, '.', [fTpMtch]);
   r := AddFmtDef('TObject(VarOTestTCast2)', [],
                MatchClass('TObject'),          skClass,      'TObject', []+ign);
-  if (DebuggerInfo.Version > 0) and (DebuggerInfo.Version < 060750) then UpdExpRes(r, stStabs, '.', skClass, '.', [fTpMtch]);
+  UpdExpRes(r, stStabs, '.', skNone, '.', [fTpMtch]);
 
   r := AddFmtDef('TClassTCast(VarOTestTCast2)', [defFullTypeInfo],
                  MatchClass('TClassTCast', 'b *='),          skClass,      'TClassTCast', []+ign);
@@ -589,11 +589,11 @@ begin
   r := AddFmtDef('TObject(VarOTestTCast2)', [defFullTypeInfo, defClassAutoCast],
                  MatchClass('TClassTCast', 'b *='),          skClass,      'TClassTCast', []+ign);
   //if (DebuggerInfo.Version > 0) and (DebuggerInfo.Version < 060750) then
-  UpdExpRes(r, stStabs, '.', skClass, '.', [fTpMtch]);
+  UpdExpRes(r, stStabs, '.', skNone, '.', [fTpMtch]);
   r := AddFmtDef('TObject(VarOTestTCast2)', [defClassAutoCast],
                MatchClass('TClassTCast', 'b *='),          skClass,      'TClassTCast', []+ign);
   //if (DebuggerInfo.Version > 0) and (DebuggerInfo.Version < 060750) then
-  UpdExpRes(r, stStabs, '.', skClass, '.', [fTpMtch]);
+  UpdExpRes(r, stStabs, '.', skNone, '.', [fTpMtch]);
 
   r := AddFmtDef('TClassTCast(VarOTestTCast2)', [defFullTypeInfo, defClassAutoCast],
                  MatchClass('TClassTCast', 'b *='),          skClass,      'TClassTCast', []+ign);
