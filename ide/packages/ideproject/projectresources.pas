@@ -787,6 +787,29 @@ begin
   DeleteBuffer(lrsFileName);
 end;
 
+function SaveViaRename(CodeBuf: TCodeBuffer): boolean;
+// Parallel builds share this file: a compiler must never read it truncated
+var
+  TmpFilename: String;
+begin
+  // a rename would replace a symlink by a file and a read-only file silently
+  if FileIsSymlink(CodeBuf.Filename) or not FileIsWritable(CodeBuf.Filename) then
+    Exit(False);
+  TmpFilename := CodeBuf.Filename + '.' + IntToStr(GetProcessID) + '.tmp';
+  Result := CodeBuf.SaveToFile(TmpFilename)
+        and MoveFileUTF8Ex(TmpFilename, CodeBuf.Filename, True, 20);
+  if Result then
+  begin
+    // as TCodeBuffer.SaveToFile does after saving under its own name
+    InvalidateFileStateCache(CodeBuf.Filename);
+    CodeBuf.IsDeleted := False;
+    CodeBuf.MakeFileDateValid;
+    CodeBuf.Modified := False;
+  end
+  else
+    DeleteFileUTF8(TmpFilename);
+end;
+
 function TProjectResources.Save(SaveToTestDir: string): Boolean;
 
   function SaveCodeBuf(CodeBuf: TCodeBuffer): boolean;
@@ -795,7 +818,8 @@ function TProjectResources.Save(SaveToTestDir: string): Boolean;
   begin
     Result := True;
     if not CodeBuf.IsVirtual then
-      Result := SaveCodeBuffer(CodeBuf) in [mrOk,mrIgnore]
+      Result := SaveViaRename(CodeBuf)
+             or (SaveCodeBuffer(CodeBuf) in [mrOk,mrIgnore])
     else if SaveToTestDir<>'' then
     begin
       TestFilename := AppendPathDelim(SaveToTestDir) + CodeBuf.Filename;
@@ -811,7 +835,9 @@ begin
   CodeBuf := CodeToolBoss.FindFile(resFilename);
   if Assigned(CodeBuf) and not CodeBuf.IsDeleted then
   begin
-    Result := SaveCodeBuf(CodeBuf);
+    // a .res that matches the disk is left alone: parallel builds read it
+    Result := not (CodeBuf.IsVirtual or CodeBuf.FileOnDiskNeedsUpdate)
+           or SaveCodeBuf(CodeBuf);
     if not Result then Exit;
     //DebugLn(['TProjectResources.Save: Res len=', Length(CodeBuf.Source),
     //         ', LastRes len=', Length(LastSavedRes)]);
@@ -829,9 +855,11 @@ var
   CodeBuf: TCodeBuffer;
   ResStream: TMemoryStream;
   Writer: TAbstractResourceWriter;
+  DiskSource: String;
 begin
   Result := False;
   if not HasSystemResources then Exit;
+  DiskSource := '';
   ResStream := TMemoryStream.Create;
   Writer := TResResourceWriter.Create;
   try
@@ -848,6 +876,7 @@ begin
           // load error -> no problem, writing is imprtant
         end;
         CodeBuf.LoadFromStream(ResStream);
+        DiskSource := CodeBuf.Source;
         ResStream.Clear;
       end;
     end;
@@ -863,6 +892,9 @@ begin
     ResStream.Position := 0;
     CodeBuf.LoadFromStream(ResStream);
     Result := CodeBuf.FileNeedsUpdate;
+    // same as on disk: mark it saved, so that Save does not rewrite it
+    if (DiskSource <> '') and (CodeBuf.Source = DiskSource) then
+      CodeBuf.MakeFileDateValid;
   finally
     Writer.Free;
     ResStream.Free;

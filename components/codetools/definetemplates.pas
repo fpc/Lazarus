@@ -1995,7 +1995,9 @@ begin
     Params.Add('-va');
 
     if TestFilename<>'' then begin
-      Filename:=TestFilename;
+      // per process, so that parallel instances do not create and delete each other's file
+      Filename:=ChangeFileExt(TestFilename,'')+'-'+IntToStr(GetProcessID)
+               +ExtractFileExt(TestFilename);
       if (not FilenameIsAbsolute(Filename)) and FilenameIsAbsolute(WorkDir) then
         Filename:=ResolveDots(AppendPathDelim(WorkDir)+Filename);
       // create empty file
