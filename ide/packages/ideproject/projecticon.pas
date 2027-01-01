@@ -223,7 +223,7 @@ begin
   begin
     // We need to restore data from the .ico file
     try
-      fs:=TFileStream.Create(IcoFileName,fmOpenRead);
+      fs:=TFileStream.Create(IcoFileName,fmOpenRead or fmShareDenyWrite);
       try
         SetLength(NewData{%H-}, fs.Size);
         if length(NewData)>0 then
