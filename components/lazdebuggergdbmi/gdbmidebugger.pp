@@ -1830,6 +1830,7 @@ type
     FReadPointer: Integer;
     FParsableData: String;
   public
+    WasString: boolean;
     constructor Create(const AParsableData: String);
     function ParseNext(out ADecomposable: Boolean; out APayload: String; out ACharStopper: Char): Boolean;
   end;
@@ -12043,19 +12044,46 @@ end;
 function TGDBStringIterator.ParseNext(out ADecomposable: Boolean; out
   APayload: String; out ACharStopper: Char): Boolean;
 var
-  InStr: Boolean;
+  InStr, IsAtHex, IsAtStr: Boolean;
   InBrackets1, InBrackets2: Integer;
   c: Char;
   BeginString: Integer;
-  EndString: Integer;
+  EndString, t: Integer;
 begin
   ADecomposable := False;
   InStr := False;
   InBrackets1 := 0;
   InBrackets2 := 0;
+  ACharStopper := #0; //none
+  WasString := False;
+
+  //Remove boundary spaces.
+  while (FReadPointer <= FDataSize) and (FParsableData[FReadPointer] = ' ') do
+    inc(FReadPointer);
+
   BeginString := FReadPointer;
   EndString := FDataSize;
-  ACharStopper := #0; //none
+
+  IsAtHex := (FReadPointer <= FDataSize-2) and
+             (FParsableData[FReadPointer]   = '0') and
+             (FParsableData[FReadPointer+1] = 'x') and
+             (FParsableData[FReadPointer+2] in ['0'..'9', 'A'..'F', 'a'..'f']);
+  if IsAtHex then begin
+    inc(FReadPointer, 3);
+    while (FReadPointer <= FDataSize) and
+          (FParsableData[FReadPointer] in ['0'..'9', 'A'..'F', 'a'..'f'])
+    do
+      inc(FReadPointer);
+    while (FReadPointer <= FDataSize) and
+          (FParsableData[FReadPointer] = ' ')
+    do
+      inc(FReadPointer);
+  end;
+
+  IsAtStr := (FReadPointer <= FDataSize) and
+             (FParsableData[FReadPointer] in ['''', '#']);
+  WasString := IsAtStr;
+
   while FReadPointer <= FDataSize do 
   begin
     c := FParsableData[FReadPointer];
@@ -12071,6 +12099,21 @@ begin
       
       if (InBrackets1 = 0) and (InBrackets2 = 0) and (c in [',', '='])
       then begin
+        if IsAtStr then begin
+          // S = '',
+          // S = 0x1545aa8 'a123', 'b' <repeats 276 times>,
+          // S = 0x1545d28 'a123', 'b' <repeats 280 times>, '99',
+          // S = 0x10001d240 'abcd',
+          // S = 0x1586128 'a123', #1 <repeats 280 times>, '99',
+          t := FReadPointer+1;
+          while (t < FDataSize) and (FParsableData[t] = ' ') do
+            inc(t);
+          if (FParsableData[t] in ['''', '#']) then begin
+            FReadPointer := t;
+            continue;
+          end;
+        end;
+
         EndString := FReadPointer - 1;
         Inc(FReadPointer); //Skip this char
         ACharStopper := c;
@@ -12079,14 +12122,7 @@ begin
     end;
     Inc(FReadPointer);
   end;
-  
-  //Remove boundary spaces.
-  while BeginString<EndString do 
-  begin
-    if FParsableData[BeginString] <> ' ' then break;
-    Inc(BeginString);
-  end;
-  
+
   while EndString >= BeginString do
   begin
     if FParsableData[EndString] <> ' ' then break;
@@ -14052,6 +14088,7 @@ var
     ResField: IDbgWatchDataIntf;
     FldInfoList: TGdbFieldTypeInfoList;
     FldInfo: TGdbFieldTypeInfo;
+    addr: TDBGPtr;
   begin
     GDBParser := TGDBStringIterator.Create(ATextInfo);
     GDBParser.ParseNext(Composite, Payload, StopChar);
@@ -14108,10 +14145,17 @@ var
         FldInfo.Visibility := dfvUnknown;
       end;
 
-
       // GDBTypeInfo does not set any FieldFlags
       ResField := ResData.AddField(NewName, FldInfo.Visibility,   []);
-      SetFieldValue(ResField, Payload, skNone);
+      if GDBParser.WasString then begin
+        GetLeadingAddr(Payload, addr, True);
+        if Payload <> '' then
+          Payload := MakePrintable(ProcessGDBResultText(Payload, [prNoLeadingTab, prStripAddressFromString]));
+        ResField.CreateString(Payload);
+        ResField.SetDataAddress(addr);
+      end
+      else
+        SetFieldValue(ResField, Payload, skNone);
       if FldInfo.TypeName <> '' then
         ResField.SetTypeName(FldInfo.TypeName);
     end;
