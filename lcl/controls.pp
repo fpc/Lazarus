@@ -2284,6 +2284,7 @@ type
     procedure KeyUpBeforeInterface(var Key: Word; Shift: TShiftState); virtual;
     procedure KeyUpAfterInterface(var Key: Word; Shift: TShiftState); virtual;
     procedure UTF8KeyPress(var UTF8Key: TUTF8Char); virtual;
+    function DoCtrlTab(const AForward: Boolean): Boolean; virtual;
   protected
     function  FindNextControl(CurrentControl: TWinControl; GoForward,
                               CheckTabStop, CheckParent: Boolean): TWinControl;

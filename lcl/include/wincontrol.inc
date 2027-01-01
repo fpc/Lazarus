@@ -6209,6 +6209,13 @@ begin
   Application.ControlKeyUp(Self,Key,Shift);
 end;
 
+function TWinControl.DoCtrlTab(const AForward: Boolean): Boolean;
+begin
+  Result := False;
+  if Assigned(Parent) then
+    Result := Parent.DoCtrlTab(AForward);
+end;
+
 {------------------------------------------------------------------------------
   TWinControl CreateParams
 ------------------------------------------------------------------------------}
