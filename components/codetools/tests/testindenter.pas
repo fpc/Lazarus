@@ -87,6 +87,19 @@ type
     procedure TestIndent_IfThen_NextBegin_AfterSingleStatement;
     procedure TestIndent_IfThen_NextBegin_LearnedIndent;
     procedure TestIndent_IfElse_NextBegin;
+    procedure TestIndent_WhileDo_MultiLine;
+    procedure TestIndent_WhileDo_MultiLine_NextBegin;
+    procedure TestIndent_ForDo_MultiLine;
+    procedure TestIndent_ForDo_MultiLine_NextBegin;
+    procedure TestIndent_WithDo_MultiLine;
+    procedure TestIndent_WithDo_MultiLine_NextBegin;
+    procedure TestIndent_IfThen_MultiLine;
+    procedure TestIndent_IfThen_MultiLine_NextBegin;
+    procedure TestIndent_IfThen_MultiLine_Begin;
+    procedure TestIndent_IfThen_MultiLine_NextEnd;
+    procedure TestIndent_IfThen_MultiLine_NextElse;
+    procedure TestIndent_IfThen_AfterStatementInLine;
+    procedure TestIndent_CaseOf_MultiLine;
   end;
 
 implementation
@@ -926,6 +939,170 @@ begin
     '    Some',
     '  else',
     '|begin',
+    '  end;',
+    'end.'
+    ],2);
+end;
+
+procedure TTestIndenter.TestIndent_WhileDo_MultiLine;
+begin
+  CheckIndent([
+    'program Foo;',
+    'begin',
+    '  while a',
+    '      and b do',
+    '|',
+    'end.'
+    ],4);
+end;
+
+procedure TTestIndenter.TestIndent_WhileDo_MultiLine_NextBegin;
+begin
+  CheckIndent([
+    'program Foo;',
+    'begin',
+    '  while a',
+    '      and b do',
+    '|begin',
+    '  end;',
+    'end.'
+    ],2);
+end;
+
+procedure TTestIndenter.TestIndent_ForDo_MultiLine;
+begin
+  CheckIndent([
+    'program Foo;',
+    'begin',
+    '  for i:=1',
+    '      to 3 do',
+    '|',
+    'end.'
+    ],4);
+end;
+
+procedure TTestIndenter.TestIndent_ForDo_MultiLine_NextBegin;
+begin
+  CheckIndent([
+    'program Foo;',
+    'begin',
+    '  for i:=1',
+    '      to 3 do',
+    '|begin',
+    '  end;',
+    'end.'
+    ],2);
+end;
+
+procedure TTestIndenter.TestIndent_WithDo_MultiLine;
+begin
+  CheckIndent([
+    'program Foo;',
+    'begin',
+    '  with Foo,',
+    '      Bar do',
+    '|',
+    'end.'
+    ],4);
+end;
+
+procedure TTestIndenter.TestIndent_WithDo_MultiLine_NextBegin;
+begin
+  CheckIndent([
+    'program Foo;',
+    'begin',
+    '  with Foo,',
+    '      Bar do',
+    '|begin',
+    '  end;',
+    'end.'
+    ],2);
+end;
+
+procedure TTestIndenter.TestIndent_IfThen_MultiLine;
+begin
+  CheckIndent([
+    'program Foo;',
+    'begin',
+    '  if a',
+    '      and b then',
+    '|',
+    'end.'
+    ],4);
+end;
+
+procedure TTestIndenter.TestIndent_IfThen_MultiLine_NextBegin;
+begin
+  CheckIndent([
+    'program Foo;',
+    'begin',
+    '  if a',
+    '      and b then',
+    '|begin',
+    '  end;',
+    'end.'
+    ],2);
+end;
+
+procedure TTestIndenter.TestIndent_IfThen_MultiLine_Begin;
+begin
+  CheckIndent([
+    'program Foo;',
+    'begin',
+    '  if a',
+    '      and b then begin',
+    '|',
+    '  end;',
+    'end.'
+    ],4);
+end;
+
+procedure TTestIndenter.TestIndent_IfThen_MultiLine_NextEnd;
+begin
+  CheckIndent([
+    'program Foo;',
+    'begin',
+    '  if a',
+    '      and b then begin',
+    '    Some;',
+    '|end;',
+    'end.'
+    ],2);
+end;
+
+procedure TTestIndenter.TestIndent_IfThen_MultiLine_NextElse;
+begin
+  CheckIndent([
+    'program Foo;',
+    'begin',
+    '  if a',
+    '      and b then',
+    '    Some',
+    '|else',
+    '    Some;',
+    'end.'
+    ],2);
+end;
+
+procedure TTestIndenter.TestIndent_IfThen_AfterStatementInLine;
+begin
+  CheckIndent([
+    'program Foo;',
+    'begin',
+    '  Some; if a then',
+    '|',
+    'end.'
+    ],4);
+end;
+
+procedure TTestIndenter.TestIndent_CaseOf_MultiLine;
+begin
+  CheckIndent([
+    'program Foo;',
+    'begin',
+    '  case a',
+    '      +b of',
+    '|',
     '  end;',
     'end.'
     ],2);

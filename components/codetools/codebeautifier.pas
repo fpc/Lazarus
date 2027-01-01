@@ -309,6 +309,7 @@ type
                          Trailing: boolean; Indent: integer);
     procedure EndBlock(EndPos: integer);
     function TopMostIndexOf(Typ: TFABBlockType): integer;
+    function GetIndentStartPos(Index: integer): integer;
     function EndTopMostBlock(Typ: TFABBlockType; EndPos: integer): boolean;
     {$IFDEF ShowCodeBeautifier}
     Src: string;
@@ -481,6 +482,28 @@ function TFABBlockStack.TopMostIndexOf(Typ: TFABBlockType): integer;
 begin
   Result:=Top;
   while (Result>=0) and (Stack[Result].Typ<>Typ) do dec(Result);
+end;
+
+function TFABBlockStack.GetIndentStartPos(Index: integer): integer;
+// returns the position, whose line defines the indent of the block
+// For example the "then" block is trailing, so its indent is taken from the "if":
+//   if expr
+//       or expr then
+//     Code;
+begin
+  while (Index>0) and Stack[Index].Trailing do begin
+    case Stack[Index].Typ of
+    bbtWhileDo,bbtForDo,bbtWithDo,bbtIfThen,bbtIfElse,bbtIfBegin,
+    bbtCaseOf,bbtCaseColon: ;
+    bbtFreeBegin:
+      if not (Stack[Index-1].Typ in [bbtWhileDo,bbtForDo,bbtWithDo]) then
+        break;
+    else
+      break;
+    end;
+    dec(Index);
+  end;
+  Result:=Stack[Index].StartPos;
 end;
 
 function TFABBlockStack.EndTopMostBlock(Typ: TFABBlockType;
@@ -1527,8 +1550,10 @@ function TFullyAutomaticBeautifier.AdjustByNextAtom(
     i: LongInt;
   begin
     i:=Stack.TopMostIndexOf(BlockTyp);
-    if i>=0 then
+    if i>=0 then begin
       AdjustByNextAtom:=i-1;
+      TopTypeValid:=false;
+    end;
   end;
 
 var
@@ -1786,6 +1811,7 @@ function TFullyAutomaticBeautifier.GetIndent(const Source: string;
   ContextLearn: boolean; const InsertText: string): boolean;
 var
   Block: TBlock;
+  BlockIndentPos: integer; // the line of this position defines the indent of Block
   SubType: TFABBlockType;
   SubTypeValid: Boolean;
 
@@ -1811,7 +1837,7 @@ var
       DebugLn(['TFullyAutomaticBeautifier.GetIndent policy found: Block.Typ=',EnumToStr(Block.Typ),' BlockIndent=',BlockIndent]);
     //Policies.WriteDebugReport;
     {$ENDIF}
-    Indent.Indent:=GetLineIndentWithTabs(Source,Block.StartPos,DefaultTabWidth)
+    Indent.Indent:=GetLineIndentWithTabs(Source,BlockIndentPos,DefaultTabWidth)
                    +BlockIndent;
     Indent.IndentValid:=true;
     Result:=true;
@@ -1840,6 +1866,7 @@ begin
   end;
 
   Block:=CleanBlock;
+  BlockIndentPos:=-1;
   Policies:=nil;
   Stack:=TFABBlockStack.Create;
   try
@@ -1909,14 +1936,16 @@ begin
       // block(s) closed by next token
       // use indent of block start
       Block:=Stack.Stack[StackIndex+1];
+      BlockIndentPos:=Stack.GetIndentStartPos(StackIndex+1);
       {$IFDEF VerboseIndenter}
       DebugLn(['TFullyAutomaticBeautifier.GetIndent next token close block: ',EnumToStr(Stack.TopType),' Block=',dbgstr(copy(Source,Block.StartPos,20))]);
       {$ENDIF}
-      Indent.Indent:=GetLineIndentWithTabs(Source,Block.StartPos,DefaultTabWidth);
+      Indent.Indent:=GetLineIndentWithTabs(Source,BlockIndentPos,DefaultTabWidth);
       Indent.IndentValid:=true;
       exit(true);
     end;
     Block:=Stack.Stack[StackIndex];
+    BlockIndentPos:=Stack.GetIndentStartPos(StackIndex);
 
     // search last non empty line start
     PrevLineAtomEndPos:=CleanPos;
@@ -1958,7 +1987,7 @@ begin
     end;
 
     {$IFDEF VerboseIndenter}
-    DebugLn(['TFullyAutomaticBeautifier.GetIndent parsed code in front: context=',EnumToStr(Block.Typ),'/',EnumToStr(SubType),' indent=',GetLineIndentWithTabs(Source,Block.StartPos,DefaultTabWidth)]);
+    DebugLn(['TFullyAutomaticBeautifier.GetIndent parsed code in front: context=',EnumToStr(Block.Typ),'/',EnumToStr(SubType),' indent=',GetLineIndentWithTabs(Source,BlockIndentPos,DefaultTabWidth)]);
     {$ENDIF}
     if Policies<>nil then begin
       // check source in front for good match
@@ -1981,14 +2010,14 @@ begin
     // parse examples for good match
     ExamplePolicies:=FindPolicyInExamples(nil,Block.Typ,SubType,true,false);
     {$IFDEF VerboseIndenter}
-    DebugLn(['TFullyAutomaticBeautifier.GetIndent searched examples for exact match: context=',EnumToStr(Block.Typ),'/',EnumToStr(SubType),' contextindent=',GetLineIndentWithTabs(Source,Block.StartPos,DefaultTabWidth)]);
+    DebugLn(['TFullyAutomaticBeautifier.GetIndent searched examples for exact match: context=',EnumToStr(Block.Typ),'/',EnumToStr(SubType),' contextindent=',GetLineIndentWithTabs(Source,BlockIndentPos,DefaultTabWidth)]);
     {$ENDIF}
     if CheckPolicies(ExamplePolicies,Result,false) then exit;
 
     if Policies<>nil then begin
       // check current source for any match
       {$IFDEF VerboseIndenter}
-      DebugLn(['TFullyAutomaticBeautifier.GetIndent check current source for any match: context=',EnumToStr(Block.Typ),'/',EnumToStr(SubType),' contextindent=',GetLineIndentWithTabs(Source,Block.StartPos,DefaultTabWidth)]);
+      DebugLn(['TFullyAutomaticBeautifier.GetIndent check current source for any match: context=',EnumToStr(Block.Typ),'/',EnumToStr(SubType),' contextindent=',GetLineIndentWithTabs(Source,BlockIndentPos,DefaultTabWidth)]);
       {$ENDIF}
       if CheckPolicies(Policies,Result,true) then exit;
     end;
@@ -1996,7 +2025,7 @@ begin
     // parse examples for any match
     ExamplePolicies:=FindPolicyInExamples(nil,Block.Typ,SubType,true,true);
     {$IFDEF VerboseIndenter}
-    DebugLn(['TFullyAutomaticBeautifier.GetIndent searching examples for any match: context=',EnumToStr(Block.Typ),'/',EnumToStr(SubType),' contextindent=',GetLineIndentWithTabs(Source,Block.StartPos,DefaultTabWidth)]);
+    DebugLn(['TFullyAutomaticBeautifier.GetIndent searching examples for any match: context=',EnumToStr(Block.Typ),'/',EnumToStr(SubType),' contextindent=',GetLineIndentWithTabs(Source,BlockIndentPos,DefaultTabWidth)]);
     {$ENDIF}
     if CheckPolicies(ExamplePolicies,Result,true) then exit;
 
@@ -2008,7 +2037,7 @@ begin
   end;
 
   {$IFDEF VerboseIndenter}
-  DebugLn(['TFullyAutomaticBeautifier.GetIndent no example found : context=',EnumToStr(Block.Typ),'/',EnumToStr(SubType),' contextindent=',GetLineIndentWithTabs(Source,Block.StartPos,DefaultTabWidth)]);
+  DebugLn(['TFullyAutomaticBeautifier.GetIndent no example found : context=',EnumToStr(Block.Typ),'/',EnumToStr(SubType),' contextindent=',GetLineIndentWithTabs(Source,BlockIndentPos,DefaultTabWidth)]);
   {$ENDIF}
   if SubTypeValid then
     GetDefaultIndentPolicy(Block.Typ,SubType,Indent)
@@ -2018,7 +2047,7 @@ begin
     {$IFDEF VerboseIndenter}
     DebugLn(['TFullyAutomaticBeautifier.GetIndent using default ',Indent.Indent]);
     {$ENDIF}
-    inc(Indent.Indent,GetLineIndentWithTabs(Source,Block.StartPos,DefaultTabWidth));
+    inc(Indent.Indent,GetLineIndentWithTabs(Source,BlockIndentPos,DefaultTabWidth));
     Result:=true;
   end;
 end;
