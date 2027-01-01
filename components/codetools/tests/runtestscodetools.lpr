@@ -49,7 +49,7 @@ uses
   TestStdCodetools, TestFindDeclaration, TestIdentCompletion, TestCompleteBlock,
   TestRefactoring, TestCodeCompletion, TestCompReaderWriterPas,
   TestCTPas2js, TestChangeDeclaration, TestLFMTrees, TestDesignerFormTools,
-  TestCTDiffPatch;
+  TestCTDiffPatch, TestIndenter;
 
 const
   ConfigFilename = 'codetools.config';

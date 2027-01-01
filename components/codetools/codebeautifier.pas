@@ -666,8 +666,36 @@ var
       EndBlock;
   end;
 
+  function IsInlineVarOrConst: boolean;
+  // check if the current VAR/CONST starts an inline variable/constant
+  // instead of an identifier section
+  var
+    i: Integer;
+  begin
+    // initialization and finalization cannot have identifier sections
+    if Stack.TopType in [bbtInitialization,bbtFinalization] then
+      exit(true);
+    if not (Stack.TopType in bbtAllStatements) then
+      exit(false);
+    if not FirstAtomOnNewLine then
+      exit(true);
+    i:=Stack.TopMostIndexOf(bbtProcedureBegin);
+    if i<1 then
+      exit(true);
+    // Either an inline variable or a section after an unfinished procedure body:
+    //   procedure DoIt;
+    //   begin
+    //     if expr then begin
+    //   var
+    // => it is a section if it is not indented more than the procedure
+    Result:=GetLineIndentWithTabs(Src,AtomStart,DefaultTabWidth)
+           >GetLineIndentWithTabs(Src,Stack.Stack[i-1].StartPos,DefaultTabWidth);
+  end;
+
   procedure StartIdentifierSection(Section: TFABBlockType);
   begin
+    if (Section in [bbtVarSection,bbtConstSection]) and IsInlineVarOrConst then
+      exit; // handled as normal statement
     EndIdentifierSectionAndProc;
     if Stack.TopType in (bbtAllCodeSections+bbtAllProcedures+[bbtNone]) then
       BeginBlock(Section);

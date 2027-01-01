@@ -193,6 +193,11 @@
         <UnitName Value="TestCTDiffPatch"/>
       </Unit>
       <Unit>
+        <Filename Value="testindenter.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="TestIndenter"/>
+      </Unit>
+      <Unit>
         <Filename Value="moduletests/dsgn_bearcontrols.pas"/>
         <IsPartOfProject Value="True"/>
         <UnitName Value="Dsgn_BearControls"/>
