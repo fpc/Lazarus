@@ -254,7 +254,7 @@ begin
   // Foo(var XXX: PRecord); DWARF has problems with the implicit pointer for "var"
 
   // param to FooFunc
-  AddFmtDef('ArgTRec',           MatchRecord('TREC', -1, '(\$0|nil)'),   skRecord,    'TRec', []);
+  AddFmtDef('ArgTRec',           MatchRecord('TREC', -1, '([a-z]+\()?(\$0|nil)'),   skRecord,    'TRec', []);
   AddFmtDef('ArgPRec',           MatchPointer('PRec'),                   skPointer,   'PRec', []);
   AddFmtDef('ArgPRec^',          MatchRecord('TREC', 1, '.'),            skRecord,    'TRec', []);
   AddFmtDef('ArgPPRec',          MatchPointer('PPRec'),                  skPointer,   'PPRec', []);
@@ -335,7 +335,7 @@ begin
 
 
   // VAR param to FooFunc
-  r := AddFmtDef('VArgTRec',           MatchRecord('TREC', -1, '(\$0|nil)'),   skRecord,    'TRec', []);
+  r := AddFmtDef('VArgTRec',           MatchRecord('TREC', -1, '([a-z]+\()?(\$0|nil)'),   skRecord,    'TRec', []);
   r := AddFmtDef('VArgPRec',           MatchPointer('PRec'),                   skPointer,   'PRec', []);
   r := AddFmtDef('VArgPRec^',          MatchRecord('TREC', 1, '.'),            skRecord,    'TRec', []);
      UpdResMinFpc(r, stDwarf, 020600); UpdResMinFpc(r, stDwarfSet, 020600);
@@ -418,7 +418,7 @@ begin
 
 
   // LOCAL var (global type)
-  AddFmtDef('VarTRec',           MatchRecord('TREC', -1, '(\$0|nil)'),   skRecord,    'TRec', []);
+  AddFmtDef('VarTRec',           MatchRecord('TREC', -1, '([a-z]+\()?(\$0|nil)'),   skRecord,    'TRec', []);
   AddFmtDef('VarPRec',           MatchPointer('^PRec'),                  skPointer,   'PRec', []);
   AddFmtDef('VarPRec^',          MatchRecord('TREC', 1, '.'),            skRecord,    'TRec', []);
   AddFmtDef('VarPPRec',          MatchPointer('^PPRec'),                 skPointer,   'PPRec', []);
@@ -429,7 +429,7 @@ begin
 
   // LOCAL var (reference (^) to global type)
   AddFmtDef('PVarTRec',        MatchPointer('^(\^T|P)Rec'),            skPointer,  '^(\^T|P)Rec$', [fTpMtch]); // TODO: stabs returns PRec
-  AddFmtDef('PVarTRec^',       MatchRecord('TREC', -1, '(\$0|nil)'),   skRecord,   'TRec', []);
+  AddFmtDef('PVarTRec^',       MatchRecord('TREC', -1, '([a-z]+\()?(\$0|nil)'),   skRecord,   'TRec', []);
   AddFmtDef('PVarTNewRec',     MatchPointer('^\^TNewRec'),             skPointer,  '\^T(New)?Rec', [fTpMtch]);
   AddFmtDef('PVarTNewRec^',    MatchRecord('T(NEW)?REC', 3, '.'),      skRecord,   'T(New)?Rec',   [fTpMtch]);
 

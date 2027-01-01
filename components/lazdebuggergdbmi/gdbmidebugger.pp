@@ -1261,9 +1261,6 @@ const
       'return'              // ectReturn      // (step out immediately, skip execution)
     );
 
-type
-  THackDBGType = class(TGDBType) end;
-
 const
   // priorities for commands
   GDCMD_PRIOR_IMMEDIATE = 999; // run immediate (request without callback)
@@ -14046,13 +14043,14 @@ var
      end;
   end;
 
-  procedure PutValuesInTypeRecord(const AType: TDBGType; const ATextInfo: String);
+  procedure PutValuesInTypeRecord(const AType: TDBGType; ATextInfo: String; ResData: IDbgWatchDataIntf);
   var
     GDBParser: TGDBStringIterator;
-    Payload, s: String;
+    NewName, Payload, AWarnText: String;
     Composite: Boolean;
     StopChar: Char;
     j: Integer;
+    ResField: IDbgWatchDataIntf;
   begin
     GDBParser := TGDBStringIterator.Create(ATextInfo);
     GDBParser.ParseNext(Composite, Payload, StopChar);
@@ -14062,33 +14060,44 @@ var
     then begin
       //It is not a record
       debugln(DBGMI_STRUCT_PARSER, 'Expected record, but found: "', ATextInfo, '"');
+      ATextInfo := ProcessGDBResultStruct(ATextInfo, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
+      ResData.CreatePrePrinted(FormatResult('record ' + AType.TypeName + ' '+ ATextInfo, False));
+      ResData.SetTypeName(AType.TypeName);
       exit;
     end;
+    AWarnText := ATextInfo;
+
+
+    ResData.CreateStructure(dstRecord, 0);
+    ResData.SetTypeName(AType.TypeName);
 
     //Parse information between brackets...
+    GetPart('','{',ATextInfo);
     GDBParser := TGDBStringIterator.Create(Payload);
     for j := 0 to AType.Fields.Count-1 do
     begin
-      if not GDBParser.ParseNext(Composite, Payload, StopChar)
+      if not GDBParser.ParseNext(Composite, NewName, StopChar)
       then begin
         debugln(DBGMI_STRUCT_PARSER, 'Premature end of parsing');
+        AWarnText := ProcessGDBResultStruct(AWarnText, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
+        ResData.CreateError(FormatResult('record ' + AType.TypeName + ' '+ AWarnText, False));
         Break;
       end;
 
       s := uppercase(AType.Fields[j].Name);
-      if CompareText(Payload, s) <> 0
+      if CompareText(NewName, s) <> 0
       then begin
         debugln(DBGMI_STRUCT_PARSER, 'Field name does not match, expected "', AType.Fields[j].Name, '" but found "', Payload,'"');
+        ATextInfo := ProcessGDBResultStruct(ATextInfo, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
+        ResData.CreateError(FormatResult('record ' + AType.TypeName + ' '+ ATextInfo, False));
         Break;
-      end;
-      if (Payload <> AType.Fields[j].Name) and (s = AType.Fields[j].Name) then begin
-        // gdb returned different case
-        AType.Fields[j].Name := Payload;
       end;
 
       if StopChar <> '='
       then begin
         debugln(DBGMI_STRUCT_PARSER, 'Expected assignment, but other found.');
+        AWarnText := ProcessGDBResultStruct(AWarnText, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
+        ResData.CreateError(FormatResult('record ' + AType.TypeName + ' '+ AWarnText, False));
         Break;
       end;
 
@@ -14096,13 +14105,23 @@ var
       if not GDBParser.ParseNext(Composite, Payload, StopChar)
       then begin
         debugln(DBGMI_STRUCT_PARSER, 'Premature end of parsing');
+        AWarnText := ProcessGDBResultStruct(AWarnText, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
+        ResData.CreateError(FormatResult('record ' + AType.TypeName + ' '+ AWarnText, False));
         Break;
       end;
 
-      if Composite
-      then THackDBGType(AType.Fields[j].DBGType).FKind := skRecord;
+      //if Composite
+      //then THackDBGType(AType.Fields[j].DBGType).FKind := skRecord;
 
-      AType.Fields[j].DBGType.Value.AsString := HexCToHexPascal(Payload);
+      // GDBTypeInfo does not set any FieldFlags
+      case AType.Fields[j].Location of
+        flPrivate:   ResField := ResData.AddField(NewName, dfvPrivate,   []);
+        flProtected: ResField := ResData.AddField(NewName, dfvProtected, []);
+        else         ResField := ResData.AddField(NewName, dfvPublic,    []);
+      end;
+      SetFieldValue(ResField, Payload, skNone);
+      if AType.Fields[j].DBGType <> nil then
+        ResField.SetTypeName(AType.Fields[j].DBGType.TypeName);
     end;
 
     GDBParser.Free;
@@ -14309,10 +14328,6 @@ var
 
     ValData := FTextValue;
     case FTypeInfo.Kind of
-      skRecord: begin
-        GetPart('','{',ValData);
-        PutValuesInTypeRecord(FTypeInfo,ValData);
-      end;
       skVariant: begin
         FTypeInfo.Value.AsString:=ValData;
       end;
@@ -14685,16 +14700,12 @@ var
         ResultInfo.Value.AsString := AnExpression;
       end;
 
-      skClass: begin
+      skClass, skRecord: begin
         exit; // handled later
       end;
 
       skVariant: begin
         FTextValue := UnEscapeBackslashed(GetVariantValue(FTextValue));
-      end;
-      skRecord: begin
-        FTextValue := 'record ' + ResultInfo.TypeName + ' '+
-          ProcessGDBResultStruct(FTextValue, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
       end;
 
       skSimple: begin
@@ -15060,7 +15071,8 @@ begin
               //skEnumValue: ;
               //  FWatchValue.ResData.CreateEnumValue(0, FTextValue, 0 ,True);
               //skSet: ;
-              //skRecord: ;
+              skRecord:
+                PutValuesInTypeRecord(FTypeInfo, FTextValue, FWatchValue.ResData);
               //skObject: ;
               skClass:
                 PutValuesInClass(FTypeInfo, FTextValue, FWatchValue.ResData);

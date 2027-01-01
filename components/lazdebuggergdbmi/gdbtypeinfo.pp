@@ -2347,21 +2347,48 @@ var
     n: Integer;
     S, S1, S2: String;
     Field: TDBGField;
+    nest, oldnest: integer;
+    Location: TDBGFieldLocation;
   begin
     FFields := TDBGFields.Create;
     InitLinesFrom(FReqResults[gptrPTypeExpr]);
+    nest := 0;
 
     //concatenate all lines and skip last end
+    Location := flPublic;
     for n := 1 to Lines.Count - 2 do begin
       S := Lines[n];
+
+      oldnest := nest;
+      if nest = 0 then begin
+        if S = '  private'        then begin Location := flPrivate;   continue; end
+        else if S = '  protected' then begin Location := flProtected; continue; end
+        else if S = '  public'    then begin Location := flPublic;    continue; end
+        else if S = '  published' then begin Location := flPublished; continue; end;
+      end
+      else
+      if (LowerCase(trim(S)) = 'end;') or
+         (LowerCase(trim(S)) = 'end')
+      then
+        dec(nest);
+
       S1 := Trim(GetPart([' '], [':'], S));
-      S2 := Trim(GetPart([':'], [';'], S));
-      Field := TDBGField.Create(
-        S1,
-        TGDBType.Create(skSimple, S2),
-        flPublic
-      );
-      FFields.Add(Field);
+      S := Trim(S);
+      if ( (StrLIComp(pchar(S), pchar(': record '), 9) = 0) or
+           ( (Length(S)=8) and (StrLIComp(pchar(S), pchar(': record'), 8) = 0) )
+         ) and
+         (StrLIComp(pchar(S), pchar(': record {..'), 12) <> 0)
+      then
+        inc(nest);
+      if oldnest = 0 then begin
+        S2 := Trim(GetPart([':'], [';'], S));
+        Field := TDBGField.Create(
+          S1,
+          TGDBType.Create(skSimple, S2),
+          Location
+        );
+        FFields.Add(Field);
+      end;
     end;
 
     FMaybeShortString := (FFields.Count = 2) and // shortstring have 2 fields: length and st
