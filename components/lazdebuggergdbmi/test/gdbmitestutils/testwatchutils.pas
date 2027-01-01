@@ -460,6 +460,8 @@ begin
       );
   //      flag := flag and IsValid;
       if (WV.ResultData.ValueKind = rdkStruct) then begin
+        TestTrue(Name+' struct has no typeinfo', WV.TypeInfo = nil);
+        HasTpInfo := IsValid;
         if (s <> '') and (s[1]='(') then Delete(s,1,1);
         s := StringReplace(s, ': ', ' = ', [rfReplaceAll]);
         s := StringReplace(s, '; ', ', ', [rfReplaceAll]);
