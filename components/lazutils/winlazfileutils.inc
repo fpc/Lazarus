@@ -223,6 +223,10 @@ begin
 end;
 
 function MoveFileGetFlags(OverwiteExisting: Boolean): DWORD; inline;
+{$if FPC_FULLVERSION < 030204}
+const
+  MOVEFILE_WRITE_THROUGH = $08;
+{$endif FPC_FULLVERSION < 030204}
 begin
  //MOVEFILE_COPY_ALLOWED : when moving across volumes (e.g. C: -> D:) it copies first, then deletes. If copy succeeds and subsequent delete fails, it nevertheless returns True
  //without this flag, you cannot move across volumes.
