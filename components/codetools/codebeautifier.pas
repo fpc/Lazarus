@@ -1565,8 +1565,10 @@ begin
       if StackTopType in bbtAllIdentifierSections then
         EndBlock;
       case StackTopType of
-      bbtIfThen:
+      bbtIfThen,bbtIfElse:
         BeginBlock(bbtIfBegin);
+      bbtWhileDo,bbtForDo,bbtWithDo:
+        BeginBlock(bbtFreeBegin);
       bbtProcedure:
         BeginBlock(bbtProcedureBegin);
       end;
@@ -2259,7 +2261,6 @@ begin
   bbtMainBegin,
   bbtFreeBegin,
   bbtRepeat,
-  bbtForDo,
   bbtProcedureBegin,
   bbtCase,
   bbtCaseColon,
@@ -2272,9 +2273,13 @@ begin
       Indent.Indent:=2;
       Indent.IndentValid:=true;
     end;
+  bbtWhileDo,
+  bbtForDo,
+  bbtWithDo,
   bbtIfThen,
   bbtIfElse:
-    if SubTyp=bbtIfBegin then begin
+    if SubTyp in [bbtFreeBegin,bbtIfBegin] then begin
+      // align "begin" with the while, for, with, if, else
       Indent.Indent:=0;
       Indent.IndentValid:=true;
     end else begin
@@ -2413,6 +2418,14 @@ begin
     {$IFDEF VerboseIndenter}
     debugln(['TFABPolicies.GetIndent ',EnumToStr(Typ),'/',EnumToStr(bbtNone),' learned at ',CodePosToStr(Indentations[i].SrcPos),' Result=',Result]);
     {$ENDIF}
+  end else if (SubType in [bbtFreeBegin,bbtIfBegin])
+  and (Typ in [bbtWhileDo,bbtForDo,bbtWithDo,bbtIfThen,bbtIfElse]) then begin
+    // the indent of a single statement says nothing about the indent of a "begin"
+    //   while expr do
+    //     DoSomething;
+    //   while expr do
+    //   begin
+    Result:=-1;
   end else if UseSmallestIfNotFound then
     Result:=GetSmallestIndent(Typ)
   else
