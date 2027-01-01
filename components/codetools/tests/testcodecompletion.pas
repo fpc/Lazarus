@@ -42,6 +42,7 @@ type
     procedure TestCompleteMethodBody_ParamGenericObjFPC;
     procedure TestCompleteMethodBody_ParamGenericDelphi;
     procedure TestCompleteMethodBody_Record_ClassOperator;
+    procedure TestCompleteMethodBody_OverrideOverloadAbstract;
     // class completion: sync method arg name to body
     procedure TestMethodUpdateArgName_GenericObjFPC;
     procedure TestMethodUpdateArgName_GenericDelphi;
@@ -1653,6 +1654,72 @@ begin
     '',
     'class operator TBird.+(a,b:TBird):TBird;',
     'begin',
+    'end;',
+    '',
+    'end.']);
+end;
+
+procedure TTestCodeCompletion.TestCompleteMethodBody_OverrideOverloadAbstract;
+// issue 25618: no inherited call when the overridden overload is abstract
+begin
+  Test('TestCompleteMethodBody_OverrideOverloadAbstract',
+    ['unit test1;',
+    '{$mode delphi}',
+    'interface',
+    'type',
+    '  TA = class',
+    '  public',
+    '    procedure Foo(AItem: Int8); virtual; abstract; overload;',
+    '    procedure Foo; overload;',
+    '    function Bar(const s: string): integer; virtual; overload;',
+    '    function Bar(i: integer): integer; virtual; abstract; overload;',
+    '  end;',
+    '  TB = class(TA)',
+    '    procedure Foo(AItem: Int8); override; overload;',
+    '    function Bar(const s: string): integer; override; overload;',
+    '  end;',
+    'implementation',
+    'procedure TA.Foo;',
+    'begin',
+    'end;',
+    'function TA.Bar(const s: string): integer;',
+    'begin',
+    'end;',
+    'end.'],
+    13,1,
+    ['unit test1;',
+    '{$mode delphi}',
+    'interface',
+    'type',
+    '  TA = class',
+    '  public',
+    '    procedure Foo(AItem: Int8); virtual; abstract; overload;',
+    '    procedure Foo; overload;',
+    '    function Bar(const s: string): integer; virtual; overload;',
+    '    function Bar(i: integer): integer; virtual; abstract; overload;',
+    '  end;',
+    '',
+    '  { TB }',
+    '',
+    '  TB = class(TA)',
+    '    procedure Foo(AItem: Int8); override; overload;',
+    '    function Bar(const s: string): integer; override; overload;',
+    '  end;',
+    'implementation',
+    'procedure TA.Foo;',
+    'begin',
+    'end;',
+    'function TA.Bar(const s: string): integer;',
+    'begin',
+    'end;',
+    '',
+    'procedure TB.Foo(AItem: Int8);',
+    'begin',
+    'end;',
+    '',
+    'function TB.Bar(const s: string): integer;',
+    'begin',
+    '  Result:=inherited Bar(s);',
     'end;',
     '',
     'end.']);

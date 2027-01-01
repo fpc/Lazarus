@@ -8932,6 +8932,8 @@ var
   Beauty: TBeautifyCodeOptions;
   Params: TFindDeclarationParams;
   Tool: TFindDeclarationTool;
+  ProcHead: String;
+  AncestorProcNode: TCodeTreeNode;
 begin
   if not AddInheritedCodeToOverrideMethod then exit;
   {$IFDEF CTDEBUG}
@@ -8945,11 +8947,19 @@ begin
     // Check for ancestor abstract method.
     Params:=TFindDeclarationParams.Create;
     try
+      ProcHead:=ExtractProcHead(ProcNode,[phpWithoutClassName,phpInUpperCase]);
       ClassNode:=CodeCompleteClassNode;
       Tool:=Self;
       while Tool.FindAncestorOfClass(ClassNode,Params,True) do begin
         Tool:=Params.NewCodeTool;
         ClassNode:=Params.NewNode;
+        // search the method with the same parameters, because of overloads
+        AncestorProcNode:=Tool.FindProcNode(GetFirstClassIdentifier(ClassNode),
+                                            ProcHead,mgMethod,[phpInUpperCase]);
+        if AncestorProcNode<>nil then begin
+          InclProcCall:=not Tool.ProcNodeHasSpecifier(AncestorProcNode,psABSTRACT);
+          Break;
+        end;
         Params.ContextNode:=ClassNode;
         Params.IdentifierTool:=Self;
         // FirstChild skips keywords 'procedure' or 'function' or 'class procedure'
