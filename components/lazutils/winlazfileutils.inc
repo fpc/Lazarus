@@ -228,13 +228,15 @@ const
   MOVEFILE_WRITE_THROUGH = $08;
 {$endif FPC_FULLVERSION < 030204}
 begin
- //MOVEFILE_COPY_ALLOWED : when moving across volumes (e.g. C: -> D:) it copies first, then deletes. If copy succeeds and subsequent delete fails, it nevertheless returns True
- //without this flag, you cannot move across volumes.
- //MOVEFILE_WRITE_THROUGH: flush the file before returning (if moving across volumes, otherwise the operation basically is just a rename)
- //see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw
- Result := MOVEFILE_COPY_ALLOWED or MOVEFILE_WRITE_THROUGH;
- if OverwiteExisting then
-   Result := Result or MOVEFILE_REPLACE_EXISTING;
+  //MOVEFILE_COPY_ALLOWED : when moving across volumes (e.g. C: -> D:) it copies first, then deletes.
+  // If copy succeeds and subsequent delete fails, it nevertheless returns True.
+  // Without this flag, you cannot move across volumes.
+  //MOVEFILE_WRITE_THROUGH: flush the file before returning
+  // (if moving across volumes, otherwise the operation basically is just a rename)
+  // see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw
+  Result := MOVEFILE_COPY_ALLOWED or MOVEFILE_WRITE_THROUGH;
+  if OverwiteExisting then
+    Result := Result or MOVEFILE_REPLACE_EXISTING;
 end;
 
 function MoveFileUTF8(const OldName, NewName: String; OverwriteExisting: Boolean = False): Boolean;
@@ -269,8 +271,6 @@ begin
     Sleep(10);
   end;
 end;
-
-
 
 function SetCurrentDirUtf8(const NewDir: String): Boolean;
 begin
