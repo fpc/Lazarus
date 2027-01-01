@@ -94,6 +94,7 @@ type
                         ADisplayFormat: TDataDisplayFormat = ddfDefault;
                         ARepeatCount: Integer = -1
                        ): Boolean;
+                       deprecated 'to be removed in 5.99';
     property AddressSize: Integer read FAddressSize write FAddressSize;
     property Context: TFpDbgLocationContext read FContext write FContext;
   end;
