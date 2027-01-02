@@ -987,8 +987,8 @@ var
   newResponder : NSResponder;
   lastCb : ICommonCallback;
   newCb : ICommonCallback;
-  newRespsonderClassName: String;
 begin
+  Result:= True;
   inc( makeFirstResponderCount );
   try
     lastResponder := self.firstResponder;
@@ -1026,8 +1026,6 @@ begin
     // TCocoaWindow.makeFirstResponder() may be triggered reentrant here
     if Assigned(newCb) then
       TCocoaLCLMessageUtil.BecomeFirstResponder(newCb);
-
-    newRespsonderClassName:= newResponder.lclClassName;
   finally
     dec( makeFirstResponderCount );
   end;
