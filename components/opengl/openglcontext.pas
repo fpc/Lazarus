@@ -504,26 +504,29 @@ end;
 procedure TCustomOpenGLControl.WMPaint(var Message: TLMPaint);
 begin
   Include(FControlState, csCustomPaint);
-  inherited WMPaint(Message);
-  //debugln('TCustomGTKGLAreaControl.WMPaint A ',dbgsName(Self),' ',dbgsName(FCanvas));
-  if (not IsOpenGLRenderAllowed) and (FCanvas<>nil) then begin
-    with FCanvas do begin
-      if Message.DC <> 0 then
-        Handle := Message.DC;
-      Brush.Color:=clLtGray;
-      Pen.Color:=clRed;
-      Rectangle(0,0,Self.Width,Self.Height);
-      MoveTo(0,0);
-      LineTo(Self.Width,Self.Height);
-      MoveTo(0,Self.Height);
-      LineTo(Self.Width,0);
-      if Message.DC <> 0 then
-        Handle := 0;
+  try
+    inherited WMPaint(Message);
+    //debugln('TCustomGTKGLAreaControl.WMPaint A ',dbgsName(Self),' ',dbgsName(FCanvas));
+    if (not IsOpenGLRenderAllowed) and (FCanvas<>nil) then begin
+      with FCanvas do begin
+        if Message.DC <> 0 then
+          Handle := Message.DC;
+        Brush.Color:=clLtGray;
+        Pen.Color:=clRed;
+        Rectangle(0,0,Self.Width,Self.Height);
+        MoveTo(0,0);
+        LineTo(Self.Width,Self.Height);
+        MoveTo(0,Self.Height);
+        LineTo(Self.Width,0);
+        if Message.DC <> 0 then
+          Handle := 0;
+      end;
+    end else begin
+      Paint;
     end;
-  end else begin
-    Paint;
+  finally
+    Exclude(FControlState, csCustomPaint);
   end;
-  Exclude(FControlState, csCustomPaint);
 end;
 
 procedure TCustomOpenGLControl.WMSize(var Message: TLMSize);
