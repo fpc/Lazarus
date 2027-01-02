@@ -14084,7 +14084,7 @@ var
     case AKind of
       skFunction:  ResField.CreateProcedureRef(ParseEventAddr(ATxt) , True,  '', Trim(GetPart(':', '}', s)));
       skProcedure: ResField.CreateProcedureRef(ParseEventAddr(ATxt) , False, '', '');
-      else ResField.CreatePrePrinted(HexCToHexPascal(ATxt));
+      else ResField.CreatePrePrinted(FormatResult(HexCToHexPascal(ATxt)));
      end;
   end;
 
@@ -14203,127 +14203,94 @@ var
 
   procedure PutValuesInClass(AType: TGDBType; ATextInfo: String; ResData: IDbgWatchDataIntf);
   var
-    //GDBParser: TGDBStringIterator;
-    //Payload: String;
-    //Composite: Boolean;
-    //StopChar: Char;
+    GDBParser: TGDBStringIterator;
+    Payload: String;
+    Composite: Boolean;
+    StopChar: Char;
     //j: Integer;
     AWarnText: string;
-    StartPtr, EndPtr: PChar;
     r: Boolean;
     FldInfoList: TGdbFieldTypeInfoList;
     FldInfo: TGdbFieldTypeInfo;
 
-    Procedure SkipSpaces;
-    begin
-      while (StartPtr <= EndPtr) and (StartPtr^ = ' ') do inc(StartPtr);
-    end;
-
-    Procedure SkipToEndOfField(EndAtComma: Boolean = False);
+    function ProcessAncestor(ATypeName, ABody: String; CurClassResData: IDbgWatchDataIntf): boolean;
     var
-      i, j: Integer;
-    begin
-      // skip forward, past the next ",", but do NOT skip the closing "}"
-      i := 1;
-      j := 0;
-      while (StartPtr <= EndPtr) and (i > 0) do begin
-        case StartPtr^ of
-          '{': inc(i);
-          '}': if i = 1
-               then break  // do not skip }
-               else dec(i);
-          '[': inc(j);
-          ']': dec(j);
-          '''': begin
-              inc(StartPtr);
-              while (StartPtr <= EndPtr) and (StartPtr^ <> '''') do inc(StartPtr);
-            end;
-          ',': if (i = 1) and (j < 1) then begin
-              if EndAtComma then break; // Do not increase StartPtr;
-              i := 0;
-            end;
-        end;
-        inc(StartPtr);
-      end;
-      SkipSpaces;
-    end;
-
-    function ProcessAncestor(const ATypeName: String; CurClassResData: IDbgWatchDataIntf): boolean;
-    var
-      HelpPtr, HelpPtr2: PChar;
-      NewName, NewVal: String;
+      GDBParser: TGDBStringIterator;
+      Payload: String;
+      Composite: Boolean;
+      StopChar: Char;
+      NewName: String;
       ResField: IDbgWatchDataIntf;
+      addr: DbgIntfBaseTypes.TDBGPtr;
     begin
       Result := True;
-      inc(StartPtr); // skip '{'
-      SkipSpaces;
-      if StartPtr^ = '<' Then begin
-        inc(StartPtr);
-        HelpPtr := StartPtr;
-        while (HelpPtr <= EndPtr) and (HelpPtr^ <> '>') do inc(HelpPtr);
-        NewName := copy(StartPtr, 1, HelpPtr - StartPtr);
-        StartPtr := HelpPtr + 1;
-        SkipSpaces;
-        if StartPtr^ <> '=' then begin
-          debugln(DBGMI_STRUCT_PARSER, 'WARNING: PutValuesInClass: Expected "=" for ancestor "' + NewName + '" in: ' + AWarnText);
-          SkipToEndOfField;
-          // continue fields, or end
-        end
-        else begin
-          inc(StartPtr);
-          SkipSpaces;
-          if StartPtr^ <> '{'
-          then begin
+      GDBParser := TGDBStringIterator.Create(ABody);
+      try
+        GDBParser.ParseNext(Composite, Payload, StopChar);
+        if StopChar <> '=' then begin
+          debugln(DBGMI_STRUCT_PARSER, 'WARNING: PutValuesInClass: Expected "=" for ancestor "' + Payload + '" in: ' + AWarnText);
+          exit(false);
+        end;
+
+        if (Payload <> '') and (Payload[1] = '<') and (Payload[Length(Payload)] = '>') then begin
+          NewName := copy(Payload, 2, Length(Payload)-2);
+          GDBParser.ParseNext(Composite, Payload, StopChar);
+          if not Composite then begin
             //It is not a class
             debugln(DBGMI_STRUCT_PARSER, 'WARNING: PutValuesInClass: Expected "{" for ancestor "' + NewName + '" in: ' + AWarnText);
-            SkipToEndOfField;
+            exit(False);
           end
           else
-            ProcessAncestor(NewName, CurClassResData.SetAnchestor(NewName));
-            if StartPtr^ = ',' then inc(StartPtr);
-            SkipSpaces;
+          if not ProcessAncestor(NewName, Payload, CurClassResData.SetAnchestor(NewName)) then
+            exit(False);
+
+          // get first field name
+          if GDBParser.FReadPointer <= GDBParser.FDataSize then
+            GDBParser.ParseNext(Composite, Payload, StopChar);
         end;
+
+        // process fields in this ancestor
+        while GDBParser.FReadPointer <= GDBParser.FDataSize do begin
+          NewName := Payload;  // name of field
+          GDBParser.ParseNext(Composite, Payload, StopChar);
+
+          if not FldInfoList.TryGetData(UpperCase(ATypeName)+#01+UpperCase(NewName), FldInfo) then begin
+            FldInfo := Default(TGdbFieldTypeInfo);
+            FldInfo.Visibility := dfvUnknown;
+          end;
+
+          ResField := nil;
+          ResField := CurClassResData.AddField(NewName, FldInfo.Visibility, FldInfo.Flags);
+
+          if Composite then begin
+            FldInfo.Kind := CheckForFunction(Payload, FldInfo.Kind);
+            if FldInfo.Kind in [skFunction, skProcedure] then
+              SetFieldValue(ResField, Payload, skNone)
+            else
+              PutValuesInTypeRecord(nil, Payload, ResField);
+          end
+          else
+          if GDBParser.WasString then begin
+            GetLeadingAddr(Payload, addr, True);
+            if Payload <> '' then
+              Payload := ProcessGDBResultText(Payload, [prNoLeadingTab, prStripAddressFromString]);
+            ResField.CreateString(Payload);
+            ResField.SetDataAddress(addr);
+          end
+          else
+            SetFieldValue(ResField, Payload, skNone);
+          if FldInfo.TypeName <> '' then
+            ResField.SetTypeName(FldInfo.TypeName);
+
+          // get next field name
+          if GDBParser.FReadPointer > GDBParser.FDataSize then
+            break;
+          GDBParser.ParseNext(Composite, Payload, StopChar);
+        end;
+
+      finally
+        GDBParser.Free;
       end;
-
-      // process fields in this ancestor
-      while (StartPtr <= EndPtr) and (StartPtr^ <> '}') do begin
-        HelpPtr := StartPtr;
-        while (HelpPtr < EndPtr) and not (HelpPtr^ in [' ', '=', ',']) do inc(HelpPtr);
-        NewName := copy(StartPtr, 1, HelpPtr - StartPtr);  // name of field
-
-        StartPtr := HelpPtr;
-        SkipSpaces;
-        if StartPtr^ <> '=' then begin
-          debugln(DBGMI_STRUCT_PARSER, 'WARNING: PutValuesInClass: Expected "=" for field"' + NewName + '" in: ' + AWarnText);
-          SkipToEndOfField;
-          continue;
-        end;
-
-        inc(StartPtr);
-        SkipSpaces;
-        HelpPtr := StartPtr;
-        SkipToEndOfField(True);
-        HelpPtr2 := StartPtr; // "," or "}"
-        dec(HelpPtr2);
-        while HelpPtr2^ = ' ' do dec(HelpPtr2);
-        NewVal := copy(HelpPtr, 1, HelpPtr2 + 1 - HelpPtr);  // name of field
-
-        if not FldInfoList.TryGetData(UpperCase(ATypeName)+#01+UpperCase(NewName), FldInfo) then begin
-          FldInfo := Default(TGdbFieldTypeInfo);
-          FldInfo.Visibility := dfvUnknown;
-        end;
-
-        ResField := nil;
-        ResField := CurClassResData.AddField(NewName, FldInfo.Visibility, FldInfo.Flags);
-        SetFieldValue(ResField, NewVal, FldInfo.Kind);
-        if FldInfo.TypeName <> '' then
-          ResField.SetTypeName(FldInfo.TypeName);
-
-        if (StartPtr^ <> '}') then inc(StartPtr);
-        SkipSpaces;
-      end;
-
-      inc(StartPtr); // skip the }
     end;
 
   begin
@@ -14333,29 +14300,17 @@ var
         ResData.SetTypeName(AType.TypeName);
       exit;
     end;
-    ATextInfo := ProcessGDBResultStruct(ATextInfo, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
     if AType = nil then begin
+      ATextInfo := ProcessGDBResultStruct(ATextInfo, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
       ResData.CreatePrePrinted(FormatResult(ATextInfo, False));
       exit;
     end;
 
     AWarnText := ATextInfo;
-    GetPart('','{',ATextInfo); // skip to {
-    if ATextInfo = '' then begin
-      ResData.CreatePrePrinted(FormatResult(AWarnText, False));
-      ResData.SetTypeName(AType.TypeName);
-      exit;
-    end;
-
-    StartPtr := @ATextInfo[1];
-    EndPtr := @ATextInfo[length(ATextInfo)];
-    while EndPtr^ = ' ' do dec(EndPtr);
-
-    SkipSpaces;
-    if StartPtr^ <> '{'
-    then begin
-      //It is not a class
-      debugln(DBGMI_STRUCT_PARSER, 'ERROR: PutValuesInClass: Expected class, but found: "', ATextInfo, '"');
+    GDBParser := TGDBStringIterator.Create(ATextInfo);
+    GDBParser.ParseNext(Composite, Payload, StopChar);
+    GDBParser.Free;
+    if not Composite then begin
       ResData.CreatePrePrinted(FormatResult(AWarnText, False));
       ResData.SetTypeName(AType.TypeName);
       exit;
@@ -14364,7 +14319,7 @@ var
     FldInfoList := AType.FieldInfo;
     ResData.CreateStructure(dstObject {dstClass}, 0 {TODO: address / TODO: dstClass prints nil, even if the struct has data});
     ResData.SetTypeName(AType.TypeName);
-    r := ProcessAncestor(AType.TypeName, ResData);
+    r := ProcessAncestor(AType.TypeName, Payload, ResData);
 
     if not r then
       ResData.CreateError(FormatResult(AWarnText, False)); // pre-printed is no longer possible
@@ -14751,12 +14706,36 @@ var
         ResultInfo.Value.AsString := AnExpression;
       end;
 
-      skClass, skRecord: begin
-        exit; // handled later
+      skClass: begin
+        if FWatchValue <> nil then
+          exit;
+        Val(FTextValue, addr, e); //Get the class mem address
+        if (e = 0) and (addr = 0)
+        then FTextValue := 'nil';
+
+        if (FTextValue <> '') and (FTypeInfo <> nil)
+        then begin
+          FTextValue := '<' + FTypeInfo.TypeName + '> = ' +
+            ProcessGDBResultStruct(FTextValue, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
+        end
+        else
+        if (e = 0) and (addr <> 0)
+        then begin //No error ?
+          AnExpression := GetInstanceClassName(Addr);
+          if AnExpression = '' then AnExpression := '???'; //No instanced class found
+          FTextValue := 'instance of ' + AnExpression + ' ' +
+            ProcessGDBResultStruct(FTextValue, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
+        end;
       end;
 
       skVariant: begin
         FTextValue := UnEscapeBackslashed(GetVariantValue(FTextValue));
+      end;
+      skRecord: begin
+        if FWatchValue <> nil then
+          exit;
+        FTextValue := 'record ' + ResultInfo.TypeName + ' '+
+          ProcessGDBResultStruct(FTextValue, [prNoLeadingTab, prMakePrintAble, prStripAddressFromString]);
       end;
 
       skSimple: begin
