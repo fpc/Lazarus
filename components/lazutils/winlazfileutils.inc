@@ -260,15 +260,14 @@ begin
   Result := MoveFileCheckParams(OldName, NewName, OverwriteExisting);
   if not Result then
     Exit;
-  if (Tries = 0) then Tries := 1;
-  if (Tries > MoveFileExMaxTries) then Tries := MoveFileExMaxTries;
+  MoveFileExConstrainTries(Tries);
   Flags := MoveFileGetFlags(OverwriteExisting);
   for i := 1 to Tries do
   begin
     Result := MoveFileExW(PWideChar(UnicodeString(OldName)), PWideChar(UnicodeString(NewName)), Flags);
     if Result or (i = Tries) then
       Exit;
-    Sleep(10);
+    Sleep(MoveFileExSleepMs);
   end;
 end;
 

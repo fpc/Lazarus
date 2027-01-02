@@ -1,7 +1,5 @@
 {%MainUnit lazfileutils.pas}
 
-const
-  MoveFileExMaxTries = 20;
 
 function ResolveDots(const AFilename: string): string;
 //trim double path delims and expand special dirs like .. and .
@@ -452,7 +450,14 @@ end;
 function MoveFileCheckParams(const OldName, NewName: String; OverwriteExisting: Boolean): Boolean; inline;
 begin
  Result := FileExistsUtf8(OldName) and
-           not DirectoryExistsUtf8(NewName) and
+           //not DirectoryExistsUtf8(NewName) and
            (OverwriteExisting or not FileExistsUtf8(NewName));
 end;
 
+procedure MoveFileExConstrainTries(var Tries: Cardinal); inline;
+begin
+  if (Tries = 0) then
+    Tries := 1
+  else if (Tries > MoveFileExMaxTries) then
+    Tries := MoveFileExMaxTries;
+end;

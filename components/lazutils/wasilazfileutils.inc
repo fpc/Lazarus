@@ -173,14 +173,13 @@ begin
    Result :=  MoveFileCheckParams(OldName, NewName, OverwriteExisting);
    if not Result then
      Exit;
-   if (Tries = 0) then Tries := 1;
-   if (Tries > MoveFileExMaxTries) then Tries := MoveFileExMaxTries;
+   MoveFileExConstrainTries(Tries);
    for i := 1 to Tries do
    begin
      Result := RenameFileUtf8(OldName, NewName);
      if Result or (i = Tries) then
        Exit;
-     Sleep(20);
+     Sleep(MoveFileExSleepMs);
    end;
 end;
 

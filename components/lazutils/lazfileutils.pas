@@ -209,6 +209,12 @@ var
   OnInvalidateFileStateCache: TInvalidateFileStateCacheEvent = nil;
 procedure InvalidateFileStateCache(const Filename: string = ''); inline;
 
+const
+  //For those who need more control over MoveFileUtf8Ex
+  MoveFileExMaxTries: Cardinal = 20;
+  MoveFileExSleepMs: Cardinal = 20;
+
+
 implementation
 
 // to get more detailed error messages consider the os
@@ -231,6 +237,7 @@ uses
 {$ENDIF}
 
 {$I lazfileutils.inc}
+
 {$IFDEF windows}
   {$I winlazfileutils.inc}
 {$ELSE}
