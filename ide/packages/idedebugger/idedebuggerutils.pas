@@ -382,8 +382,9 @@ begin
            ((c=#13) and (SPos^ <> #10))
           )
       then begin
-        if LineEnding = #13#10 then
+        if LineEnding = #13#10 then begin
           RPos^ := #13; inc(RPos);
+        end;
         RPos^ := #10; inc(RPos);
       end;
       c := SPos^;
