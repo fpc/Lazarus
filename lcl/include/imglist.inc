@@ -731,12 +731,17 @@ var
     NewCount := AStream.ReadWord;
     for i := 0 to NewCount - 1 do
     begin
-      bmp := TBitMap.Create;
       Size:=ReadLRSInteger(AStream);
-      bmp.LoadFromStream(AStream, Size);
-      bmp.Transparent := True;
-      Add(bmp, nil);
-      bmp.Free;
+      if (Size < 0) or (Size > AStream.Size - AStream.Position) then
+        raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
+      bmp := TBitMap.Create;
+      try
+        bmp.LoadFromStream(AStream, Size);
+        bmp.Transparent := True;
+        Add(bmp, nil);
+      finally
+        bmp.Free;
+      end;
     end;
     UpdateReference;
   end;
@@ -758,9 +763,10 @@ var
       bmp := nil;
       // Before our TBitmap can have bpm, xpm, png or other content
       // We need to look at signature before loading
-      if Size > 2 then
+      if (Size > 2) and (Int64(Size) <= AStream.Size - AStream.Position) then
       begin
-        AStream.Read(Sig[0], 2);
+        if AStream.Read(Sig[0], 2) <> 2 then
+          raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
         if Sig = 'BM' then
           bmp := TBitmap.Create
         else
@@ -775,9 +781,12 @@ var
       end
       else
         raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
-      bmp.LoadFromStream(AStream, Size);
-      Add(bmp, nil);
-      bmp.Free;
+      try
+        bmp.LoadFromStream(AStream, Size);
+        Add(bmp, nil);
+      finally
+        bmp.Free;
+      end;
     end;
     UpdateReference;
   end;
@@ -789,10 +798,8 @@ var
     NewCount := ReadLRSCardinal(BStream);
     NewWidth := ReadLRSCardinal(BStream);
     NewHeight := ReadLRSCardinal(BStream);
-    if (NewCount > Cardinal(High(Integer))) or
-       (NewWidth > Cardinal(High(Integer))) or
-       (NewHeight > Cardinal(High(Integer)))
-    then raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
+    if (NewCount > MaxInt) or (NewWidth > MaxInt) or (NewHeight > MaxInt) then
+      raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
     FCount := 0;
     FWidth := Integer(NewWidth);
     FHeight := Integer(NewHeight);
@@ -829,16 +836,37 @@ var
 
   procedure DoReadLaz4;
   var
+    HdrPos: Int64;
+    NewCount, NewWidth, NewHeight: Cardinal;
     CompressedSize: Int64;
     I: TMemoryStream = nil;
     D: TDecompressionStream = nil;
   begin
-    DoReadLaz3Header(AStream);
-    if FCount=0 then
+    HdrPos := AStream.Position;
+    if AStream.Size - HdrPos < 12 then
+      raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
+    NewCount := ReadLRSCardinal(AStream);
+    NewWidth := ReadLRSCardinal(AStream);
+    NewHeight := ReadLRSCardinal(AStream);
+    if (NewCount > MaxInt) or (NewWidth > MaxInt) or (NewHeight > MaxInt) then
+      raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
+    if NewCount = 0 then
+    begin
+      FCount := 0;
+      FWidth := Integer(NewWidth);
+      FHeight := Integer(NewHeight);
       Exit;
+    end;
+    if AStream.Size - AStream.Position < 8 then
+      raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
     CompressedSize := ReadLRSInt64(AStream);
     if (CompressedSize <= 0) or (CompressedSize > AStream.Size - AStream.Position)
     then raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
+    AStream.Position := HdrPos;
+    DoReadLaz3Header(AStream);
+    if FCount=0 then
+      Exit;
+    ReadLRSInt64(AStream); // already validated above
 
     try
       I := TMemoryStream.Create;
@@ -2313,22 +2341,32 @@ var
 begin
   BeginUpdate;
   try
-    AStream.Read(Signature, SizeOf(Signature));
+    if AStream.Read(Signature, SizeOf(Signature)) <> SizeOf(Signature) then
+      raise Exception.Create('Invalid BitmapAdv signature.');
 
     if Signature <> SIG_LAZ3 then
       raise Exception.Create('Invalid BitmapAdv signature.');
 
     ResCount := ReadLRSInteger(AStream);
+    if (ResCount < 0) or (Int64(ResCount) * 14 > AStream.Size - AStream.Position) then
+      raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
     for I := 0 to ResCount-1 do
     begin
       AStreamPos := AStream.Position;
-      AStream.Read(Signature, SizeOf(Signature));
+      if AStream.Read(Signature, SizeOf(Signature)) <> SizeOf(Signature) then
+        raise Exception.Create('Invalid BitmapAdv signature.');
       if (Signature <> SIG_LAZ3) and (Signature <> SIG_LAZ4) then
         raise Exception.Create('Invalid BitmapAdv signature.');
 
+      if AStream.Size - AStream.Position < 12 then
+        raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
       ImgCount := ReadLRSCardinal(AStream);
       ImgWidth := ReadLRSCardinal(AStream);
       ImgHeight := ReadLRSCardinal(AStream);
+      if (ImgCount > MaxInt) or
+         (ImgWidth = 0) or (ImgWidth > MaxInt) or
+         (ImgHeight = 0) or (ImgHeight > MaxInt) then
+        raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
 
       R := FData.GetImageLists(ImgWidth, False, False);
       AStream.Position := AStreamPos;
@@ -2363,6 +2401,13 @@ var
   Px: PRGBAQuad;
   C: TFPColor;
 begin
+  if (TargetWidth <= 0) or (TargetHeight <= 0) then
+  begin
+    SetLength(AData, 0);
+    Exit;
+  end;
+  if QWord(TargetWidth) > (QWord(High(LongInt)) div QWord(SizeOf(TRGBAQuad))) div QWord(TargetHeight) then
+    raise EInvalidGraphicOperation.Create(rsInvalidStreamFormat);
   Size := TargetHeight * TargetWidth;
   SetLength(AData, Size);
   FillChar(AData[0], Size * SizeOf(TRGBAQuad), 1);
