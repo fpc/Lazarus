@@ -490,7 +490,7 @@ begin
     FExcludeRoutineEntryConfig.SaveDataToXMLConfig(aXMLConfig, Path+'Debugger/ExcludeRoutineEntries/')
   else if FExcludeRoutineEntryConfigWasFromLPI then
     aXMLConfig.DeletePath(Path+'Debugger/ExcludeRoutineEntries');
-  FStoreExcludeRoutineEntryConfigInSession := False;
+  FExcludeRoutineEntryConfigWasFromSession := False;
   FExcludeRoutineEntryConfigWasFromLPI := False;
 
   pd := aXMLConfig.CheckPropertyDefault;
