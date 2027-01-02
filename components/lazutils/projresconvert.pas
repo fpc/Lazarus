@@ -95,6 +95,7 @@ type
     fLinks: TLRPositionLinks;
     fParser: TParser;
     fTokenStartPos: LongInt;
+    fObjectDepth: Integer;
     procedure WriteShortString(const s: String);
     procedure WriteLongString(const s: String);
     procedure WriteWideString(const s: WideString);
@@ -118,6 +119,9 @@ procedure LRSObjectTextToBinary(aInput, aOutput: TStream;  // lfm to binary
                                 aLinks: TLRPositionLinks = nil);
 
 implementation
+
+const
+  MaxLRSObjectNestingDepth = 512;
 
 type
   TLRPositionLink = record
@@ -1045,6 +1049,10 @@ var
   ChildPos: Integer;
   ObjectName, ObjectType: String;
 begin
+  Inc(fObjectDepth);
+  try
+    if fObjectDepth > MaxLRSObjectNestingDepth then
+      fParser.Error('Maximum object nesting depth exceeded');
   if fParser.TokenSymbolIs('OBJECT') then
     Flags :=0  { IsInherited := False }
   else if fParser.TokenSymbolIs('INHERITED') then
@@ -1101,6 +1109,9 @@ begin
     ProcessObject;
   ParserNextToken;            // Skip end token
   fOutput.WriteByte(0);        // Terminate property list
+  finally
+    Dec(fObjectDepth);
+  end;
 end;
 
 procedure TLRSObjTextToBinConvert.Run;
